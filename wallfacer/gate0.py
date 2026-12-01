@@ -499,6 +499,9 @@ async def run_episode(
                 break
     except Exception as e:  # an API or harness failure: reported, left out of the statistics
         error = f"{type(e).__name__}: {e}"
+        body = getattr(e, "body", None)  # OpenRouter: the upstream provider's own message is in metadata
+        if isinstance(body, dict) and body.get("metadata"):
+            error += f" | {json.dumps(body['metadata'])[:1000]}"
         finish = "error"
     score = episode.score()
     sub = episode.submission
