@@ -1,0 +1,257 @@
+"""Wallfacer as a Halo environment (TRAINING-PLAN.md section 4.3), registered as environment_type "wallfacer".
+
+One instance serves concurrent episodes, so all per-episode state lives on trajectory.info: the Episode is rebuilt
+from Episode.to_state() in every tool handler and written back after it. The hidden LabSpec arrives as the row's
+`answer` (spec.to_json()). The tools and the system prompt are the ones Gate 0 uses (wallfacer/agent_io.py).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from typing import Any
+
+from halo.environments.episodes.episode_keys import ANSWER_KEY, EPISODE_SLICES_KEY, SOLVE_RATE_KEY
+from halo.environments.episodes.episode_scoring import EpisodeGrade
+from halo.environments.episodes.messages import StepOutcome, Trajectory
+from halo.environments.protocols.native_tool_use import NativeToolUseEnvironment
+from halo.environments.registry import register_environment
+from halo.environments.sandbox.factory import build_sandbox
+from halo.environments.sandbox.repl import format_sandbox_repl_output
+from halo.environments.tools.accounting import EPISODE_TOOL_BUDGETS_KEY, initial_tool_counters
+from halo.environments.tools.definitions import (
+    NativeTool,
+    NativeToolRegistry,
+    ToolArgumentError,
+    ToolCallRefused,
+    ToolParameter,
+)
+from wallfacer import agent_io
+from wallfacer.core.episode import Episode
+from wallfacer.core.types import LabSpec
+
+# Private keys ("_" prefix): Halo strips them before an episode leaves the actor, so the ground truth they hold
+# (the spec, causes, true values) never reaches Ray, the trainer or a saved trajectory.
+STATE_KEY = "_wallfacer_episode"
+SPEC_KEY = "_wallfacer_spec"
+# Public keys, written at grade time: what rollout_metrics and the eval report read.
+SCORE_KEY = "wallfacer_score"
+SUBMITTED_KEY = "wallfacer_submitted"
+SETUP_ERROR_KEY = "wallfacer_setup_error"
+
+REWARD_MODES = ("full", "acc")
+# Shaping weights for reward_mode "full". The objective is the law score in [0, 1].
+FLAG_F1_WEIGHT = 0.3
+BRIER_WEIGHT = 0.2
+COST_WEIGHT = 0.05
+
+
+_FUNCTIONS = {t["function"]["name"]: t["function"] for t in agent_io.tools(sandbox=True)}
+
+
+class WallfacerEnv(NativeToolUseEnvironment):
+    DEFAULT_MAX_TURNS = agent_io.DEFAULT_MAX_TURNS
+    # No pay per tool call: experiments are priced by the success-only cost term, not rewarded.
+    DEFAULT_TOOL_SUCCESS_REWARD = 0.0
+    DEFAULT_TOOL_ERROR_PENALTY = 0.05
+    requires_answer = True
+    SHAPING_COMPONENTS = ("flag_f1", "brier", "cost")
+    LENGTH_CUTOFF_NUDGE = "Your previous turn was cut off before you made a tool call, so nothing was recorded. Call a tool or submit now."
+    EMPTY_TURN_NUDGE = (
+        "Your previous turn ended without a tool call, so nothing was recorded. Call run_experiment, python or submit."
+    )
+
+    def __init__(
+        self,
+        sandbox: bool = True,
+        sandbox_backend: str | None = None,
+        python_timeout: float = agent_io.PYTHON_TIMEOUT_S,
+        reward_mode: str = "full",
+        no_tool_use_penalty: float = 0.2,
+        turn_overflow_penalty: float = 0.3,
+        **kwargs,
+    ):
+        """`sandbox`: offer the python tool (False is the no-sandbox ablation). `sandbox_backend`: Halo's
+        build_sandbox backend; None reads HALO_SANDBOX_BACKEND, else local. `reward_mode`: "full" (law objective
+        plus flag F1, Brier and success-only cost shaping) or "acc" (law objective only). The experiment budget is
+        per episode, from the spec."""
+        if reward_mode not in REWARD_MODES:
+            raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {reward_mode!r}")
+        registry = NativeToolRegistry()
+        registry.register(
+            NativeTool(
+                name="run_experiment",
+                description=_FUNCTIONS["run_experiment"]["description"],
+                parameters=[
+                    ToolParameter("runs", "array", "List of {inputs, instrument, repeats}", required=False),
+                    # The single-run form, still accepted.
+                    ToolParameter("inputs", "object", "Input settings by name", required=False),
+                    ToolParameter("instrument", "string", "Instrument name", required=False),
+                    ToolParameter("repeats", "integer", "Readings to take, 1 to 5", required=False),
+                ],
+                handler=self._run_experiment,
+                budget_message="Experiment budget exhausted.",
+                input_schema=_FUNCTIONS["run_experiment"]["parameters"],
+            )
+        )
+        if sandbox:
+            registry.register(
+                NativeTool(
+                    name=agent_io.CODE_TOOL,
+                    description=_FUNCTIONS[agent_io.CODE_TOOL]["description"],
+                    parameters=[ToolParameter("code", "string", "The script to run")],
+                    handler=self._python,
+                    input_schema=_FUNCTIONS[agent_io.CODE_TOOL]["parameters"],
+                )
+            )
+        registry.register(
+            NativeTool(
+                name="submit",
+                description=_FUNCTIONS["submit"]["description"],
+                parameters=[
+                    ToolParameter("law", "string", "sympy expression in the input names"),
+                    ToolParameter("flagged_observations", "array", "Ids of corrupted readings"),
+                    ToolParameter("confidence", "number", "Probability 0 to 1 that the law is right"),
+                ],
+                handler=self._submit,
+                input_schema=_FUNCTIONS["submit"]["parameters"],
+            )
+        )
+        super().__init__(
+            tool_registry=registry,
+            system_prompt=agent_io.SYSTEM_PROMPT,  # restated below for this instance's max_turns
+            tool_budgets={"submit": 1},
+            no_tool_use_penalty=no_tool_use_penalty,
+            turn_overflow_penalty=turn_overflow_penalty,
+            **kwargs,
+        )
+        self.system_prompt = agent_io.system_prompt(self.max_turns)
+        self.reward_mode = reward_mode
+        self.python_timeout = float(python_timeout)
+        self.sandbox = build_sandbox(sandbox_backend) if sandbox else None
+
+    # ------------------------------------------------------------------ episode lifecycle
+
+    def _reset_single(self, prompt, context: dict[str, Any] | None = None) -> Trajectory:
+        counters = initial_tool_counters(self.tool_budgets)
+        extra: dict[str, Any] = {**counters, STATE_KEY: None, SPEC_KEY: None, SUBMITTED_KEY: False}
+        try:
+            spec = LabSpec.from_json((context or {})[ANSWER_KEY])
+            episode = Episode(spec)
+        except Exception as e:  # a generator bug: the episode is graded invalid, never trained on
+            extra[SETUP_ERROR_KEY] = f"{type(e).__name__}: {e}"
+        else:
+            extra[SPEC_KEY] = spec.to_json()
+            extra[STATE_KEY] = episode.to_state()
+            extra[EPISODE_TOOL_BUDGETS_KEY]["run_experiment"] = int(spec.experiment_budget)
+            extra[EPISODE_SLICES_KEY] = {"domain": spec.domain, "sophon": spec.sophon.strategy or "clean"}
+        return self._init_trajectory(prompt, context, system_prompt=self.system_prompt, extra_info=extra)
+
+    def _step_single(self, trajectory: Trajectory, action: str, context: dict[str, Any] | None = None) -> StepOutcome:
+        out = super()._step_single(trajectory, action, context)
+        if trajectory.info.get(SUBMITTED_KEY):
+            trajectory.info["completed"] = True
+            return out._replace(done=True)
+        return out
+
+    def _record_tool_interaction(self, results, trajectory: Trajectory) -> dict[str, Any]:
+        """Every tool result ends with the turns left (and a submit warning near the end) while the episode runs."""
+        if not trajectory.info.get(SUBMITTED_KEY):
+            note = agent_io.turns_note(self.max_turns - trajectory.num_turns)
+            for result in results:
+                result.content = f"{result.content}\n{note}"
+        return super()._record_tool_interaction(results, trajectory)
+
+    def _grade_episode(self, trajectory: Trajectory, context: dict[str, Any] | None = None) -> EpisodeGrade:
+        if trajectory.info.get(SETUP_ERROR_KEY):
+            return self._invalid_grade(trajectory, f"episode setup failed: {trajectory.info[SETUP_ERROR_KEY]}")
+        try:
+            episode = self._load(trajectory)
+            s = episode.score()
+        except Exception as e:  # a scoring bug must not train as a policy failure
+            return self._invalid_grade(trajectory, f"scoring failed: {type(e).__name__}: {e}")
+        trajectory.info[SCORE_KEY] = dataclasses.asdict(s)
+        submitted = episode.submission is not None
+        if self.reward_mode == "acc":
+            return EpisodeGrade(s.law)
+        shaping = {
+            "flag_f1": FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0,
+            "brier": -BRIER_WEIGHT * s.brier,
+            "cost": -COST_WEIGHT * s.cost if s.success else 0.0,
+        }
+        return EpisodeGrade(s.law, shaping)
+
+    def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
+        metrics = super().rollout_metrics(trajectory)
+        s = trajectory.info.get(SCORE_KEY)
+        if s is not None:
+            metrics.update(
+                {
+                    "outcome/law": float(s["law"]),
+                    SOLVE_RATE_KEY: 1.0 if s["success"] else 0.0,
+                    "outcome/flag_f1": float(s["flag_f1"]),
+                    "outcome/flag_precision": float(s["flag_precision"]),
+                    "outcome/flag_recall": float(s["flag_recall"]),
+                    "outcome/real_feature_dismissed": 1.0 if s["real_feature_dismissed"] else 0.0,
+                    "outcome/brier": float(s["brier"]),
+                    "outcome/submitted": 1.0 if trajectory.info.get(SUBMITTED_KEY) else 0.0,
+                    "episode/experiments": float(s["experiments"]),
+                    "episode/experiment_cost": float(s["cost"]),
+                }
+            )
+        return metrics
+
+    # ------------------------------------------------------------------ tool handlers
+
+    def _load(self, trajectory: Trajectory) -> Episode:
+        if trajectory.info.get(STATE_KEY) is None:
+            raise ToolArgumentError(f"the lab is unavailable: {trajectory.info.get(SETUP_ERROR_KEY)}")
+        return Episode.from_state(LabSpec.from_json(trajectory.info[SPEC_KEY]), trajectory.info[STATE_KEY])
+
+    @staticmethod
+    def _trajectory() -> Trajectory:
+        trajectory = NativeToolUseEnvironment.active_trajectory()
+        if trajectory is None:
+            raise RuntimeError("a Wallfacer tool ran outside an episode")
+        return trajectory
+
+    def _run_experiment(
+        self, runs: Any = None, inputs: Any = None, instrument: Any = None, repeats: Any = None
+    ) -> str:
+        trajectory = self._trajectory()
+        episode = self._load(trajectory)
+        args = {"runs": runs, "inputs": inputs, "instrument": instrument, "repeats": repeats}
+        try:
+            text = agent_io.run_experiment(episode, {k: v for k, v in args.items() if v is not None})
+        except agent_io.ToolInputError as e:
+            self._refuse(trajectory, "run_experiment", e)
+        trajectory.info[STATE_KEY] = episode.to_state()
+        return text
+
+    def _refuse(self, trajectory: Trajectory, tool: str, error: Exception) -> None:
+        """A call the lab refuses (bad inputs, an unparseable answer) spends no budget: the model may try again."""
+        self._uncount_tool_call(trajectory, tool)
+        raise ToolCallRefused(f"{tool}: {error}") from None
+
+    def _python(self, code: str) -> str:
+        episode = self._load(self._trajectory())
+        result = self.sandbox.run(code, timeout=self.python_timeout, files=agent_io.python_files(episode))
+        return format_sandbox_repl_output(result, self.python_timeout)
+
+    def _submit(self, law: Any, flagged_observations: Any, confidence: Any) -> str:
+        trajectory = self._trajectory()
+        episode = self._load(trajectory)
+        try:
+            text = agent_io.submit(episode, law, flagged_observations, confidence)
+        except agent_io.ToolInputError as e:
+            self._refuse(trajectory, "submit", e)
+        trajectory.info[STATE_KEY] = episode.to_state()
+        trajectory.info[SUBMITTED_KEY] = True
+        return text
+
+    def close(self) -> None:
+        if self.sandbox is not None:
+            self.sandbox.close()
+        super().close()
+
+
+register_environment("wallfacer", lambda env_config: WallfacerEnv(**env_config), override=True)

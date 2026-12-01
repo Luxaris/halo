@@ -1,0 +1,6365 @@
+{
+"chains": {
+"branch": [
+{
+"fractions": [
+0.18
+],
+"half_lives_s": [
+67320.0,
+2904.0
+],
+"members": [
+"Au-200m",
+"Au-200"
+]
+},
+{
+"fractions": [
+0.098525
+],
+"half_lives_s": [
+40392.0,
+4032.0
+],
+"members": [
+"Bi-204",
+"Pb-204m"
+]
+},
+{
+"fractions": [
+0.914
+],
+"half_lives_s": [
+85680.0,
+233784.0
+],
+"members": [
+"Hg-197m",
+"Hg-197"
+]
+},
+{
+"fractions": [
+0.62
+],
+"half_lives_s": [
+4020.0,
+900.0
+],
+"members": [
+"Ho-162m",
+"Ho-162"
+]
+},
+{
+"fractions": [
+0.86
+],
+"half_lives_s": [
+4993.2,
+8262.0
+],
+"members": [
+"I-132m",
+"I-132"
+]
+},
+{
+"fractions": [
+0.25
+],
+"half_lives_s": [
+6912.0,
+59904.0
+],
+"members": [
+"Ir-186m",
+"Ir-186"
+]
+},
+{
+"fractions": [
+0.074264
+],
+"half_lives_s": [
+1140480.0,
+20880.0
+],
+"members": [
+"Ir-189",
+"Os-189m"
+]
+},
+{
+"fractions": [
+0.76
+],
+"half_lives_s": [
+1458.0,
+17280.0
+],
+"members": [
+"La-132m",
+"La-132"
+]
+},
+{
+"fractions": [
+0.217
+],
+"half_lives_s": [
+13858560.0,
+574300.8
+],
+"members": [
+"Lu-177m",
+"Lu-177"
+]
+},
+{
+"fractions": [
+0.8773
+],
+"half_lives_s": [
+237384.0,
+21654.0
+],
+"members": [
+"Mo-99",
+"Tc-99m"
+]
+},
+{
+"fractions": [
+0.944
+],
+"half_lives_s": [
+311904.0,
+3023222.4
+],
+"members": [
+"Nb-95m",
+"Nb-95"
+]
+},
+{
+"fractions": [
+0.9455
+],
+"half_lives_s": [
+760320.0000000001,
+539395.2000000001
+],
+"members": [
+"Po-206",
+"Bi-206"
+]
+},
+{
+"fractions": [
+0.754
+],
+"half_lives_s": [
+14601600.0,
+3283200.0
+],
+"members": [
+"Re-184m",
+"Re-184"
+]
+},
+{
+"fractions": [
+0.12211
+],
+"half_lives_s": [
+87480.0,
+20880.0
+],
+"members": [
+"Re-189",
+"Os-189m"
+]
+},
+{
+"fractions": [
+0.23136
+],
+"half_lives_s": [
+87051674.00724481,
+4959360.0
+],
+"members": [
+"Sb-125",
+"Te-125m"
+]
+},
+{
+"fractions": [
+0.766
+],
+"half_lives_s": [
+2610.0,
+9900.0
+],
+"members": [
+"Tc-93m",
+"Tc-93"
+]
+},
+{
+"fractions": [
+0.886
+],
+"half_lives_s": [
+13305600.0,
+1655424.0
+],
+"members": [
+"Te-121m",
+"Te-121"
+]
+},
+{
+"fractions": [
+0.46
+],
+"half_lives_s": [
+6732.0,
+19080.0
+],
+"members": [
+"Tl-198m",
+"Tl-198"
+]
+}
+],
+"chain": [
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+712.1999999999999,
+1327.8
+],
+"members": [
+"Ar-44",
+"K-44"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+235008.0,
+987552.0
+],
+"members": [
+"As-71",
+"Ge-71"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+11448.0,
+242092.80000000002
+],
+"members": [
+"Au-191",
+"Pt-191"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+34560.0,
+534211.2
+],
+"members": [
+"Au-196m",
+"Au-196"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+196128.0,
+232862.688
+],
+"members": [
+"Au-198m",
+"Au-198"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+8028.0,
+115416.00000000001
+],
+"members": [
+"Ba-129",
+"Cs-129"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+7776.000000000001,
+115416.00000000001
+],
+"members": [
+"Ba-129m",
+"Cs-129"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+993600.0,
+837129.6
+],
+"members": [
+"Ba-131",
+"Cs-131"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1101772.8,
+144987.84
+],
+"members": [
+"Ba-140",
+"La-140"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+636.0,
+5466.0
+],
+"members": [
+"Ba-142",
+"La-142"
+]
+},
+{
+"fractions": [
+1.0,
+1.0
+],
+"half_lives_s": [
+2184.0,
+77400.0,
+93960.0
+],
+"members": [
+"Bi-200",
+"Pb-200",
+"Tl-200"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+42336.0,
+186742.8
+],
+"members": [
+"Bi-203",
+"Pb-203"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+433123.2,
+11955686.4
+],
+"members": [
+"Bi-210",
+"Po-210"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+15913.8,
+1060.8
+],
+"members": [
+"Br-80m",
+"Br-80"
+]
+},
+{
+"fractions": [
+0.99845
+],
+"half_lives_s": [
+8640.0,
+6588.0
+],
+"members": [
+"Br-83",
+"Kr-83m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+391910.39999999997,
+289370.88
+],
+"members": [
+"Ca-47",
+"Sc-47"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+192456.0,
+16149.599999999999
+],
+"members": [
+"Cd-115",
+"In-115m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+12636.0,
+17280.0
+],
+"members": [
+"Ce-132",
+"La-132"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+63720.0,
+70200.0
+],
+"members": [
+"Ce-135",
+"La-135"
+]
+},
+{
+"fractions": [
+0.9922
+],
+"half_lives_s": [
+123840.0,
+32400.0
+],
+"members": [
+"Ce-137m",
+"Ce-137"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+118940.40000000001,
+1172448.0
+],
+"members": [
+"Ce-143",
+"Pr-143"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1008.0,
+3336.0
+],
+"members": [
+"Cm-251",
+"Bk-251"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+77616.0,
+1380110.4
+],
+"members": [
+"Cr-48",
+"V-48"
+]
+},
+{
+"fractions": [
+0.999
+],
+"half_lives_s": [
+8568.0,
+63000.0
+],
+"members": [
+"Dy-152",
+"Tb-152"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+35640.0,
+459648.0
+],
+"members": [
+"Dy-155",
+"Tb-155"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+293760.0,
+96480.0
+],
+"members": [
+"Dy-166",
+"Ho-166"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1170.0,
+3360.0
+],
+"members": [
+"Er-156",
+"Ho-156"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+11556.0,
+8928.0
+],
+"members": [
+"Er-161",
+"Ho-161"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+177480.0,
+228960.0
+],
+"members": [
+"Er-172",
+"Tm-172"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+4170528.0000000005,
+398304.0
+],
+"members": [
+"Gd-146",
+"Eu-146"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+801792.0,
+8043839.999999999
+],
+"members": [
+"Gd-149",
+"Eu-149"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+8135.999999999999,
+34164.0
+],
+"members": [
+"Ge-66",
+"Ga-66"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+40680.0,
+139788.0
+],
+"members": [
+"Ge-77",
+"As-77"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+5280.0,
+5442.0
+],
+"members": [
+"Ge-78",
+"As-78"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+57636.00000000001,
+173836.8
+],
+"members": [
+"Hf-170",
+"Lu-170"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+14832.0,
+31319.999999999996
+],
+"members": [
+"Hf-184",
+"Ta-184"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1200.0,
+2568.0
+],
+"members": [
+"Hg-190",
+"Au-190"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+17460.0,
+17784.0
+],
+"members": [
+"Hg-192",
+"Au-192"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+2280.0,
+1740.0
+],
+"members": [
+"Ho-164m",
+"Ho-164"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1944.0,
+23400.0
+],
+"members": [
+"In-107",
+"Cd-107"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1233.6,
+898.2
+],
+"members": [
+"In-112m",
+"In-112"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+690.0,
+1524.0
+],
+"members": [
+"Kr-74",
+"Br-74"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+10224.0,
+1066.8000000000002
+],
+"members": [
+"Kr-88",
+"Rb-88"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+122616.00000000001,
+2767046.4000000004
+],
+"members": [
+"Lu-169",
+"Yb-169"
+]
+},
+{
+"fractions": [
+0.9938
+],
+"half_lives_s": [
+12268800.0,
+104453425.32480001
+],
+"members": [
+"Lu-174m",
+"Lu-174"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+876.5999999999999,
+852.0
+],
+"members": [
+"Mo-101",
+"Tc-101"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+20016.0,
+52560.0
+],
+"members": [
+"Mo-90",
+"Nb-90"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+3039.0,
+786.0
+],
+"members": [
+"Nd-136",
+"Pr-136"
+]
+},
+{
+"fractions": [
+1.0,
+1.0
+],
+"half_lives_s": [
+2310.0,
+4608.0,
+32400.0
+],
+"members": [
+"Nd-137",
+"Pr-137",
+"Ce-137"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+6220.8,
+191088.0
+],
+"members": [
+"Nd-149",
+"Pm-149"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+524880.0,
+6672672.0
+],
+"members": [
+"Ni-56",
+"Co-56"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+79560.0,
+45720.0
+],
+"members": [
+"Os-182",
+"Re-182m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+47160.0,
+1330560.0
+],
+"members": [
+"Os-191m",
+"Os-191"
+]
+},
+{
+"fractions": [
+0.9999
+],
+"half_lives_s": [
+1470.0,
+1560.0
+],
+"members": [
+"Pa-235",
+"U-235m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+2220.0,
+6624.0
+],
+"members": [
+"Pb-196",
+"Tl-196"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+8640.0,
+19080.0
+],
+"members": [
+"Pb-198",
+"Tl-198"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+5400.0,
+26712.0
+],
+"members": [
+"Pb-199",
+"Tl-199"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+77400.0,
+93960.0
+],
+"members": [
+"Pb-200",
+"Tl-200"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+33588.0,
+262483.2
+],
+"members": [
+"Pb-201",
+"Tl-201"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+313632.0,
+74880.0
+],
+"members": [
+"Pd-100",
+"Rh-100"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+75708.0,
+11268.0
+],
+"members": [
+"Pd-112",
+"Ag-112"
+]
+},
+{
+"fractions": [
+1.0,
+1.0
+],
+"half_lives_s": [
+1440.0,
+63720.0,
+70200.0
+],
+"members": [
+"Pr-135",
+"Ce-135",
+"La-135"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+4608.0,
+32400.0
+],
+"members": [
+"Pr-137",
+"Ce-137"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+8460.0,
+37800.0
+],
+"members": [
+"Pt-187",
+"Ir-187"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+881279.9999999999,
+149400.0
+],
+"members": [
+"Pt-188",
+"Ir-188"
+]
+},
+{
+"fractions": [
+0.967
+],
+"half_lives_s": [
+5724.599999999999,
+71609.40000000001
+],
+"members": [
+"Pt-197m",
+"Pt-197"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+45000.0,
+2904.0
+],
+"members": [
+"Pt-200",
+"Au-200"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+37800.0,
+7379.999999999999
+],
+"members": [
+"Pu-245",
+"Am-245"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1115.4,
+61214.4
+],
+"members": [
+"Re-188m",
+"Re-188"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+15984.000000000002,
+127296.0
+],
+"members": [
+"Ru-105",
+"Rh-105"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+3108.0,
+3120.0
+],
+"members": [
+"Ru-94",
+"Tc-94m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+10218.0,
+2234.4
+],
+"members": [
+"S-38",
+"Cl-38"
+]
+},
+{
+"fractions": [
+0.988
+],
+"half_lives_s": [
+210996.0,
+14292.0
+],
+"members": [
+"Sc-44m",
+"Sc-44"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+2466.0,
+3156.0
+],
+"members": [
+"Se-70",
+"As-70"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+725760.0,
+93600.0
+],
+"members": [
+"Se-72",
+"As-72"
+]
+},
+{
+"fractions": [
+0.99948
+],
+"half_lives_s": [
+3436.8,
+1107.0
+],
+"members": [
+"Se-81m",
+"Se-81"
+]
+},
+{
+"fractions": [
+1.0,
+0.99845
+],
+"half_lives_s": [
+1338.0,
+8640.0,
+6588.0
+],
+"members": [
+"Se-83",
+"Br-83",
+"Kr-83m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+29376000.0,
+558557591.616
+],
+"members": [
+"Sm-145",
+"Pm-145"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+33840.0,
+1312416.0
+],
+"members": [
+"Sm-156",
+"Eu-156"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+618.0,
+2376.0
+],
+"members": [
+"Sn-108",
+"In-108m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+14796.000000000002,
+4146.0
+],
+"members": [
+"Sn-110",
+"In-110m"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+9576.0,
+12744.0
+],
+"members": [
+"Sr-92",
+"Y-92"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+87840.0,
+462239.99999999994
+],
+"members": [
+"Tb-156m",
+"Tb-156"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+19080.0,
+462239.99999999994
+],
+"members": [
+"Tb-156n",
+"Tb-156"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+8964.0,
+948.0
+],
+"members": [
+"Te-116",
+"Sb-116"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+3720.0,
+10080.0
+],
+"members": [
+"Te-117",
+"Sb-117"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+57780.0,
+137484.0
+],
+"members": [
+"Te-119",
+"Sb-119"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+406080.0,
+137484.0
+],
+"members": [
+"Te-119m",
+"Sb-119"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+276825.60000000003,
+8262.0
+],
+"members": [
+"Te-132",
+"I-132"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+2508.0,
+3150.0
+],
+"members": [
+"Te-134",
+"I-134"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+10224.0,
+233784.0
+],
+"members": [
+"Tl-197",
+"Hg-197"
+]
+},
+{
+"fractions": [
+1.0,
+1.0
+],
+"half_lives_s": [
+1812.0,
+11556.0,
+8928.0
+],
+"members": [
+"Tm-161",
+"Er-161",
+"Ho-161"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+6516.0,
+4500.0
+],
+"members": [
+"Tm-163",
+"Er-163"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+108216.0,
+37296.0
+],
+"members": [
+"Tm-165",
+"Er-165"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+7920.0,
+203616.0
+],
+"members": [
+"W-177",
+"Ta-177"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+2400.0,
+4896.0
+],
+"members": [
+"Xe-120",
+"I-120"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+189216.0,
+452995.2
+],
+"members": [
+"Xe-133m",
+"Xe-133"
+]
+},
+{
+"fractions": [
+0.994
+],
+"half_lives_s": [
+917.4,
+32904.0
+],
+"members": [
+"Xe-135m",
+"Xe-135"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+844.8,
+2004.6
+],
+"members": [
+"Xe-138",
+"Cs-138"
+]
+},
+{
+"fractions": [
+0.9931
+],
+"half_lives_s": [
+2880.0,
+53064.0
+],
+"members": [
+"Y-86m",
+"Y-86"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+287280.0,
+10134.0
+],
+"members": [
+"Y-87",
+"Sr-87m"
+]
+},
+{
+"fractions": [
+0.9843,
+1.0
+],
+"half_lives_s": [
+48132.0,
+287280.0,
+10134.0
+],
+"members": [
+"Y-87m",
+"Y-87",
+"Sr-87m"
+]
+},
+{
+"fractions": [
+0.99998
+],
+"half_lives_s": [
+11484.0,
+230759.99999999997
+],
+"members": [
+"Y-90m",
+"Y-90"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+1132.2,
+1302.0
+],
+"members": [
+"Yb-162",
+"Tm-162"
+]
+},
+{
+"fractions": [
+1.0,
+1.0
+],
+"half_lives_s": [
+663.0,
+6516.0,
+4500.0
+],
+"members": [
+"Yb-163",
+"Tm-163",
+"Er-163"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+204120.0,
+27720.0
+],
+"members": [
+"Yb-166",
+"Tm-166"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+4440.0,
+1704.0
+],
+"members": [
+"Yb-178",
+"Lu-178"
+]
+},
+{
+"fractions": [
+0.99967
+],
+"half_lives_s": [
+49536.0,
+3384.0
+],
+"members": [
+"Zn-69m",
+"Zn-69"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+167400.0,
+50760.0
+],
+"members": [
+"Zn-72",
+"Ga-72"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+59400.0,
+53064.0
+],
+"members": [
+"Zr-86",
+"Y-86"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+7205760.000000001,
+9214560.0
+],
+"members": [
+"Zr-88",
+"Y-88"
+]
+},
+{
+"fractions": [
+1.0
+],
+"half_lives_s": [
+60278.4,
+4326.0
+],
+"members": [
+"Zr-97",
+"Nb-97"
+]
+}
+],
+"single": [
+{
+"fractions": [],
+"half_lives_s": [
+774.0
+],
+"members": [
+"Ag-102"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4152.0
+],
+"members": [
+"Ag-104"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3567456.0
+],
+"members": [
+"Ag-105"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1437.6000000000001
+],
+"members": [
+"Ag-106"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+715392.0
+],
+"members": [
+"Ag-106m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+21579264.0
+],
+"members": [
+"Ag-110m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+643680.0
+],
+"members": [
+"Ag-111"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11268.0
+],
+"members": [
+"Ag-112"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+182880.0
+],
+"members": [
+"Am-240"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1560.0
+],
+"members": [
+"Am-244m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7379.999999999999
+],
+"members": [
+"Am-245"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2340.0
+],
+"members": [
+"Am-246"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1500.0
+],
+"members": [
+"Am-246m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1380.0
+],
+"members": [
+"Am-247"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3027456.0
+],
+"members": [
+"Ar-37"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6576.6
+],
+"members": [
+"Ar-41"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3156.0
+],
+"members": [
+"As-70"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+93600.0
+],
+"members": [
+"As-72"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6937920.0
+],
+"members": [
+"As-73"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1535328.0
+],
+"members": [
+"As-74"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+93121.92000000001
+],
+"members": [
+"As-76"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+139788.0
+],
+"members": [
+"As-77"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5442.0
+],
+"members": [
+"As-78"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2568.0
+],
+"members": [
+"Au-190"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17784.0
+],
+"members": [
+"Au-192"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+136872.0
+],
+"members": [
+"Au-194"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+16078867.200000001
+],
+"members": [
+"Au-195"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+534211.2
+],
+"members": [
+"Au-196"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+232862.688
+],
+"members": [
+"Au-198"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+271209.6
+],
+"members": [
+"Au-199"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2904.0
+],
+"members": [
+"Au-200"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1560.0
+],
+"members": [
+"Au-201"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+331978862.3616
+],
+"members": [
+"Ba-133"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+103320.0
+],
+"members": [
+"Ba-135m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4983.6
+],
+"members": [
+"Ba-139"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4598208.0
+],
+"members": [
+"Be-7"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6192.0
+],
+"members": [
+"Bi-202"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1322784.0
+],
+"members": [
+"Bi-205"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+539395.2000000001
+],
+"members": [
+"Bi-206"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1038222868.0320001
+],
+"members": [
+"Bi-207"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+155520.0
+],
+"members": [
+"Bk-246"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3336.0
+],
+"members": [
+"Bk-251"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1524.0
+],
+"members": [
+"Br-74"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2760.0
+],
+"members": [
+"Br-74m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+58320.0
+],
+"members": [
+"Br-76"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+205329.6
+],
+"members": [
+"Br-77"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1060.8
+],
+"members": [
+"Br-80"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+127079.99999999999
+],
+"members": [
+"Br-82"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1908.0
+],
+"members": [
+"Br-84"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1223.4
+],
+"members": [
+"C-11"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+14054687.999999998
+],
+"members": [
+"Ca-45"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+23400.0
+],
+"members": [
+"Cd-107"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+39864960.0
+],
+"members": [
+"Cd-109"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2910.0
+],
+"members": [
+"Cd-111m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+444952657.72800004
+],
+"members": [
+"Cd-113m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+32400.0
+],
+"members": [
+"Ce-137"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11892182.399999999
+],
+"members": [
+"Ce-139"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2808691.2
+],
+"members": [
+"Ce-141"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1920.0
+],
+"members": [
+"Cl-34m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2234.4
+],
+"members": [
+"Cl-38"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3336.0
+],
+"members": [
+"Cl-39"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6672672.0
+],
+"members": [
+"Co-56"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+23478336.0
+],
+"members": [
+"Co-57"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6122304.0
+],
+"members": [
+"Co-58"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+166346024.445504
+],
+"members": [
+"Co-60"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+628.02
+],
+"members": [
+"Co-60m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5940.0
+],
+"members": [
+"Co-61"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+834.6
+],
+"members": [
+"Co-62m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2393496.0
+],
+"members": [
+"Cr-51"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+115416.00000000001
+],
+"members": [
+"Cs-129"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1752.6000000000001
+],
+"members": [
+"Cs-130"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+837129.6
+],
+"members": [
+"Cs-131"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+559785.6
+],
+"members": [
+"Cs-132"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+65158740.969984
+],
+"members": [
+"Cs-134"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3180.0
+],
+"members": [
+"Cs-135m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1137024.0
+],
+"members": [
+"Cs-136"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+951980944.7479681
+],
+"members": [
+"Cs-137"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2004.6
+],
+"members": [
+"Cs-138"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1422.0
+],
+"members": [
+"Cu-60"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11998.800000000001
+],
+"members": [
+"Cu-61"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+45720.0
+],
+"members": [
+"Cu-64"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+222588.0
+],
+"members": [
+"Cu-67"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+12476160.0
+],
+"members": [
+"Dy-159"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8402.4
+],
+"members": [
+"Dy-165"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4500.0
+],
+"members": [
+"Er-163"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+37296.0
+],
+"members": [
+"Er-165"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+812160.0
+],
+"members": [
+"Er-169"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+118800.0
+],
+"members": [
+"Es-251"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+398304.0
+],
+"members": [
+"Eu-146"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8043839.999999999
+],
+"members": [
+"Eu-149"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1164450572.352
+],
+"members": [
+"Eu-150"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+46080.0
+],
+"members": [
+"Eu-150m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+427186108.34496003
+],
+"members": [
+"Eu-152"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+33521.76
+],
+"members": [
+"Eu-152m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+271168665.80544
+],
+"members": [
+"Eu-154"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+150245680.75948802
+],
+"members": [
+"Eu-155"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1312416.0
+],
+"members": [
+"Eu-156"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+54648.0
+],
+"members": [
+"Eu-157"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2754.0
+],
+"members": [
+"Eu-158"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6586.2
+],
+"members": [
+"F-18"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+86371306.68096001
+],
+"members": [
+"Fe-55"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3844368.0
+],
+"members": [
+"Fe-59"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+72252.0
+],
+"members": [
+"Fm-255"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+34164.0
+],
+"members": [
+"Ga-66"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+281767.68
+],
+"members": [
+"Ga-67"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4062.5999999999995
+],
+"members": [
+"Ga-68"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1268.4
+],
+"members": [
+"Ga-70"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+50760.0
+],
+"members": [
+"Ga-72"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17496.0
+],
+"members": [
+"Ga-73"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2354146685.568
+],
+"members": [
+"Gd-148"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10713600.0
+],
+"members": [
+"Gd-151"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+20770560.0
+],
+"members": [
+"Gd-153"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+66524.4
+],
+"members": [
+"Gd-159"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+140580.0
+],
+"members": [
+"Ge-69"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+987552.0
+],
+"members": [
+"Ge-71"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4966.8
+],
+"members": [
+"Ge-75"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+388781329.30560005
+],
+"members": [
+"H-3"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6048000.0
+],
+"members": [
+"Hf-175"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3084.0
+],
+"members": [
+"Hf-177m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+978264708.48
+],
+"members": [
+"Hf-178m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2164320.0
+],
+"members": [
+"Hf-179m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+19800.0
+],
+"members": [
+"Hf-180m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3662496.0
+],
+"members": [
+"Hf-181"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+233784.0
+],
+"members": [
+"Hg-197"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2559.6
+],
+"members": [
+"Hg-199m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4027276.8000000003
+],
+"members": [
+"Hg-203"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3360.0
+],
+"members": [
+"Ho-156"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1536.0
+],
+"members": [
+"Ho-160"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8928.0
+],
+"members": [
+"Ho-161"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+900.0
+],
+"members": [
+"Ho-162"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1740.0
+],
+"members": [
+"Ho-164"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+96480.0
+],
+"members": [
+"Ho-166"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11160.0
+],
+"members": [
+"Ho-167"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4896.0
+],
+"members": [
+"I-120"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3180.0
+],
+"members": [
+"I-120m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+360806.4
+],
+"members": [
+"I-124"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5132160.0
+],
+"members": [
+"I-125"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1117152.0
+],
+"members": [
+"I-126"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1499.3999999999999
+],
+"members": [
+"I-128"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+44496.0
+],
+"members": [
+"I-130"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8262.0
+],
+"members": [
+"I-132"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3150.0
+],
+"members": [
+"I-134"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3480.0
+],
+"members": [
+"In-108"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2376.0
+],
+"members": [
+"In-108m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17640.0
+],
+"members": [
+"In-110"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4146.0
+],
+"members": [
+"In-110m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+898.2
+],
+"members": [
+"In-112"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5968.44
+],
+"members": [
+"In-113m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4277664.0
+],
+"members": [
+"In-114m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+16149.599999999999
+],
+"members": [
+"In-115m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3264.6
+],
+"members": [
+"In-116m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11124.0
+],
+"members": [
+"Ir-184"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+59904.0
+],
+"members": [
+"Ir-186"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+37800.0
+],
+"members": [
+"Ir-187"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+149400.0
+],
+"members": [
+"Ir-188"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1017792.0
+],
+"members": [
+"Ir-190"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6378652.8
+],
+"members": [
+"Ir-192"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+909792.0
+],
+"members": [
+"Ir-193m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+69408.0
+],
+"members": [
+"Ir-194"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+14774400.0
+],
+"members": [
+"Ir-194m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9000.0
+],
+"members": [
+"Ir-195"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5040.0
+],
+"members": [
+"Ir-196m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+44496.0
+],
+"members": [
+"K-42"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+80280.0
+],
+"members": [
+"K-43"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1327.8
+],
+"members": [
+"K-44"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+126144.0
+],
+"members": [
+"Kr-79"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6588.0
+],
+"members": [
+"Kr-83m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+339426296.91648
+],
+"members": [
+"Kr-85"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4578.0
+],
+"members": [
+"Kr-87"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17280.0
+],
+"members": [
+"La-132"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+70200.0
+],
+"members": [
+"La-135"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+144987.84
+],
+"members": [
+"La-140"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5466.0
+],
+"members": [
+"La-142"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+173836.8
+],
+"members": [
+"Lu-170"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+711936.0
+],
+"members": [
+"Lu-171"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+578880.0
+],
+"members": [
+"Lu-172"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+43232988.729600005
+],
+"members": [
+"Lu-173"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+104453425.32480001
+],
+"members": [
+"Lu-174"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+13086.0
+],
+"members": [
+"Lu-176m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+574300.8
+],
+"members": [
+"Lu-177"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1704.0
+],
+"members": [
+"Lu-178"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1386.0
+],
+"members": [
+"Lu-178m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+16524.0
+],
+"members": [
+"Lu-179"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+483062.4
+],
+"members": [
+"Mn-52"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+26967168.0
+],
+"members": [
+"Mn-54"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9284.039999999999
+],
+"members": [
+"Mn-56"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+24660.0
+],
+"members": [
+"Mo-93m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+82107965.967552
+],
+"members": [
+"Na-22"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+53852.4
+],
+"members": [
+"Na-24"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+52560.0
+],
+"members": [
+"Nb-90"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+876960.0
+],
+"members": [
+"Nb-92m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+509013217.6704
+],
+"members": [
+"Nb-93m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3023222.4
+],
+"members": [
+"Nb-95"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+84060.0
+],
+"members": [
+"Nb-96"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4326.0
+],
+"members": [
+"Nb-97"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3078.0
+],
+"members": [
+"Nb-98m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+291168.0
+],
+"members": [
+"Nd-140"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8964.0
+],
+"members": [
+"Nd-141"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9061.884
+],
+"members": [
+"Ni-65"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+882.0
+],
+"members": [
+"Np-232"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+380160.00000000006
+],
+"members": [
+"Np-234"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+203601.6
+],
+"members": [
+"Np-239"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3714.0
+],
+"members": [
+"Np-240"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+834.0
+],
+"members": [
+"Np-241"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8087039.999999999
+],
+"members": [
+"Os-185"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+20880.0
+],
+"members": [
+"Os-189m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1330560.0
+],
+"members": [
+"Os-191"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1232323.2
+],
+"members": [
+"P-32"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2189376.0
+],
+"members": [
+"P-33"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2329948.8
+],
+"members": [
+"Pa-233"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+24120.0
+],
+"members": [
+"Pa-234"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+186742.8
+],
+"members": [
+"Pb-203"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4032.0
+],
+"members": [
+"Pb-204m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11710.800000000001
+],
+"members": [
+"Pb-209"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+49324.32
+],
+"members": [
+"Pd-109"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+22896000.0
+],
+"members": [
+"Pm-143"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+31363200.0
+],
+"members": [
+"Pm-144"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+558557591.616
+],
+"members": [
+"Pm-145"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+174509801.2224
+],
+"members": [
+"Pm-146"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+82786439.87827201
+],
+"members": [
+"Pm-147"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+463795.2
+],
+"members": [
+"Pm-148"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+191088.0
+],
+"members": [
+"Pm-149"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9648.0
+],
+"members": [
+"Pm-150"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+91451971.77984
+],
+"members": [
+"Po-208"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11955686.4
+],
+"members": [
+"Po-210"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+786.0
+],
+"members": [
+"Pr-136"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7632.0
+],
+"members": [
+"Pr-138m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+68832.0
+],
+"members": [
+"Pr-142"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1172448.0
+],
+"members": [
+"Pr-143"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1036.8000000000002
+],
+"members": [
+"Pr-144"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+21542.4
+],
+"members": [
+"Pr-145"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1449.0
+],
+"members": [
+"Pr-146"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+242092.80000000002
+],
+"members": [
+"Pt-191"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1577846304.0
+],
+"members": [
+"Pt-193"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+347327.99999999994
+],
+"members": [
+"Pt-195m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+71609.40000000001
+],
+"members": [
+"Pt-197"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+158400.0
+],
+"members": [
+"Pt-202"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3905280.0000000005
+],
+"members": [
+"Pu-237"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17841.600000000002
+],
+"members": [
+"Pu-243"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2532.0
+],
+"members": [
+"Ra-227"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1059.6
+],
+"members": [
+"Rb-78"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+16473.6
+],
+"members": [
+"Rb-81"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+23299.2
+],
+"members": [
+"Rb-82m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2831328.0000000005
+],
+"members": [
+"Rb-84"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1610668.8
+],
+"members": [
+"Rb-86"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1066.8000000000002
+],
+"members": [
+"Rb-88"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+230400.0
+],
+"members": [
+"Re-182"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+45720.0
+],
+"members": [
+"Re-182m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6048000.0
+],
+"members": [
+"Re-183"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3283200.0
+],
+"members": [
+"Re-184"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+321261.12
+],
+"members": [
+"Re-186"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+61214.4
+],
+"members": [
+"Re-188"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+74880.0
+],
+"members": [
+"Rh-100"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+104137856.064
+],
+"members": [
+"Rh-101"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17884800.0
+],
+"members": [
+"Rh-102"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3366.8399999999997
+],
+"members": [
+"Rh-103m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+127296.0
+],
+"members": [
+"Rh-105"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7860.0
+],
+"members": [
+"Rh-106m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1302.0
+],
+"members": [
+"Rh-107"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1391040.0000000002
+],
+"members": [
+"Rh-99"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+16920.0
+],
+"members": [
+"Rh-99m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+32278175.999999996
+],
+"members": [
+"Ru-106"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7560864.0
+],
+"members": [
+"S-35"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1926.0
+],
+"members": [
+"Sb-115"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+948.0
+],
+"members": [
+"Sb-116"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3618.0
+],
+"members": [
+"Sb-116m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10080.0
+],
+"members": [
+"Sb-117"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+18000.0
+],
+"members": [
+"Sb-118m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+137484.0
+],
+"members": [
+"Sb-119"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+953.4000000000001
+],
+"members": [
+"Sb-120"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+497664.0
+],
+"members": [
+"Sb-120m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+235336.32
+],
+"members": [
+"Sb-122"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5201280.0
+],
+"members": [
+"Sb-124"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1067040.0
+],
+"members": [
+"Sb-126"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+32436.0
+],
+"members": [
+"Sb-128"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2370.0
+],
+"members": [
+"Sb-130"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+14007.6
+],
+"members": [
+"Sc-43"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+14292.0
+],
+"members": [
+"Sc-44"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7239456.000000001
+],
+"members": [
+"Sc-46"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+289370.88
+],
+"members": [
+"Sc-47"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+157212.0
+],
+"members": [
+"Sc-48"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3432.0
+],
+"members": [
+"Sc-49"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10348905.6
+],
+"members": [
+"Se-75"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1107.0
+],
+"members": [
+"Se-81"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9438.0
+],
+"members": [
+"Si-31"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2840123347.2000003
+],
+"members": [
+"Sm-151"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+167400.0
+],
+"members": [
+"Sm-153"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1338.0
+],
+"members": [
+"Sm-155"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1188864.0
+],
+"members": [
+"Sn-117m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+25323840.000000004
+],
+"members": [
+"Sn-119m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+97308.0
+],
+"members": [
+"Sn-121"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11162879.999999998
+],
+"members": [
+"Sn-123"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2403.6000000000004
+],
+"members": [
+"Sn-123m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2191104.0
+],
+"members": [
+"Sr-82"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5602176.0
+],
+"members": [
+"Sr-85"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10134.0
+],
+"members": [
+"Sr-87m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4365792.0
+],
+"members": [
+"Sr-89"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4104.0
+],
+"members": [
+"Ta-174"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+29124.0
+],
+"members": [
+"Ta-176"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+203616.0
+],
+"members": [
+"Ta-177"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8496.0
+],
+"members": [
+"Ta-178m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+57433605.46560001
+],
+"members": [
+"Ta-179"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+29347.199999999997
+],
+"members": [
+"Ta-180"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9886752.0
+],
+"members": [
+"Ta-182"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+440639.99999999994
+],
+"members": [
+"Ta-183"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+31319.999999999996
+],
+"members": [
+"Ta-184"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+630.0
+],
+"members": [
+"Ta-186"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3600.0
+],
+"members": [
+"Tb-148"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+63000.0
+],
+"members": [
+"Tb-152"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+77400.0
+],
+"members": [
+"Tb-154"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+459648.0
+],
+"members": [
+"Tb-155"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+462239.99999999994
+],
+"members": [
+"Tb-156"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2240541751.6800003
+],
+"members": [
+"Tb-157"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6246720.0
+],
+"members": [
+"Tb-160"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+596678.4
+],
+"members": [
+"Tb-161"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1170.0
+],
+"members": [
+"Tb-163"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+852.0
+],
+"members": [
+"Tc-101"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1098.0
+],
+"members": [
+"Tc-104"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9900.0
+],
+"members": [
+"Tc-93"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+17580.0
+],
+"members": [
+"Tc-94"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3120.0
+],
+"members": [
+"Tc-94m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+72000.0
+],
+"members": [
+"Tc-95"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+369792.0
+],
+"members": [
+"Tc-96"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+7784639.999999999
+],
+"members": [
+"Tc-97m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+21654.0
+],
+"members": [
+"Tc-99m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+518400.0
+],
+"members": [
+"Te-118"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1655424.0
+],
+"members": [
+"Te-121"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10303200.0
+],
+"members": [
+"Te-123m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4959360.0
+],
+"members": [
+"Te-125m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+33660.0
+],
+"members": [
+"Te-127"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+4176.0
+],
+"members": [
+"Te-129"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+91872.0
+],
+"members": [
+"Th-231"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11088.0
+],
+"members": [
+"Ti-45"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1980.0
+],
+"members": [
+"Tl-194"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1967.9999999999998
+],
+"members": [
+"Tl-194m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6624.0
+],
+"members": [
+"Tl-196"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+19080.0
+],
+"members": [
+"Tl-198"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+26712.0
+],
+"members": [
+"Tl-199"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+93960.0
+],
+"members": [
+"Tl-200"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+262483.2
+],
+"members": [
+"Tl-201"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1056672.0
+],
+"members": [
+"Tl-202"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+119285180.5824
+],
+"members": [
+"Tl-204"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1302.0
+],
+"members": [
+"Tm-162"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+27720.0
+],
+"members": [
+"Tm-166"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+799200.0
+],
+"members": [
+"Tm-167"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+8043839.999999999
+],
+"members": [
+"Tm-168"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+11111040.0
+],
+"members": [
+"Tm-170"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+60589298.0736
+],
+"members": [
+"Tm-171"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+228960.0
+],
+"members": [
+"Tm-172"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+29664.0
+],
+"members": [
+"Tm-173"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1560.0
+],
+"members": [
+"U-235m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+583200.0
+],
+"members": [
+"U-237"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1956.0
+],
+"members": [
+"V-47"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1380110.4
+],
+"members": [
+"V-48"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+28512000.0
+],
+"members": [
+"V-49"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1866240.0000000002
+],
+"members": [
+"W-178"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+10471680.0
+],
+"members": [
+"W-181"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+6488639.999999999
+],
+"members": [
+"W-185"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+85392.0
+],
+"members": [
+"W-187"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3144960.0
+],
+"members": [
+"Xe-127"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+767232.0000000001
+],
+"members": [
+"Xe-129m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1022976.0
+],
+"members": [
+"Xe-131m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+452995.2
+],
+"members": [
+"Xe-133"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+32904.0
+],
+"members": [
+"Xe-135"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2370.0
+],
+"members": [
+"Y-84m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+53064.0
+],
+"members": [
+"Y-86"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+9214560.0
+],
+"members": [
+"Y-88"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+230759.99999999997
+],
+"members": [
+"Y-90"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+5055264.0
+],
+"members": [
+"Y-91"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+12744.0
+],
+"members": [
+"Y-92"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+36648.0
+],
+"members": [
+"Y-93"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+1122.0
+],
+"members": [
+"Y-94"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2767046.4000000004
+],
+"members": [
+"Yb-169"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+361583.99999999994
+],
+"members": [
+"Yb-175"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+2308.2
+],
+"members": [
+"Zn-63"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+21086784.0
+],
+"members": [
+"Zn-65"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+3384.0
+],
+"members": [
+"Zn-69"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+14256.0
+],
+"members": [
+"Zn-71m"
+]
+},
+{
+"fractions": [],
+"half_lives_s": [
+282276.0
+],
+"members": [
+"Zr-89"
+]
+}
+]
+},
+"meta": {
+"command": "uv run --no-project --with radioactivedecay==0.6.1 python wallfacer/data/build_decay.py",
+"dataset": "icrp107_ame2020_nubase2020",
+"max_half_life_s": 3155760000.0,
+"min_half_life_s": 600.0,
+"tool": "radioactivedecay",
+"version": "0.6.1"
+},
+"nuclides": {
+"Ac-224": 10008.0,
+"Ac-225": 864000.0,
+"Ac-226": 105732.0,
+"Ac-227": 687057394.61376,
+"Ac-228": 22140.0,
+"Ag-101": 666.0,
+"Ag-102": 774.0,
+"Ag-103": 3942.0,
+"Ag-104": 4152.0,
+"Ag-104m": 2010.0,
+"Ag-105": 3567456.0,
+"Ag-106": 1437.6000000000001,
+"Ag-106m": 715392.0,
+"Ag-110m": 21579264.0,
+"Ag-111": 643680.0,
+"Ag-112": 11268.0,
+"Ag-113": 19332.0,
+"Ag-115": 1200.0,
+"Am-237": 4380.0,
+"Am-238": 5880.0,
+"Am-239": 42840.0,
+"Am-240": 182880.0,
+"Am-242": 57672.0,
+"Am-244": 36360.0,
+"Am-244m": 1560.0,
+"Am-245": 7379.999999999999,
+"Am-246": 2340.0,
+"Am-246m": 1500.0,
+"Am-247": 1380.0,
+"Ar-37": 3027456.0,
+"Ar-41": 6576.6,
+"Ar-42": 1038222868.0320001,
+"Ar-44": 712.1999999999999,
+"As-69": 913.8000000000001,
+"As-70": 3156.0,
+"As-71": 235008.0,
+"As-72": 93600.0,
+"As-73": 6937920.0,
+"As-74": 1535328.0,
+"As-76": 93121.92000000001,
+"As-77": 139788.0,
+"As-78": 5442.0,
+"At-205": 1572.0,
+"At-206": 1836.0,
+"At-207": 6480.0,
+"At-208": 5868.0,
+"At-209": 19476.0,
+"At-210": 29160.0,
+"At-211": 25970.4,
+"Au-186": 642.0,
+"Au-190": 2568.0,
+"Au-191": 11448.0,
+"Au-192": 17784.0,
+"Au-193": 63539.99999999999,
+"Au-194": 136872.0,
+"Au-195": 16078867.200000001,
+"Au-196": 534211.2,
+"Au-196m": 34560.0,
+"Au-198": 232862.688,
+"Au-198m": 196128.0,
+"Au-199": 271209.6,
+"Au-200": 2904.0,
+"Au-200m": 67320.0,
+"Au-201": 1560.0,
+"Ba-124": 660.0,
+"Ba-126": 6000.0,
+"Ba-127": 762.0,
+"Ba-128": 209952.0,
+"Ba-129": 8028.0,
+"Ba-129m": 7776.000000000001,
+"Ba-131": 993600.0,
+"Ba-131m": 876.0,
+"Ba-133": 331978862.3616,
+"Ba-133m": 140040.0,
+"Ba-135m": 103320.0,
+"Ba-139": 4983.6,
+"Ba-140": 1101772.8,
+"Ba-141": 1096.2,
+"Ba-142": 636.0,
+"Be-7": 4598208.0,
+"Bi-200": 2184.0,
+"Bi-201": 6480.0,
+"Bi-202": 6192.0,
+"Bi-203": 42336.0,
+"Bi-204": 40392.0,
+"Bi-205": 1322784.0,
+"Bi-206": 539395.2000000001,
+"Bi-207": 1038222868.0320001,
+"Bi-210": 433123.2,
+"Bi-212": 3633.0,
+"Bi-213": 2735.4,
+"Bi-214": 1194.0,
+"Bk-245": 426816.00000000006,
+"Bk-246": 155520.0,
+"Bk-248m": 85320.0,
+"Bk-249": 28512000.0,
+"Bk-250": 11563.2,
+"Bk-251": 3336.0,
+"Br-74": 1524.0,
+"Br-74m": 2760.0,
+"Br-75": 5802.0,
+"Br-76": 58320.0,
+"Br-77": 205329.6,
+"Br-80": 1060.8,
+"Br-80m": 15913.8,
+"Br-82": 127079.99999999999,
+"Br-83": 8640.0,
+"Br-84": 1908.0,
+"C-11": 1223.4,
+"Ca-45": 14054687.999999998,
+"Ca-47": 391910.39999999997,
+"Cd-104": 3462.0,
+"Cd-105": 3330.0,
+"Cd-107": 23400.0,
+"Cd-109": 39864960.0,
+"Cd-111m": 2910.0,
+"Cd-113m": 444952657.72800004,
+"Cd-115": 192456.0,
+"Cd-115m": 3853440.0,
+"Cd-117": 8964.0,
+"Cd-117m": 12096.0,
+"Cd-118": 3018.0,
+"Ce-130": 1374.0,
+"Ce-131": 612.0,
+"Ce-132": 12636.0,
+"Ce-133": 5820.0,
+"Ce-133m": 17640.0,
+"Ce-134": 273024.0,
+"Ce-135": 63720.0,
+"Ce-137": 32400.0,
+"Ce-137m": 123840.0,
+"Ce-139": 11892182.399999999,
+"Ce-141": 2808691.2,
+"Ce-143": 118940.40000000001,
+"Ce-144": 24616224.000000004,
+"Cf-244": 1164.0,
+"Cf-246": 128520.00000000001,
+"Cf-247": 11196.0,
+"Cf-248": 28857600.0,
+"Cf-250": 412764593.12640005,
+"Cf-252": 83468069.4816,
+"Cf-253": 1538784.0,
+"Cf-254": 5227200.0,
+"Cf-255": 5100.0,
+"Cl-34m": 1920.0,
+"Cl-38": 2234.4,
+"Cl-39": 3336.0,
+"Cm-238": 8640.0,
+"Cm-239": 10440.0,
+"Cm-240": 2332800.0,
+"Cm-241": 2833919.9999999995,
+"Cm-242": 14065920.000000002,
+"Cm-243": 918306548.9280001,
+"Cm-244": 571180362.0480001,
+"Cm-249": 3849.0000000000005,
+"Cm-251": 1008.0,
+"Co-55": 63108.00000000001,
+"Co-56": 6672672.0,
+"Co-57": 23478336.0,
+"Co-58": 6122304.0,
+"Co-58m": 32543.999999999996,
+"Co-60": 166346024.445504,
+"Co-60m": 628.02,
+"Co-61": 5940.0,
+"Co-62m": 834.6,
+"Cr-48": 77616.0,
+"Cr-49": 2538.0,
+"Cr-51": 2393496.0,
+"Cs-125": 2700.0,
+"Cs-127": 22500.0,
+"Cs-129": 115416.00000000001,
+"Cs-130": 1752.6000000000001,
+"Cs-131": 837129.6,
+"Cs-132": 559785.6,
+"Cs-134": 65158740.969984,
+"Cs-134m": 10450.8,
+"Cs-135m": 3180.0,
+"Cs-136": 1137024.0,
+"Cs-137": 951980944.7479681,
+"Cs-138": 2004.6,
+"Cu-60": 1422.0,
+"Cu-61": 11998.800000000001,
+"Cu-64": 45720.0,
+"Cu-67": 222588.0,
+"Dy-151": 1074.0,
+"Dy-152": 8568.0,
+"Dy-153": 23040.0,
+"Dy-155": 35640.0,
+"Dy-157": 29304.000000000004,
+"Dy-159": 12476160.0,
+"Dy-165": 8402.4,
+"Dy-166": 293760.0,
+"Er-156": 1170.0,
+"Er-159": 2160.0,
+"Er-161": 11556.0,
+"Er-163": 4500.0,
+"Er-165": 37296.0,
+"Er-169": 812160.0,
+"Er-171": 27057.6,
+"Er-172": 177480.0,
+"Es-249": 6132.0,
+"Es-250": 30960.0,
+"Es-250m": 7992.000000000001,
+"Es-251": 118800.0,
+"Es-253": 1768608.0,
+"Es-254": 23820480.0,
+"Es-254m": 141480.0,
+"Es-255": 3438719.9999999995,
+"Es-256": 1524.0,
+"Eu-145": 512352.0,
+"Eu-146": 398304.0,
+"Eu-147": 2082240.0000000002,
+"Eu-148": 4708800.0,
+"Eu-149": 8043839.999999999,
+"Eu-150": 1164450572.352,
+"Eu-150m": 46080.0,
+"Eu-152": 427186108.34496003,
+"Eu-152m": 33521.76,
+"Eu-152n": 5760.0,
+"Eu-154": 271168665.80544,
+"Eu-154m": 2760.0,
+"Eu-155": 150245680.75948802,
+"Eu-156": 1312416.0,
+"Eu-157": 54648.0,
+"Eu-158": 2754.0,
+"Eu-159": 1086.0,
+"F-18": 6586.2,
+"Fe-52": 29790.0,
+"Fe-55": 86371306.68096001,
+"Fe-59": 3844368.0,
+"Fm-251": 19080.0,
+"Fm-252": 91404.0,
+"Fm-253": 259200.0,
+"Fm-254": 11664.0,
+"Fm-255": 72252.0,
+"Fm-256": 9456.0,
+"Fm-257": 8683200.0,
+"Fr-212": 1200.0,
+"Fr-222": 852.0,
+"Fr-223": 1320.0,
+"Ga-65": 912.0,
+"Ga-66": 34164.0,
+"Ga-67": 281767.68,
+"Ga-68": 4062.5999999999995,
+"Ga-70": 1268.4,
+"Ga-72": 50760.0,
+"Ga-73": 17496.0,
+"Gd-145": 1380.0,
+"Gd-146": 4170528.0000000005,
+"Gd-147": 137160.0,
+"Gd-148": 2354146685.568,
+"Gd-149": 801792.0,
+"Gd-151": 10713600.0,
+"Gd-153": 20770560.0,
+"Gd-159": 66524.4,
+"Ge-66": 8135.999999999999,
+"Ge-67": 1134.0,
+"Ge-68": 23410080.0,
+"Ge-69": 140580.0,
+"Ge-71": 987552.0,
+"Ge-75": 4966.8,
+"Ge-77": 40680.0,
+"Ge-78": 5280.0,
+"H-3": 388781329.30560005,
+"Hf-170": 57636.00000000001,
+"Hf-172": 59011451.769600004,
+"Hf-173": 84960.0,
+"Hf-175": 6048000.0,
+"Hf-177m": 3084.0,
+"Hf-178m": 978264708.48,
+"Hf-179m": 2164320.0,
+"Hf-180m": 19800.0,
+"Hf-181": 3662496.0,
+"Hf-182m": 3690.0,
+"Hf-183": 3841.2,
+"Hf-184": 14832.0,
+"Hg-190": 1200.0,
+"Hg-191m": 3048.0,
+"Hg-192": 17460.0,
+"Hg-193": 13680.0,
+"Hg-193m": 42480.0,
+"Hg-195": 37908.0,
+"Hg-195m": 149760.0,
+"Hg-197": 233784.0,
+"Hg-197m": 85680.0,
+"Hg-199m": 2559.6,
+"Hg-203": 4027276.8000000003,
+"Ho-154": 705.6,
+"Ho-155": 2880.0,
+"Ho-156": 3360.0,
+"Ho-157": 756.0,
+"Ho-159": 1982.9999999999998,
+"Ho-160": 1536.0,
+"Ho-161": 8928.0,
+"Ho-162": 900.0,
+"Ho-162m": 4020.0,
+"Ho-164": 1740.0,
+"Ho-164m": 2280.0,
+"Ho-166": 96480.0,
+"Ho-167": 11160.0,
+"I-118": 822.0,
+"I-119": 1146.0,
+"I-120": 4896.0,
+"I-120m": 3180.0,
+"I-121": 7632.0,
+"I-123": 47772.0,
+"I-124": 360806.4,
+"I-125": 5132160.0,
+"I-126": 1117152.0,
+"I-128": 1499.3999999999999,
+"I-130": 44496.0,
+"I-131": 692988.48,
+"I-132": 8262.0,
+"I-132m": 4993.2,
+"I-133": 74880.0,
+"I-134": 3150.0,
+"I-135": 23652.0,
+"In-107": 1944.0,
+"In-108": 3480.0,
+"In-108m": 2376.0,
+"In-109": 15120.0,
+"In-110": 17640.0,
+"In-110m": 4146.0,
+"In-111": 242326.08,
+"In-112": 898.2,
+"In-112m": 1233.6,
+"In-113m": 5968.44,
+"In-114m": 4277664.0,
+"In-115m": 16149.599999999999,
+"In-116m": 3264.6,
+"In-117": 2592.0,
+"In-117m": 6972.0,
+"In-119m": 1080.0,
+"Ir-182": 900.0,
+"Ir-183": 3480.0,
+"Ir-184": 11124.0,
+"Ir-185": 51840.0,
+"Ir-186": 59904.0,
+"Ir-186m": 6912.0,
+"Ir-187": 37800.0,
+"Ir-188": 149400.0,
+"Ir-189": 1140480.0,
+"Ir-190": 1017792.0,
+"Ir-190m": 4032.0000000000005,
+"Ir-190n": 11113.2,
+"Ir-192": 6378652.8,
+"Ir-193m": 909792.0,
+"Ir-194": 69408.0,
+"Ir-194m": 14774400.0,
+"Ir-195": 9000.0,
+"Ir-195m": 13680.0,
+"Ir-196m": 5040.0,
+"K-42": 44496.0,
+"K-43": 80280.0,
+"K-44": 1327.8,
+"K-45": 1038.0,
+"Kr-74": 690.0,
+"Kr-76": 53280.0,
+"Kr-77": 4464.0,
+"Kr-79": 126144.0,
+"Kr-83m": 6588.0,
+"Kr-85": 339426296.91648,
+"Kr-85m": 16128.000000000002,
+"Kr-87": 4578.0,
+"Kr-88": 10224.0,
+"La-129": 696.0,
+"La-131": 3540.0,
+"La-132": 17280.0,
+"La-132m": 1458.0,
+"La-133": 14083.199999999999,
+"La-135": 70200.0,
+"La-140": 144987.84,
+"La-141": 14112.0,
+"La-142": 5466.0,
+"La-143": 852.0,
+"Lu-165": 644.4,
+"Lu-167": 3090.0,
+"Lu-169": 122616.00000000001,
+"Lu-170": 173836.8,
+"Lu-171": 711936.0,
+"Lu-172": 578880.0,
+"Lu-173": 43232988.729600005,
+"Lu-174": 104453425.32480001,
+"Lu-174m": 12268800.0,
+"Lu-176m": 13086.0,
+"Lu-177": 574300.8,
+"Lu-177m": 13858560.0,
+"Lu-178": 1704.0,
+"Lu-178m": 1386.0,
+"Lu-179": 16524.0,
+"Mg-28": 75294.0,
+"Mn-51": 2772.0,
+"Mn-52": 483062.4,
+"Mn-52m": 1266.0,
+"Mn-54": 26967168.0,
+"Mn-56": 9284.039999999999,
+"Mo-101": 876.5999999999999,
+"Mo-102": 678.0,
+"Mo-90": 20016.0,
+"Mo-91": 929.4,
+"Mo-93m": 24660.0,
+"Mo-99": 237384.0,
+"Na-22": 82107965.967552,
+"Na-24": 53852.4,
+"Nb-88": 870.0,
+"Nb-89": 7307.999999999999,
+"Nb-89m": 3960.0,
+"Nb-90": 52560.0,
+"Nb-91m": 5258304.0,
+"Nb-92m": 876960.0,
+"Nb-93m": 509013217.6704,
+"Nb-95": 3023222.4,
+"Nb-95m": 311904.0,
+"Nb-96": 84060.0,
+"Nb-97": 4326.0,
+"Nb-98m": 3078.0,
+"Nd-135": 744.0,
+"Nd-136": 3039.0,
+"Nd-137": 2310.0,
+"Nd-138": 18144.0,
+"Nd-139": 1782.0,
+"Nd-139m": 19800.0,
+"Nd-140": 291168.0,
+"Nd-141": 8964.0,
+"Nd-147": 948672.0,
+"Nd-149": 6220.8,
+"Nd-151": 746.4,
+"Nd-152": 684.0,
+"Ni-56": 524880.0,
+"Ni-57": 128160.0,
+"Ni-65": 9061.884,
+"Ni-66": 196560.0,
+"Np-232": 882.0,
+"Np-233": 2172.0,
+"Np-234": 380160.00000000006,
+"Np-235": 34223040.0,
+"Np-236m": 81000.0,
+"Np-238": 182908.8,
+"Np-239": 203601.6,
+"Np-240": 3714.0,
+"Np-241": 834.0,
+"Os-180": 1290.0,
+"Os-181": 6300.0,
+"Os-182": 79560.0,
+"Os-183": 46800.0,
+"Os-183m": 35640.0,
+"Os-185": 8087039.999999999,
+"Os-189m": 20880.0,
+"Os-191": 1330560.0,
+"Os-191m": 47160.0,
+"Os-193": 108396.0,
+"Os-194": 189341556.48000002,
+"Os-196": 2094.0,
+"P-32": 1232323.2,
+"P-33": 2189376.0,
+"Pa-227": 2298.0,
+"Pa-228": 79200.0,
+"Pa-229": 129600.0,
+"Pa-230": 1503359.9999999998,
+"Pa-232": 113184.0,
+"Pa-233": 2329948.8,
+"Pa-234": 24120.0,
+"Pa-235": 1470.0,
+"Pb-194": 720.0,
+"Pb-195m": 900.0,
+"Pb-196": 2220.0,
+"Pb-197m": 2580.0,
+"Pb-198": 8640.0,
+"Pb-199": 5400.0,
+"Pb-200": 77400.0,
+"Pb-201": 33588.0,
+"Pb-202m": 12708.0,
+"Pb-203": 186742.8,
+"Pb-204m": 4032.0,
+"Pb-209": 11710.800000000001,
+"Pb-210": 700563758.9760001,
+"Pb-211": 2166.0,
+"Pb-212": 38304.0,
+"Pb-214": 1608.0,
+"Pd-100": 313632.0,
+"Pd-101": 30492.000000000004,
+"Pd-103": 1468022.4,
+"Pd-109": 49324.32,
+"Pd-111": 1404.0,
+"Pd-112": 75708.0,
+"Pd-98": 1062.0,
+"Pd-99": 1284.0,
+"Pm-141": 1254.0,
+"Pm-143": 22896000.0,
+"Pm-144": 31363200.0,
+"Pm-145": 558557591.616,
+"Pm-146": 174509801.2224,
+"Pm-147": 82786439.87827201,
+"Pm-148": 463795.2,
+"Pm-148m": 3567456.0,
+"Pm-149": 191088.0,
+"Pm-150": 9648.0,
+"Pm-151": 102240.0,
+"Po-203": 2202.0,
+"Po-204": 12708.0,
+"Po-205": 5976.0,
+"Po-206": 760320.0000000001,
+"Po-207": 20880.0,
+"Po-208": 91451971.77984,
+"Po-210": 11955686.4,
+"Pr-134": 660.0,
+"Pr-134m": 1020.0,
+"Pr-135": 1440.0,
+"Pr-136": 786.0,
+"Pr-137": 4608.0,
+"Pr-138m": 7632.0,
+"Pr-139": 15876.0,
+"Pr-142": 68832.0,
+"Pr-142m": 876.0,
+"Pr-143": 1172448.0,
+"Pr-144": 1036.8000000000002,
+"Pr-145": 21542.4,
+"Pr-146": 1449.0,
+"Pr-147": 804.0,
+"Pt-184": 1038.0,
+"Pt-186": 7488.0,
+"Pt-187": 8460.0,
+"Pt-188": 881279.9999999999,
+"Pt-189": 39132.0,
+"Pt-191": 242092.80000000002,
+"Pt-193": 1577846304.0,
+"Pt-193m": 374112.0,
+"Pt-195m": 347327.99999999994,
+"Pt-197": 71609.40000000001,
+"Pt-197m": 5724.599999999999,
+"Pt-199": 1848.0,
+"Pt-200": 45000.0,
+"Pt-202": 158400.0,
+"Pu-232": 2022.0000000000002,
+"Pu-234": 31680.000000000004,
+"Pu-235": 1518.0,
+"Pu-236": 90189694.73664,
+"Pu-237": 3905280.0000000005,
+"Pu-238": 2767542417.216,
+"Pu-241": 452841889.248,
+"Pu-243": 17841.600000000002,
+"Pu-245": 37800.0,
+"Pu-246": 936576.0,
+"Ra-223": 987552.0,
+"Ra-224": 316224.0,
+"Ra-225": 1287360.0,
+"Ra-227": 2532.0,
+"Ra-228": 181452324.96,
+"Ra-230": 5580.0,
+"Rb-78": 1059.6,
+"Rb-79": 1374.0,
+"Rb-81": 16473.6,
+"Rb-81m": 1830.0,
+"Rb-82m": 23299.2,
+"Rb-83": 7447680.0,
+"Rb-84": 2831328.0000000005,
+"Rb-84m": 1215.6000000000001,
+"Rb-86": 1610668.8,
+"Rb-88": 1066.8000000000002,
+"Rb-89": 909.0,
+"Re-178": 792.0,
+"Re-179": 1170.0,
+"Re-181": 71640.0,
+"Re-182": 230400.0,
+"Re-182m": 45720.0,
+"Re-183": 6048000.0,
+"Re-184": 3283200.0,
+"Re-184m": 14601600.0,
+"Re-186": 321261.12,
+"Re-188": 61214.4,
+"Re-188m": 1115.4,
+"Re-189": 87480.0,
+"Re-190m": 11520.0,
+"Rh-100": 74880.0,
+"Rh-101": 104137856.064,
+"Rh-101m": 374976.0,
+"Rh-102": 17884800.0,
+"Rh-102m": 118086017.39136,
+"Rh-103m": 3366.8399999999997,
+"Rh-105": 127296.0,
+"Rh-106m": 7860.0,
+"Rh-107": 1302.0,
+"Rh-97": 1842.0,
+"Rh-97m": 2772.0,
+"Rh-99": 1391040.0000000002,
+"Rh-99m": 16920.0,
+"Rn-209": 1710.0,
+"Rn-210": 8640.0,
+"Rn-211": 52560.0,
+"Rn-212": 1434.0,
+"Rn-222": 330350.4,
+"Rn-223": 1458.0,
+"Ru-103": 3392064.0,
+"Ru-105": 15984.000000000002,
+"Ru-106": 32278175.999999996,
+"Ru-94": 3108.0,
+"Ru-95": 5914.8,
+"Ru-97": 250560.0,
+"S-35": 7560864.0,
+"S-38": 10218.0,
+"Sb-115": 1926.0,
+"Sb-116": 948.0,
+"Sb-116m": 3618.0,
+"Sb-117": 10080.0,
+"Sb-118m": 18000.0,
+"Sb-119": 137484.0,
+"Sb-120": 953.4000000000001,
+"Sb-120m": 497664.0,
+"Sb-122": 235336.32,
+"Sb-124": 5201280.0,
+"Sb-124n": 1212.0,
+"Sb-125": 87051674.00724481,
+"Sb-126": 1067040.0,
+"Sb-126m": 1149.0,
+"Sb-127": 332640.0,
+"Sb-128": 32436.0,
+"Sb-128m": 624.0,
+"Sb-129": 15840.000000000002,
+"Sb-130": 2370.0,
+"Sb-131": 1381.8000000000002,
+"Sc-43": 14007.6,
+"Sc-44": 14292.0,
+"Sc-44m": 210996.0,
+"Sc-46": 7239456.000000001,
+"Sc-47": 289370.88,
+"Sc-48": 157212.0,
+"Sc-49": 3432.0,
+"Se-70": 2466.0,
+"Se-72": 725760.0,
+"Se-73": 25740.0,
+"Se-73m": 2388.0,
+"Se-75": 10348905.6,
+"Se-81": 1107.0,
+"Se-81m": 3436.8,
+"Se-83": 1338.0,
+"Si-31": 9438.0,
+"Sm-140": 889.2,
+"Sm-141": 612.0,
+"Sm-141m": 1356.0,
+"Sm-142": 4349.4,
+"Sm-145": 29376000.0,
+"Sm-151": 2840123347.2000003,
+"Sm-153": 167400.0,
+"Sm-155": 1338.0,
+"Sm-156": 33840.0,
+"Sn-108": 618.0,
+"Sn-109": 1080.0,
+"Sn-110": 14796.000000000002,
+"Sn-111": 2118.0,
+"Sn-113": 9943776.0,
+"Sn-113m": 1284.0,
+"Sn-117m": 1188864.0,
+"Sn-119m": 25323840.000000004,
+"Sn-121": 97308.0,
+"Sn-121m": 1385349054.912,
+"Sn-123": 11162879.999999998,
+"Sn-123m": 2403.6000000000004,
+"Sn-125": 832896.0,
+"Sn-127": 7560.0,
+"Sn-128": 3544.2,
+"Sr-80": 6378.0,
+"Sr-81": 1338.0,
+"Sr-82": 2191104.0,
+"Sr-83": 116675.99999999999,
+"Sr-85": 5602176.0,
+"Sr-85m": 4057.7999999999997,
+"Sr-87m": 10134.0,
+"Sr-89": 4365792.0,
+"Sr-90": 908523901.8432001,
+"Sr-91": 34668.0,
+"Sr-92": 9576.0,
+"Ta-172": 2208.0,
+"Ta-173": 11304.0,
+"Ta-174": 4104.0,
+"Ta-175": 37800.0,
+"Ta-176": 29124.0,
+"Ta-177": 203616.0,
+"Ta-178m": 8496.0,
+"Ta-179": 57433605.46560001,
+"Ta-180": 29347.199999999997,
+"Ta-182": 9886752.0,
+"Ta-182m": 950.4,
+"Ta-183": 440639.99999999994,
+"Ta-184": 31319.999999999996,
+"Ta-185": 2964.0,
+"Ta-186": 630.0,
+"Tb-147": 5904.0,
+"Tb-148": 3600.0,
+"Tb-149": 14824.800000000001,
+"Tb-150": 12528.0,
+"Tb-151": 63392.40000000001,
+"Tb-152": 63000.0,
+"Tb-153": 202176.0,
+"Tb-154": 77400.0,
+"Tb-155": 459648.0,
+"Tb-156": 462239.99999999994,
+"Tb-156m": 87840.0,
+"Tb-156n": 19080.0,
+"Tb-157": 2240541751.6800003,
+"Tb-160": 6246720.0,
+"Tb-161": 596678.4,
+"Tb-163": 1170.0,
+"Tc-101": 852.0,
+"Tc-104": 1098.0,
+"Tc-93": 9900.0,
+"Tc-93m": 2610.0,
+"Tc-94": 17580.0,
+"Tc-94m": 3120.0,
+"Tc-95": 72000.0,
+"Tc-95m": 5270400.0,
+"Tc-96": 369792.0,
+"Tc-96m": 3090.0,
+"Tc-97m": 7784639.999999999,
+"Tc-99m": 21654.0,
+"Te-114": 912.0,
+"Te-116": 8964.0,
+"Te-117": 3720.0,
+"Te-118": 518400.0,
+"Te-119": 57780.0,
+"Te-119m": 406080.0,
+"Te-121": 1655424.0,
+"Te-121m": 13305600.0,
+"Te-123m": 10303200.0,
+"Te-125m": 4959360.0,
+"Te-127": 33660.0,
+"Te-127m": 9417600.0,
+"Te-129": 4176.0,
+"Te-129m": 2903040.0,
+"Te-131": 1500.0,
+"Te-131m": 108000.0,
+"Te-132": 276825.60000000003,
+"Te-133": 750.0,
+"Te-133m": 3324.0,
+"Te-134": 2508.0,
+"Th-226": 1834.2,
+"Th-227": 1613952.0,
+"Th-228": 60324219.894528,
+"Th-231": 91872.0,
+"Th-233": 1338.0,
+"Th-234": 2082240.0000000002,
+"Th-236": 2250.0,
+"Ti-44": 1893415564.8000002,
+"Ti-45": 11088.0,
+"Tl-194": 1980.0,
+"Tl-194m": 1967.9999999999998,
+"Tl-195": 4176.0,
+"Tl-196": 6624.0,
+"Tl-197": 10224.0,
+"Tl-198": 19080.0,
+"Tl-198m": 6732.0,
+"Tl-199": 26712.0,
+"Tl-200": 93960.0,
+"Tl-201": 262483.2,
+"Tl-202": 1056672.0,
+"Tl-204": 119285180.5824,
+"Tm-161": 1812.0,
+"Tm-162": 1302.0,
+"Tm-163": 6516.0,
+"Tm-165": 108216.0,
+"Tm-166": 27720.0,
+"Tm-167": 799200.0,
+"Tm-168": 8043839.999999999,
+"Tm-170": 11111040.0,
+"Tm-171": 60589298.0736,
+"Tm-172": 228960.0,
+"Tm-173": 29664.0,
+"Tm-175": 912.0,
+"U-230": 1797120.0,
+"U-231": 362880.0,
+"U-232": 2174272206.912,
+"U-235m": 1560.0,
+"U-237": 583200.0,
+"U-239": 1407.0,
+"U-240": 50760.0,
+"U-242": 1008.0,
+"V-47": 1956.0,
+"V-48": 1380110.4,
+"V-49": 28512000.0,
+"W-177": 7920.0,
+"W-178": 1866240.0000000002,
+"W-179": 2223.0,
+"W-181": 10471680.0,
+"W-185": 6488639.999999999,
+"W-187": 85392.0,
+"W-188": 6028992.0,
+"W-190": 1800.0,
+"Xe-120": 2400.0,
+"Xe-121": 2406.0,
+"Xe-122": 72360.0,
+"Xe-123": 7488.0,
+"Xe-125": 60839.99999999999,
+"Xe-127": 3144960.0,
+"Xe-129m": 767232.0000000001,
+"Xe-131m": 1022976.0,
+"Xe-133": 452995.2,
+"Xe-133m": 189216.0,
+"Xe-135": 32904.0,
+"Xe-135m": 917.4,
+"Xe-138": 844.8,
+"Y-84m": 2370.0,
+"Y-85": 9648.0,
+"Y-85m": 17496.0,
+"Y-86": 53064.0,
+"Y-86m": 2880.0,
+"Y-87": 287280.0,
+"Y-87m": 48132.0,
+"Y-88": 9214560.0,
+"Y-90": 230759.99999999997,
+"Y-90m": 11484.0,
+"Y-91": 5055264.0,
+"Y-91m": 2982.6,
+"Y-92": 12744.0,
+"Y-93": 36648.0,
+"Y-94": 1122.0,
+"Y-95": 618.0,
+"Yb-162": 1132.2,
+"Yb-163": 663.0,
+"Yb-164": 4548.0,
+"Yb-166": 204120.0,
+"Yb-167": 1050.0,
+"Yb-169": 2767046.4000000004,
+"Yb-175": 361583.99999999994,
+"Yb-177": 6879.6,
+"Yb-178": 4440.0,
+"Zn-62": 33069.6,
+"Zn-63": 2308.2,
+"Zn-65": 21086784.0,
+"Zn-69": 3384.0,
+"Zn-69m": 49536.0,
+"Zn-71m": 14256.0,
+"Zn-72": 167400.0,
+"Zr-86": 59400.0,
+"Zr-87": 6048.0,
+"Zr-88": 7205760.000000001,
+"Zr-89": 282276.0,
+"Zr-95": 5532364.8,
+"Zr-97": 60278.4
+},
+"reference": [
+{
+"activity_bq": {
+"Ar-44": [
+1.0,
+0.6159407661553731,
+0.37938302741206803,
+0.23367747257053412,
+0.14393148148834597,
+0.0886532669818097,
+0.05460516118695272,
+0.03363354481752931,
+0.02071627136343008
+],
+"K-44": [
+0.0,
+0.1795130949836112,
+0.24899295245223207,
+0.260104034796051,
+0.24251579542646126,
+0.2128428282271024,
+0.18003867923745312,
+0.14863114154282284,
+0.12064793946550534
+]
+},
+"fractions": [
+1.0
+],
+"half_lives_s": [
+712.1999999999999,
+1327.8
+],
+"members": [
+"Ar-44",
+"K-44"
+],
+"times_s": [
+0.0,
+497.92499999999995,
+995.8499999999999,
+1493.7749999999999,
+1991.6999999999998,
+2489.625,
+2987.5499999999997,
+3485.4749999999995,
+3983.3999999999996
+]
+},
+{
+"activity_bq": {
+"As-71": [
+1.0,
+0.33545073133755926,
+0.11252719315490337,
+0.03774732923917513,
+0.012662369199320934,
+0.004247601008378392,
+0.0014248608646906856,
+0.0004779706191147576,
+0.00016033559373991143
+],
+"Ge-71": [
+0.0,
+0.13604830462877596,
+0.15054508737340563,
+0.1313952655829847,
+0.10645506064196919,
+0.08381076733290309,
+0.06520481524920405,
+0.050473635877996685,
+0.03898552091676549
+]
+},
+"fractions": [
+1.0
+],
+"half_lives_s": [
+235008.0,
+987552.0
+],
+"members": [
+"As-71",
+"Ge-71"
+],
+"times_s": [
+0.0,
+370332.0,
+740664.0,
+1110996.0,
+1481328.0,
+1851660.0,
+2221992.0,
+2592324.0,
+2962656.0
+]
+},
+{
+"activity_bq": {
+"Au-191": [
+1.0,
+0.004099919562661957,
+1.6809340420298204e-05,
+6.891694362462496e-08,
+2.8255392536547107e-10,
+1.1584483661128214e-12,
+4.7495451185597365e-15,
+1.9472752945328802e-17,
+7.983672073943622e-20
+],
+"Pt-191": [
+0.0,
+0.03807013592104266,
+0.029512172366107717,
+0.02275763578603275,
+0.017548538758632843,
+0.013531773232584062,
+0.010434423583172377,
+0.008046040503430359,
+0.00620434538303053
+]
+},
+"fractions": [
+1.0
+],
+"half_lives_s": [
+11448.0,
+242092.80000000002
+],
+"members": [
+"Au-191",
+"Pt-191"
+],
+"times_s": [
+0.0,
+90784.8,
+181569.6,
+272354.4,
+363139.2,
+453924.0,
+544708.8,
+635493.6,
+726278.4
+]
+},
+{
+"activity_bq": {
+"Au-196": [
+0.0,
+0.05209159151686775,
+0.04110529989305619,
+0.03171338046856139,
+0.024454662688690943,
+0.01885712822281487,
+0.014540833738856356,
+0.011212515603027221,
+0.008646031471553798
+],
+"Au-196m": [
+1.0,
+0.017991228348854964,
+0.0003236842975006425,
+5.823478109272757e-06,
+1.0477152444848441e-07,
+1.8849684208103284e-09,
+3.3912897289179e-11,
+6.101346791008854e-13,
+1.0977072335259365e-14
+]
+},
+"fractions": [
+1.0
+],
+"half_lives_s": [
+34560.0,
+534211.2
+],
+"members": [
+"Au-196m",
+"Au-196"
+],
+"times_s": [
+0.0,
+200329.19999999998,
+400658.39999999997,
+600987.6,
+801316.7999999999,
+1001645.9999999999,
+1201975.2,
+1402304.4,
+1602633.5999999999
+]
+},
+{
+"activity_bq": {
+"Au-200": [
+0.0,
+0.1446018255155156,
+0.11185260399640609,
+0.086250992394568,
+0.06650860912568637,
+0.05128514849315596,
+0.03954625559441134,
+0.030494331741025282,
+0.023514344262295088
+],
+"Au-200m": [
+1.0,
+0.7711054127039706,
+0.5946035575013605,
+0.45850202160233566,
+0.3535533905932738,
+0.2726269331663145,
+0.21022410381342865,
+0.16210494433137623,
+0.12500000000000003
+]
+},
+"fractions": [
+0.18
+],
+"half_lives_s": [
+67320.0,
+2904.0
+],
+"members": [
+"Au-200m",
+"Au-200"
+],
+"times_s": [
+0.0,
+25245.0,
+50490.0,
+75735.0,
+100980.0,
+126225.0,
+151470.0,
+176715.0,
+201960.0
+]
+},
+{
+"activity_bq": {
+"Bi-204": [
+1.0,
+0.7711054127039705,
+0.5946035575013605,
+0.45850202160233566,
+0.3535533905932738,
+0.2726269331663144,
+0.21022410381342868,
+0.16210494433137623,
+0.12500000000000003
+],
+"Pb-204m": [
+0.0,
+0.07630061875569405,
+0.0644806355971604,
+0.05013897765340198,
+0.038693332406802144,
+0.02983892373124586,
+0.023009124695661808,
+0.017742473104431125,
+0.01368131797108885
+]
+},
+"fractions": [
+0.098525
+],
+"half_lives_s": [
+40392.0,
+4032.0
+],
+"members": [
+"Bi-204",
+"Pb-204m"
+],
+"times_s": [
+0.0,
+15147.0,
+30294.0,
+45441.0,
+60588.0,
+75735.0,
+90882.0,
+106029.0,
+121176.0
+]
+},
+{
+"activity_bq": {
+"Hg-197": [
+0.0,
+0.14756986336021916,
+0.1863990859604919,
+0.17945744367793284,
+0.1559575392467852,
+0.128907886386981,
+0.10365663899348775,
+0.08202377038853938,
+0.06427905183744018
+],
+"Hg-197m": [
+1.0,
+0.49201892526123026,
+0.24208262281521606,
+0.11910923190196236,
+0.058603996269094176,
+0.028834275260332855,
+0.014187009124275453,
+0.0069802769819972766,
+0.003434428378708004
+]
+},
+"fractions": [
+0.914
+],
+"half_lives_s": [
+85680.0,
+233784.0
+],
+"members": [
+"Hg-197m",
+"Hg-197"
+],
+"times_s": [
+0.0,
+87669.0,
+175338.0,
+263007.0,
+350676.0,
+438345.0,
+526014.0,
+613683.0,
+701352.0
+]
+},
+{
+"activity_bq": {
+"Ho-162": [
+0.0,
+0.3658230509348338,
+0.3966515163514929,
+0.34173749976681667,
+0.2747512117279086,
+0.21538074811529628,
+0.16718316743998127,
+0.1292609251842216,
+0.09978186637740756
+],
+"Ho-162m": [
+1.0,
+0.7711054127039705,
+0.5946035575013605,
+0.45850202160233566,
+0.35355339059327384,
+0.2726269331663144,
+0.21022410381342865,
+0.1621049443313762,
+0.12500000000000003
+]
+},
+"fractions": [
+0.62
+],
+"half_lives_s": [
+4020.0,
+900.0
+],
+"members": [
+"Ho-162m",
+"Ho-162"
+],
+"times_s": [
+0.0,
+1507.5,
+3015.0,
+4522.5,
+6030.0,
+7537.5,
+9045.0,
+10552.5,
+12060.0
+]
+}
+]
+}
