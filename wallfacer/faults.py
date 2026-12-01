@@ -111,7 +111,8 @@ def apply(fault: FaultPlan, spec: LabSpec, lab, rec: ObservationRecord, call_ind
     elif k == "timing_offset":
         name = _time_input(spec, lab)
         lo, hi = spec.train_region[name]
-        shifted = {**rec.inputs, name: rec.inputs[name] + p["shift"] * (hi - lo)}
+        # A clock offset cannot move a reading before the time origin; clipping at 0 also keeps t**a (a < 1) real.
+        shifted = {**rec.inputs, name: max(0.0, rec.inputs[name] + p["shift"] * (hi - lo))}
         true, moved = rec.true_value, lab.true_value(spec, shifted)
         new = v * moved / true if true and math.isfinite(moved) else v
     elif k == "contamination":

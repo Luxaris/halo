@@ -88,6 +88,15 @@ def test_recovers_simple_law_on_clean_lab_within_agent_budget():
     assert ep.submission.confidence >= 0.5
 
 
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_stretched_exponential_fits_without_invalid_powers():
+    # Fractional powers of t: every candidate must stay well defined on train and extrap, not silenced NaN.
+    spec = _spec(law="2000*exp(-(t/3.0)**0.5) + 4", budget=30)
+    with np.errstate(all="raise"):
+        sub = baseline.run_baseline(spec, lab=StubLab())
+    assert law_score(spec, sub.law) > 0.8
+
+
 def test_baseline_is_deterministic():
     spec = _spec()
     assert baseline.run_baseline(spec, lab=StubLab()) == baseline.run_baseline(spec, lab=StubLab())

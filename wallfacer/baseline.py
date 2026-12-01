@@ -41,6 +41,7 @@ from wallfacer.core.scoring import parse_law, pointwise_law_score, region_points
 from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec, Submission
 
 ORACLE_POINTS = {1: 60, 2: 100}  # design points per instrument for the identifiability oracle, by input count
+FIT_CLIP = 1e100  # curve_fit sees predictions clipped here, so its sum of squares cannot overflow
 GOOD_FIT = 1.3  # stop multi-starts once chi2 per degree of freedom is below this
 MAX_REPEATS = 5
 MAX_STARTS = 12  # multi-start cap per candidate form
@@ -493,7 +494,8 @@ class Fit:
 
 def _evaluate(terms: Sequence[Term], cols: dict[str, np.ndarray], theta: np.ndarray) -> np.ndarray:
     out, i = 0.0, 0
-    with np.errstate(all="ignore"):
+    # Overflow to inf is allowed (such candidates are rejected as non-finite); invalid operations must not happen.
+    with np.errstate(over="ignore", under="ignore"):
         for t in terms:
             out = out + t.f(cols, theta[i : i + t.n])
             i += t.n
@@ -528,17 +530,17 @@ class Fitter:
         y, sig = self.d.y[idx], self.d.sigma[idx]
 
         def model(_x, *th):
-            return _evaluate(terms, cols, np.asarray(th))
+            return np.clip(_evaluate(terms, cols, np.asarray(th)), -FIT_CLIP, FIT_CLIP)
 
         best = None
         inner = _bounds(terms)
         for p0 in starts:
             p0 = np.clip(np.asarray(p0, float), *inner)
-            if not np.all(np.isfinite(model(None, *p0))):
+            if not np.all(np.isfinite(_evaluate(terms, cols, p0))):
                 continue
             try:
                 with warnings.catch_warnings():
-                    warnings.simplefilter("ignore")
+                    warnings.simplefilter("ignore", OptimizeWarning)
                     theta, _ = curve_fit(
                         model,
                         idx.astype(float),
@@ -557,7 +559,7 @@ class Fitter:
                 theta = p0  # no convergence within max_nfev: the start itself is still a candidate
             except (ValueError, OptimizeWarning, FloatingPointError):
                 continue
-            pred = model(None, *theta)
+            pred = _evaluate(terms, cols, np.asarray(theta))
             if not np.all(np.isfinite(pred)):
                 continue
             chi2 = float(np.sum(np.minimum(((y - pred) / sig) ** 2, CHI_CAP)))
@@ -637,7 +639,7 @@ def _shape_terms(term: Term, d: Data, grid: list[tuple[float, float]], keep: int
     w = 1.0 / d.sigma
     scored = []
     for a, b in grid:
-        with np.errstate(all="ignore"):
+        with np.errstate(over="ignore", under="ignore"):
             col = term.f(d.cols, np.array([1.0, a, b]))
         if not np.all(np.isfinite(col)):
             continue
@@ -669,9 +671,12 @@ def _bases(spec: LabSpec, d: Data) -> list[list[Term]]:
             for starts in _expsum_starts(d.cols[v], d.y, d.sigma, lo, L).values():
                 out.append(_expsum_terms(v, lo, L, amp, starts))
             taus = np.geomspace(0.02, 50.0, 16) * L
-            out.append(_shape_terms(t_stretched(v, lo, L, amp), d, [(t, k) for t in taus for k in _STRETCH_K]))
+            # Fractional powers are anchored at the lowest value the input takes in train or extrap, so their
+            # base is never negative wherever the candidate is evaluated.
+            r0 = min(lo, ext[v][0])
+            out.append(_shape_terms(t_stretched(v, r0, L, amp), d, [(t, k) for t in taus for k in _STRETCH_K]))
             t0s = np.geomspace(1e-3, 100.0, 16) * L
-            out.append(_shape_terms(t_ptail(v, lo, L, amp), d, [(t, p) for t in t0s for p in _TAIL_P]))
+            out.append(_shape_terms(t_ptail(v, r0, L, amp), d, [(t, p) for t in t0s for p in _TAIL_P]))
             if not decay:
                 out.append([t_logistic(v, lo, hi, amp), c])
         elif not collider:
@@ -811,11 +816,11 @@ class _FormRegressor(RegressorMixin, BaseEstimator):
         ub = np.concatenate([t.ub for t in self.terms])
 
         def model(_x, *th):
-            return _evaluate(self.terms, cols, np.asarray(th)) / sig
+            return np.clip(_evaluate(self.terms, cols, np.asarray(th)), -FIT_CLIP, FIT_CLIP) / sig
 
         try:
             with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
+                warnings.simplefilter("ignore", OptimizeWarning)
                 self.theta_, _ = curve_fit(
                     model,
                     idx.astype(float),
@@ -847,7 +852,7 @@ def ransac_inliers(d: Data, fit: Fit) -> np.ndarray:
     )
     try:
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
+            warnings.simplefilter("ignore", UserWarning)  # RANSAC's notes on skipped or invalid trials
             ransac.fit(np.arange(n, dtype=float)[:, None], d.y / d.sigma)
     except ValueError:
         return np.ones(n, bool)
