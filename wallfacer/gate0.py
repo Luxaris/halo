@@ -68,6 +68,7 @@ REPO = Path(__file__).resolve().parents[1]
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 MAX_TOOL_CALLS_PER_TURN = 5  # Halo NativeToolUseEnvironment default
 MAX_OBSERVATION_CHARS = 16384  # Halo EnvironmentBase default
+SANDBOX_MAX_CPUS = 2  # shared workstation: at most 2 CPU threads while a GPU job runs
 SCRIPT_MEMORY_BYTES = 1 << 30
 SCRIPT_FILE_BYTES = 64 << 20
 TIMEOUT_EXIT = 124  # the bootstrap's exit code for a script stopped by the wall clock or the CPU limit
@@ -234,8 +235,9 @@ def build_sandbox_image(image: str = SANDBOX_IMAGE) -> None:
 class DockerRunner:
     """Scripts run by `docker exec` in one persistent, locked-down container (see the module docstring).
 
-    The caps are those of one script; `slots` (the episode concurrency) multiplies memory, CPUs, pids and /work so
-    that many concurrent scripts each keep a script's share. The container's main process waits for EOF on a pipe
+    The caps are those of one script; `slots` (the episode concurrency) multiplies memory, pids and /work so that
+    many concurrent scripts each keep a script's share. CPUs stop at SANDBOX_MAX_CPUS (a shared box; the scripts are
+    short fits). The container's main process waits for EOF on a pipe
     this process holds, so the container (run with --rm) goes away whenever this process does, even on SIGKILL.
     close(), the atexit hook and the SIGTERM/SIGHUP handlers also remove it at once."""
 
@@ -247,7 +249,7 @@ class DockerRunner:
         self.container: str | None = f"wallfacer-sandbox-{os.getpid()}-{os.urandom(4).hex()}"
         cmd = [
             "docker", "run", "-i", "--rm", "--name", self.container, "--network", "none", "--read-only",
-            "--tmpfs", f"/work:size={64 * n}m,mode=1777", "--memory", f"{n}g", "--cpus", str(min(n, os.cpu_count() or 1)),
+            "--tmpfs", f"/work:size={64 * n}m,mode=1777", "--memory", f"{n}g", "--cpus", str(min(n, SANDBOX_MAX_CPUS, os.cpu_count() or 1)),
             "--pids-limit", str(64 * n), "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65534",
             "--label", "wallfacer=gate0", image, "python3", "-c", "import sys; sys.stdin.buffer.read()",
         ]  # fmt: skip
