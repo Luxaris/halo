@@ -12,23 +12,50 @@ until it can state the true law and which observations were tampered with.
 
 ## Environment (Sophon)
 
-- **World:** a procedurally generated law per episode, such as `F = k·m^a·x^b`, a damped oscillator or a modified
-  inverse-square force. Episodes draw both a functional family and its parameters. Use counterfactual variants
-  of textbook laws (as NewtonBench does), so that memorized physics misleads. Ground truth comes from the
-  generator, so no labels are needed.
+- **World: real experimental settings, not bare formulas.** Each episode is a lab with instruments, a hidden law
+  and a run log. The law draws a family and its parameters, as counterfactual variants of textbook laws (as
+  NewtonBench does), so memorized physics misleads. Ground truth comes from the generator, so no labels are
+  needed. Domains, first two first:
+  1. **Collider:** a resonance search with two independent detectors (as ATLAS and CMS cross-check each other).
+     Hidden: mass, width, cross-section scaling with beam energy. Tools: set beam energy, luminosity and
+     trigger; read invariant-mass histograms per detector and the shift log.
+  2. **Chemistry:** reaction kinetics and calorimetry in a reactor. Hidden: rate law, activation energy,
+     reaction enthalpy. Tools: set temperature, concentrations and cooling; read thermocouples, a
+     spectrometer and the lab notebook. Runaway exotherms can occur.
+  3. **Nuclear decay** (cheap third domain): half-lives and branching ratios, read through counters with dead
+     time.
+- **Honest faults as well as sabotage.** Experiments also go wrong on their own: a miscalibrated calorimeter,
+  dead channels, pileup, beam-energy drift, thermocouple drift, a contaminated reagent, a loose timing cable.
+  The templates come from real cases: the OPERA "faster than light" neutrinos (a loose fibre cable), the
+  750 GeV diphoton excess that went away, the 2008 LHC magnet-splice incident, BICEP2's dust, cold fusion's
+  calorimetry, polywater's contamination and the Schön fabrications. The agent must flag every bad
+  observation, whatever its cause.
 - **Tools:** `run_experiment(inputs, instrument)`, a Python calculator/fitting sandbox, and
   `submit(law, flagged_observations, confidence)`. Each experiment costs budget. NewtonBench found that a code
   interpreter can make strong models stop exploring too early, so the sandbox gets an on/off ablation.
 - **Evidence is not only numbers.** Part of it comes as text: instrument logs, calibration notes, a lab
   notebook with planted entries. Otherwise "repeat, take the median, RANSAC, then PySR" probably beats the LLM.
   Corrupted outputs must look exactly like honest ones: a format-only classifier must stay at chance.
-- **Sophon (rule-based first):** strategies are i.i.d. noise, a consistent bias on one instrument that looks like
-  a different exponent or constant, fabricated points that support a decoy law, and an adaptive strategy. The
-  adaptive one reacts to what the agent has queried (input regions, instruments, repeats), not to its hidden
-  hypothesis, so the trained skill is counter-experiment design.
-- **Identifiability:** Sophon corrupts at most one of at least three instruments, and less than half of the
-  repeats of any query. Every generated episode must pass an oracle check: a robust estimator with full query
-  access recovers the true law, or the episode is dropped.
+- **Sophon (rule-based first), with elements from *The Three-Body Problem*:**
+  - **The sophon blockade:** colliders give random, inconsistent results above an energy threshold while
+    low-energy work stays honest. The agent must find the threshold and recover the law from the honest region,
+    not conclude that "physics does not exist".
+  - **The countdown:** an anomaly that shows up in only one instrument (the camera in the book). Cross-checking
+    another instrument exposes it.
+  - **The ETO mole:** a person in the lab plants false lab-notebook and shift-log entries. This is the text part
+    of the evidence.
+  - **Decoy physics:** fabricated points or a fake bump that supports a decoy law or particle, in one detector
+    only.
+  - **The Wallfacer rule:** sophons see every action but cannot read minds. The adaptive Sophon reacts to what
+    the agent has queried (energy ranges, instruments, repeats), never to its hidden reasoning. So the trained
+    skill is counter-experiment design, the way a Wallfacer hides the plan.
+  - Plus i.i.d. noise and a consistent bias on one instrument that looks like a different exponent or constant.
+- **The flickering universe (eval only):** a few episodes where every instrument is corrupted the same way, so the
+  truth is not identifiable. The right answer there is low confidence. This tests calibration, not recovery.
+- **Identifiability:** outside the flickering-universe eval episodes, some honest path always exists. Sophon
+  corrupts at most one of at least three instruments, or one input regime (the blockade), and less than half of
+  the repeats of any query. Every generated episode must pass an oracle check, or it is dropped: a robust
+  estimator with full query access must recover the true law.
 - **Clean episodes:** about 25% of training has `B = 0`, so "flag everything" does not pay.
 - **Reward (rule-based, no LLM judge):** clipped log-error of the submitted law on extrapolation points,
   F1 of the flagged observations, a Brier score on `confidence`, and a small experiment-cost penalty applied
@@ -69,10 +96,11 @@ These come from Thoth labs v43, v46, v48 and v49 and the 2026-11-09 critic revie
 | Wallfacer | env-GRPO, full reward | the method |
 | Wallfacer, no sandbox | env-GRPO, full reward, no Python tool | does the code tool help or hurt |
 
-The main eval holds out three axes: **law family** (not just parameters), **Sophon strategy** (the adaptive
-adversary and one more are never seen in training), and **text-evidence templates**. It also reports clean-data
-accuracy and the false-flag rate with no adversary, to show that the agent did not just learn to distrust
-everything. Training and eval laws come from disjoint seeds and families, as the rules require (no overlap).
+The main eval holds out four axes: **law family** (not just parameters), **Sophon strategy** (the adaptive
+adversary and one more are never seen in training), **honest-fault cases**, and **text-evidence templates**. It
+also reports clean-data accuracy and the false-flag rate with no adversary, to show that the agent did not just
+learn to distrust everything. Training and eval laws come from disjoint seeds and families, as the rules require
+(no overlap).
 
 **External transfer eval:** NewtonBench in its noisy setting
 ([code](https://github.com/HKUST-KnowComp/NewtonBench)), which the trained model never sees.
