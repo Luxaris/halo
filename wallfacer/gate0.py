@@ -553,7 +553,8 @@ def summarise(results: list[dict], split: str, samples: int) -> dict[str, Any]:
         f"pass@{k}": mean([pass_at_k(len(v), sum(v), k) for v in by_row.values() if len(v) >= k]),
         "success": mean([float(r["score"]["success"]) for r in ok]),
         "law": mean([r["score"]["law"] for r in ok]),
-        "flag_f1": mean([r["score"]["flag_f1"] for r in ok]),
+        # Over submitted episodes only, as in the env reward: an episode that never submits flagged nothing.
+        "flag_f1": mean([r["score"]["flag_f1"] for r in ok if r["submission"] is not None]),
         "submitted": mean([float(r["submission"] is not None) for r in ok]),
         "experiments": mean([r["score"]["experiments"] for r in ok]),
         "turns": mean([r["turns"] for r in ok]),
