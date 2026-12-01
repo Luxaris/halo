@@ -615,12 +615,6 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     )
     p.add_argument("--out", default=None, help="Write one JSON line per sample here, and <out>.meta.json.")
     p.add_argument("--dry-run", action="store_true", help="Scripted model, no network.")
-    p.add_argument(
-        "--wandb",
-        default=None,
-        metavar="PROJECT",
-        help="Log every episode live to this W&B project (needs wandb installed and WANDB_API_KEY).",
-    )
     args = p.parse_args(argv)
     if not args.dry_run and not args.build_sandbox and not args.model:
         p.error("--model is required unless --dry-run or --build-sandbox")
@@ -653,14 +647,13 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
     total = len(rows) * args.samples
     out = open(args.out, "w") if args.out else None  # noqa: SIM115
     if args.out:
-        # Read by live monitors: progress is the line count of --out against `total`; a dead pid is a dead run.
+        # Read by live monitors (wf-live, wf-wandb-sync): progress is the line count of --out against `total`;
+        # a dead pid is a dead run.
         meta = {"model": summary_model(args), "total": total, "started": time.time(), "pid": os.getpid(),
                 "base_url": args.base_url, "split": args.split, "data": args.data}  # fmt: skip
         Path(args.out + ".meta.json").write_text(json.dumps(meta))
-    wb = _wandb_init(args, total) if args.wandb else None
     done = 0
     start = time.monotonic()
-    running: dict[str, float] = defaultdict(float)
 
     async def one(row: dict, sample: int) -> dict:
         nonlocal done
@@ -670,70 +663,19 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         if out is not None:
             out.write(json.dumps(result) + "\n")
             out.flush()
-        if wb is not None:
-            score, ok = result["score"], result["error"] is None
-            running["success"] += float(ok and score["success"])
-            running["submitted"] += float(result["submission"] is not None)
-            running["law"] += score["law"] if ok else 0.0
-            running["errors"] += float(not ok)
-            wb.log(
-                {
-                    "done": done,
-                    "episode/law": score["law"],
-                    "episode/success": float(score["success"]),
-                    "episode/turns": result["turns"],
-                    "episode/completion_tokens": result["completion_tokens"],
-                    "episode/parse_error": result["parse_error"],
-                    **{f"running/{k}": v / done for k, v in running.items()},
-                }
-            )
         if done % 10 == 0:
             logger.info("%d/%d samples, %.0fs", done, total, time.monotonic() - start)
         return result
 
     try:
-        results = await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
-        if wb is not None:
-            _wandb_finish(wb, results, args)
-        return results
+        return await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
     finally:
         if out is not None:
             out.close()
-        if wb is not None:
-            wb.finish()
 
 
 def summary_model(args: argparse.Namespace) -> str:
     return "dry-run" if args.dry_run else args.model
-
-
-def _wandb_init(args: argparse.Namespace, total: int):
-    import wandb  # noqa: PLC0415 - optional dependency: only --wandb needs it (`uv run --with wandb`)
-
-    key = read_env_key("WANDB_API_KEY")
-    if key:
-        os.environ.setdefault("WANDB_API_KEY", key)
-    config = {k: v for k, v in vars(args).items() if k not in ("wandb",)}
-    return wandb.init(
-        project=args.wandb,
-        name=f"gate0-{summary_model(args).replace('/', '_')}-{args.split}",
-        job_type="gate0",
-        config={**config, "total": total},
-    )
-
-
-def _wandb_finish(wb, results: list[dict], args: argparse.Namespace) -> None:
-    import wandb  # noqa: PLC0415 - optional dependency, as in _wandb_init
-
-    cols = ["row", "sample", "domain", "family", "sophon", "finish", "law", "success", "turns", "submitted_law", "true_law"]  # fmt: skip
-    table = wandb.Table(columns=cols)
-    for r in results:
-        sub = r.get("submission") or {}
-        table.add_data(r["row"], r["sample"], r["domain"], r["family"], r["sophon"], r["finish"],
-                       r["score"]["law"], bool(r["score"]["success"]), r["turns"], sub.get("law"), r["true_law"])  # fmt: skip
-    wb.log({"episodes": table})
-    summary = summarise(results, args.split, args.samples)
-    wb.summary.update({k: v for k, v in summary.items() if isinstance(v, (int, float, str))})
 
 
 def main(argv: list[str] | None = None) -> dict[str, Any]:
