@@ -91,10 +91,19 @@ These come from Thoth labs v43, v46, v48 and v49 and the 2026-11-09 critic revie
 |---|---|---|
 | Non-LLM | repeat + median + RANSAC + PySR | is the LLM needed at all |
 | Base | none | baseline |
-| SFT | teacher demonstrations (OpenRouter) | imitation ceiling |
+| Base, warned | none; the prompt warns about corrupted data | is prompting enough |
+| Base, best-of-n | none; majority vote at the same inference compute as the trained model | is sampling enough |
+| RFT warm start (only if base success is under about 15%) | fine-tune on the base model's own successful episodes | gets RL off the floor without a teacher |
+| Random reward | env-GRPO, shuffled reward | rules out gains from training alone |
 | RL-acc | env-GRPO, law accuracy only | the naive reward |
-| Wallfacer | env-GRPO, full reward | the method |
+| Wallfacer | env-GRPO, full reward, online difficulty filtering | the method |
 | Wallfacer, no sandbox | env-GRPO, full reward, no Python tool | does the code tool help or hurt |
+
+**Training data rules** (details in [TRAINING-OPTIONS.md](TRAINING-OPTIONS.md)): no GPT or Claude outputs in
+any training data, because OpenAI's and Anthropic's terms forbid training competing models on them. Frontier APIs
+are for evaluation only. Any teacher must be an open-weight model with a license that allows it. Every
+decision uses a frozen dev split; the test split is touched once, with pre-registered metrics, 3 eval seeds and
+bootstrap confidence intervals. Every run is reported, failures included.
 
 The main eval holds out four axes: **law family** (not just parameters), **Sophon strategy** (the adaptive
 adversary and one more are never seen in training), **honest-fault cases**, and **text-evidence templates**. It
