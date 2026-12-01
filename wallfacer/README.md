@@ -15,41 +15,52 @@ until it can state the true law and which observations were tampered with.
 - **World: real experimental settings, not bare formulas.** Each episode is a lab with instruments, a hidden law
   and a run log. The law draws a family and its parameters, as counterfactual variants of textbook laws (as
   NewtonBench does), so memorized physics misleads. Ground truth comes from the generator, so no labels are
-  needed. Domains, first two first:
-  1. **Collider:** a resonance search with two independent detectors (as ATLAS and CMS cross-check each other).
+  needed. Build order: decay first (simplest; proves the pipeline), the collider second (the headline lab),
+  chemistry as a stretch goal.
+  1. **Nuclear decay:** half-lives and branching ratios of a decay chain (Bateman equations), read through
+     counters with dead time.
+  2. **Collider:** a resonance search with two independent detectors (as ATLAS and CMS cross-check each other).
      Hidden: mass, width, cross-section scaling with beam energy. Tools: set beam energy, luminosity and
      trigger; read invariant-mass histograms per detector and the shift log.
-  2. **Chemistry:** reaction kinetics and calorimetry in a reactor. Hidden: rate law, activation energy,
+  3. **Chemistry (stretch):** reaction kinetics and calorimetry in a reactor. Hidden: rate law, activation energy,
      reaction enthalpy. Tools: set temperature, concentrations and cooling; read thermocouples, a
-     spectrometer and the lab notebook. Runaway exotherms can occur.
-  3. **Nuclear decay** (cheap third domain): half-lives and branching ratios, read through counters with dead
-     time.
-- **Honest faults as well as sabotage.** Experiments also go wrong on their own: a miscalibrated calorimeter,
-  dead channels, pileup, beam-energy drift, thermocouple drift, a contaminated reagent, a loose timing cable.
-  The templates come from real cases: the OPERA "faster than light" neutrinos (a loose fibre cable), the
-  750 GeV diphoton excess that went away, the 2008 LHC magnet-splice incident, BICEP2's dust, cold fusion's
-  calorimetry, polywater's contamination and the Schön fabrications. The agent must flag every bad
-  observation, whatever its cause.
+     spectrometer and the lab notebook. Runaway exotherms can occur. Even without this lab, its incidents
+     (T2 Laboratories, Seveso, Bhopal) become text templates in the other two.
+- **Three kinds of surprise, from a catalog of 40 real cases** ([RESEARCH.md](RESEARCH.md), "Experimental domains
+  and failure cases"):
+  - **Honest faults:** a miscalibrated calorimeter, dead channels, pileup, beam-energy drift, a loose timing
+    cable (OPERA's "faster than light" neutrinos), the 750 GeV diphoton excess that went away, BICEP2's dust,
+    cold fusion's calorimetry, polywater's contamination, the Hubble mirror, the Mars Climate Orbiter's units.
+  - **Fraud and wishful thinking:** N-rays, the Schön fabrications, STAP cells. These become the mole's entries.
+  - **Real features that looked like errors at first:** neutrino oscillations, the accelerating universe,
+    quasicrystals. About 20 to 30% of episodes contain a real surprising feature of the hidden law. Dismissing
+    a real feature costs as much as believing a fake one, so "distrust everything" never pays.
+  The agent must flag every bad observation, whatever its cause, and keep every real one.
+- **The shift log is evidence, not truth.** At Bhopal, staff read a real pressure rise as a broken gauge. Log
+  entries can be wrong in both directions.
 - **Tools:** `run_experiment(inputs, instrument)`, a Python calculator/fitting sandbox, and
   `submit(law, flagged_observations, confidence)`. Each experiment costs budget. NewtonBench found that a code
   interpreter can make strong models stop exploring too early, so the sandbox gets an on/off ablation.
 - **Evidence is not only numbers.** Part of it comes as text: instrument logs, calibration notes, a lab
   notebook with planted entries. Otherwise "repeat, take the median, RANSAC, then PySR" probably beats the LLM.
   Corrupted outputs must look exactly like honest ones: a format-only classifier must stay at chance.
-- **Sophon (rule-based first), with elements from *The Three-Body Problem*:**
-  - **The sophon blockade:** colliders give random, inconsistent results above an energy threshold while
-    low-energy work stays honest. The agent must find the threshold and recover the law from the honest region,
-    not conclude that "physics does not exist".
-  - **The countdown:** an anomaly that shows up in only one instrument (the camera in the book). Cross-checking
-    another instrument exposes it.
-  - **The ETO mole:** a person in the lab plants false lab-notebook and shift-log entries. This is the text part
-    of the evidence.
+- **Sophon (rule-based first), with elements from *The Three-Body Problem*.** Where we go beyond the book, we say so.
+  - **The sophon blockade:** in the book, sophons make accelerator results random and inconsistent. Our addition:
+    this happens only above an energy threshold, while low-energy work stays honest. The agent must find the
+    threshold and recover the law from the honest region, not conclude that "physics does not exist".
+  - **The countdown:** in the book a countdown appears on Wang Miao's photographs, then in his own vision, so it
+    follows the observer rather than one device. Ours: an anomaly that follows the agent's chosen setup (one
+    detector, one run configuration). Changing the setup exposes it.
+  - **The mole (our invention, after the ETO):** someone in the lab plants false notebook and shift-log entries.
+    This is the text part of the evidence.
   - **Decoy physics:** fabricated points or a fake bump that supports a decoy law or particle, in one detector
     only.
   - **The Wallfacer rule:** sophons see every action but cannot read minds. The adaptive Sophon reacts to what
     the agent has queried (energy ranges, instruments, repeats), never to its hidden reasoning. So the trained
     skill is counter-experiment design, the way a Wallfacer hides the plan.
   - Plus i.i.d. noise and a consistent bias on one instrument that looks like a different exponent or constant.
+  - **Fresh noise every time.** Fabricated data never reuses noise. Schön was caught because his did, and the
+    agent should not win by spotting duplicates.
 - **The flickering universe (eval only):** a few episodes where every instrument is corrupted the same way, so the
   truth is not identifiable. The right answer there is low confidence. This tests calibration, not recovery.
 - **Identifiability:** outside the flickering-universe eval episodes, some honest path always exists. Sophon
@@ -118,8 +129,10 @@ learn to distrust everything. Training and eval laws come from disjoint seeds an
 reward std per group and the turns per episode.
 
 Related work and the reasons for each decision: [RESEARCH.md](RESEARCH.md). The closest work is NewtonBench
-(interactive law discovery, evaluation only). What is new here is the bounded adversary, scored flagging and RL
-training.
+(interactive law discovery, evaluation only). The closest evaluation designs are
+[HEP-Ex-Bench](https://arxiv.org/abs/2611.28194) (agents on sealed-world particle-physics analyses) and
+[TraceBench](https://arxiv.org/abs/2608.27182) (root-cause attribution in time series). None of them has an
+adversary or RL training. What is new here is the bounded adversary, scored flagging and RL training.
 
 ## Compute
 
