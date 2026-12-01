@@ -57,7 +57,8 @@ class WallfacerEnv(NativeToolUseEnvironment):
     SHAPING_COMPONENTS = ("flag_f1", "brier", "cost")
     LENGTH_CUTOFF_NUDGE = "Your previous turn was cut off before you made a tool call, so nothing was recorded. Call a tool or submit now."
     EMPTY_TURN_NUDGE = (
-        "Your previous turn ended without a tool call, so nothing was recorded. Call run_experiment, python or submit."
+        "Your previous turn ended without a tool call, so nothing was recorded. "
+        f"Call run_experiment, {agent_io.CODE_TOOL} or submit."
     )
 
     def __init__(

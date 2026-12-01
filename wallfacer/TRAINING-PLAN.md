@@ -303,8 +303,9 @@ Assumptions: 64 episodes/step, ~8 turns x ~1k sampled tokens per episode, prefet
 - **`modal`**: gVisor, no network, one flag `--halo-rollout-backend modal` (`sandbox.md:103-115`). Costs Modal CPU
   per call [INFERENCE: cents per run]. Use it for public demos and evals.
 - The in-process REPL blocks imports (`agent-docs/training-methods/async-grpo/environments/protocols/react.md:39`),
-  so it is useless for fitting. Our `python` tool calls `SandboxExecutor` directly.
-- The no-sandbox ablation simply leaves the `python` tool out of the registry.
+  so it is useless for fitting. Our `compute` tool (Python; not named `python`, which gpt-oss treats as its raw-code
+  builtin) calls `SandboxExecutor` directly.
+- The no-sandbox ablation simply leaves the `compute` tool out of the registry.
 
 ---
 
@@ -367,7 +368,7 @@ python wallfacer/eval.py --base_url https://openrouter.ai/api/v1 --model openai/
 | Short (S4) | Full reward, 40 steps | 2xB200 | 3 | 38 [17] | Dec 4 |
 | RL-acc | Law accuracy only, measured steps (~100) | 2xB200, Brev | 7 | 88 [42] | Dec 5 |
 | Wallfacer | Full reward, ~100 steps (continues S4 via resume) | 2xB200, HF | 6 | 75 [36] | Dec 5 |
-| No-sandbox | Full reward, no `python` tool | 2xB200 | 7 | 88 [42] | Dec 6 |
+| No-sandbox | Full reward, no `compute` tool | 2xB200 | 7 | 88 [42] | Dec 6 |
 | SFT/RFT warm start (optional) | Rejection-sampled successful base or teacher episodes, 1 epoch LoRA SFT, then 40 RL steps | Modal 1xB200 + 2xB200 | 0.5 + 3 | 45 [20] | Dec 6-7, only if Gate 0 success < 25% |
 | Final evals | 4 checkpoints x 3 seeds + NewtonBench | Modal 1xB200 | 4 | 25 [12] | Dec 7 |
 | **Total** | | | | **~330 [~190] + ~20 API** | |
@@ -406,7 +407,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
     requires_answer = True                       # row["answer"] = serialized hidden lab spec (law, params, sabotage plan, seed)
     SHAPING_COMPONENTS = ("flag_f1", "brier", "cost")   # objective = law score
     LENGTH_CUTOFF_NUDGE = "Your turn was cut off. Call a tool or submit."
-    EMPTY_TURN_NUDGE = "Call run_experiment, python or submit."
+    EMPTY_TURN_NUDGE = "Call run_experiment, compute or submit."
     # also the *_NO_REASONING and TOOLLESS_* variants if wording differs (custom.md:40-44)
 
     def __init__(self, sandbox: bool = True, experiment_budget: int = 20, reward_mode: str = "full", **kwargs):
@@ -414,7 +415,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
         registry.register(NativeTool("run_experiment", "...", [ToolParameter("inputs", "object", "..."),
                                      ToolParameter("instrument", "string", "...")], handler=self._run_experiment))
         if sandbox:
-            registry.register(NativeTool("python", "Run Python (numpy, scipy). Print results.",
+            registry.register(NativeTool("compute", "Run Python (numpy, scipy). Print results.",
                                          [ToolParameter("code", "string", "...")], handler=self._python))
         registry.register(NativeTool("submit", "Final answer; ends the episode.",
                                      [ToolParameter("law", "string", "sympy expression"),

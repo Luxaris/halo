@@ -68,7 +68,6 @@ REPO = Path(__file__).resolve().parents[1]
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 MAX_TOOL_CALLS_PER_TURN = 5  # Halo NativeToolUseEnvironment default
 MAX_OBSERVATION_CHARS = 16384  # Halo EnvironmentBase default
-MAX_RECOVERIES = 2  # empty or cut-off turns answered with a nudge before the episode is given up
 SCRIPT_MEMORY_BYTES = 1 << 30
 SCRIPT_FILE_BYTES = 64 << 20
 TIMEOUT_EXIT = 124  # the bootstrap's exit code for a script stopped by the wall clock or the CPU limit
@@ -83,7 +82,10 @@ def _thread_env() -> dict[str, str]:
 
 # The server failed to parse the tool call the model wrote (Ollama answers HTTP 500 with this text).
 PARSE_ERROR_TEXT = "error parsing tool call"
-NUDGE = "Your previous turn ended without a tool call, so nothing was recorded. Call run_experiment, python or submit."
+NUDGE = (
+    "Your previous turn ended without a tool call, so nothing was recorded. "
+    f"Call run_experiment, {agent_io.CODE_TOOL} or submit."
+)
 
 # Reads {code, files, timeout, memory, file_bytes, workdir} on stdin, writes the files and main.py into a fresh
 # directory, runs `python -I main.py` there under the limits with its output in size-limited files, writes a bounded
@@ -452,7 +454,7 @@ async def run_episode(
     tool_schemas = agent_io.tools(runner is not None)
     messages: list[dict] = [{"role": "system", "content": agent_io.system_prompt(max_turns)}, {"role": "user", "content": row["prompt"]}]  # fmt: skip
     tool_names = {t["function"]["name"] for t in tool_schemas}
-    turns = tool_calls = recoveries = prompt_tokens = completion_tokens = reasoning_chars = fallback_turns = 0
+    turns = tool_calls = text_turns = prompt_tokens = completion_tokens = reasoning_chars = fallback_turns = 0
     parse_errors = bad_tool_names = 0
     start = time.monotonic()
     finish = "max_turns"
@@ -472,12 +474,11 @@ async def run_episode(
                 messages.append({"role": "user", "content": NUDGE})
                 continue
             if not reply.tool_calls:
-                if (reply.finish_reason == "length" or not reply.content.strip()) and recoveries < MAX_RECOVERIES:
-                    recoveries += 1
-                    messages.append({"role": "user", "content": NUDGE})
-                    continue
-                finish = "text_answer"
-                break
+                # Like Halo's env (requires_answer): a turn without a tool call, an answer written as text included,
+                # records nothing and is nudged while turns remain.
+                text_turns += 1
+                messages.append({"role": "user", "content": NUDGE})
+                continue
             note = agent_io.turns_note(max_turns - turns)
             for i, call in enumerate(reply.tool_calls):
                 if call["name"] not in tool_names:
@@ -513,6 +514,7 @@ async def run_episode(
         "tool_call_fallback": fallback_turns,
         "parse_error": parse_errors,
         "bad_tool_name": bad_tool_names,
+        "text_turns": text_turns,
         "wall_s": round(time.monotonic() - start, 2),
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
