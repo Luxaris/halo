@@ -13,16 +13,27 @@ until it can state the true law and which observations were tampered with.
 ## Environment (Sophon)
 
 - **World:** a procedurally generated law per episode, such as `F = k·m^a·x^b`, a damped oscillator or a modified
-  inverse-square force. Episodes draw both a functional family and its parameters. Ground truth comes from the
+  inverse-square force. Episodes draw both a functional family and its parameters. Use counterfactual variants
+  of textbook laws (as NewtonBench does), so that memorized physics misleads. Ground truth comes from the
   generator, so no labels are needed.
 - **Tools:** `run_experiment(inputs, instrument)`, a Python calculator/fitting sandbox, and
-  `submit(law, flagged_observations, confidence)`. Each experiment costs budget.
-- **Sophon (rule-based first):** a per-episode interference budget `B`. The strategies are i.i.d. noise, a
-  systematic bias on one instrument, fabricated points that support a decoy law, and adaptive sabotage of the
-  hypothesis the agent is currently testing. With `B` bounded, at least one instrument or repetition path stays
-  honest, so the truth can always be recovered.
-- **Reward:** held-out predictive accuracy of the submitted law, plus F1 of the flagged observations, a calibration
-  term on `confidence`, and a penalty for experiments used.
+  `submit(law, flagged_observations, confidence)`. Each experiment costs budget. NewtonBench found that a code
+  interpreter can make strong models stop exploring too early, so the sandbox gets an on/off ablation.
+- **Evidence is not only numbers.** Part of it comes as text: instrument logs, calibration notes, a lab
+  notebook with planted entries. Otherwise "repeat, take the median, RANSAC, then PySR" probably beats the LLM.
+  Corrupted outputs must look exactly like honest ones: a format-only classifier must stay at chance.
+- **Sophon (rule-based first):** strategies are i.i.d. noise, a consistent bias on one instrument that looks like
+  a different exponent or constant, fabricated points that support a decoy law, and an adaptive strategy. The
+  adaptive one reacts to what the agent has queried (input regions, instruments, repeats), not to its hidden
+  hypothesis, so the trained skill is counter-experiment design.
+- **Identifiability:** Sophon corrupts at most one of at least three instruments, and less than half of the
+  repeats of any query. Every generated episode must pass an oracle check: a robust estimator with full query
+  access recovers the true law, or the episode is dropped.
+- **Clean episodes:** about 25% of training has `B = 0`, so "flag everything" does not pay.
+- **Reward (rule-based, no LLM judge):** clipped log-error of the submitted law on extrapolation points,
+  F1 of the flagged observations, a Brier score on `confidence`, and a small experiment-cost penalty applied
+  only on successful episodes, so "submit at once" is not a local optimum. Symbolic match is checked with sympy.
+  The White Circle judge is used for evaluation only.
 
 The environment is a Halo `EnvironmentBase` subclass under `wallfacer/`, passed as `environment_cls`. See
 [custom environments](../agent-docs/training-methods/async-grpo/environments/custom.md) and
@@ -51,16 +62,27 @@ These come from Thoth labs v43, v46, v48 and v49 and the 2026-11-09 critic revie
 
 | Run | Training | Purpose |
 |---|---|---|
-| Non-LLM | robust fit + symbolic search | is the LLM needed at all |
+| Non-LLM | repeat + median + RANSAC + PySR | is the LLM needed at all |
 | Base | none | baseline |
 | SFT | teacher demonstrations (OpenRouter) | imitation ceiling |
 | RL-acc | env-GRPO, law accuracy only | the naive reward |
 | Wallfacer | env-GRPO, full reward | the method |
+| Wallfacer, no sandbox | env-GRPO, full reward, no Python tool | does the code tool help or hurt |
 
-The main eval is held out by **law family**, not just by parameters, and **Sophon strategy**: the adaptive
-adversary is never seen in training. It also reports clean-data accuracy, to show that the agent did not just learn
-to distrust everything. Training and eval laws are generated from disjoint seeds and families, as the rules require
-(no overlap).
+The main eval holds out three axes: **law family** (not just parameters), **Sophon strategy** (the adaptive
+adversary and one more are never seen in training), and **text-evidence templates**. It also reports clean-data
+accuracy and the false-flag rate with no adversary, to show that the agent did not just learn to distrust
+everything. Training and eval laws come from disjoint seeds and families, as the rules require (no overlap).
+
+**External transfer eval:** NewtonBench in its noisy setting
+([code](https://github.com/HKUST-KnowComp/NewtonBench)), which the trained model never sees.
+
+**Training watch-list:** RAGEN's "Echo Trap" collapse in multi-turn RL. Filter zero-variance groups and log the
+reward std per group and the turns per episode.
+
+Related work and the reasons for each decision: [RESEARCH.md](RESEARCH.md). The closest work is NewtonBench
+(interactive law discovery, evaluation only). What is new here is the bounded adversary, scored flagging and RL
+training.
 
 ## Compute
 
@@ -78,10 +100,13 @@ The local RTX 5080 (SM120, 16 GB) is not a supported Halo target. Use it for env
 
 1. Environment and generator in `wallfacer/`, with CPU tests. Check that Sophon keeps the truth recoverable,
    and run the non-LLM baseline.
-2. **Gate 0, model selection (API only, no GPU):** score candidates on the train and held-out splits through
-   OpenRouter: Qwen3.5-9B, gpt-oss-20b, Gemma 4 26B-A4B, Nemotron 3.5 Lightning, Qwen3.6-35B-A3B, plus
-   Qwen3-4B locally. Pick the smallest model that solves 15–60% of train episodes (RL needs some successes and
-   room to improve) and beats the non-LLM baseline somewhere. Pre-register this rule before looking.
+2. **Gate 0, model selection (API only, no GPU):** score candidates through OpenRouter, starting with
+   gpt-oss-20b (it has a published agentic equation-discovery result and is Halo's default env-GRPO test model),
+   then Qwen3.5-9B, Gemma 4 26B-A4B, Nemotron 3.5 Lightning, Qwen3.6-35B-A3B, plus Qwen3-4B locally. GRPO
+   learns only from groups with both a success and a failure, so a model passes if (a) at least 40% of train
+   episodes get 1 to 7 successes out of 8 samples, and (b) pass@16 on the held-out split is above 0. Pick the
+   smallest model that passes and beats the non-LLM baseline somewhere. Tune difficulty (`B`, family complexity)
+   toward a mean success near 0.5. Pre-register this rule before looking.
 3. Score the chosen base model on the eval split (one command, `finetune.eval_command`).
 4. Smoke-test env-GRPO on Modal, then the full runs from the table.
 5. Publish the datasets and adapter on HF, the writeup on an HF Space, then the X post.
