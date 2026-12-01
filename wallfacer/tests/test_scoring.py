@@ -143,6 +143,14 @@ def test_parse_law_rejects_without_eval():
     assert {s.name for s in expr.free_symbols} == {"t"}
 
 
+@pytest.mark.parametrize("law", ["t/(t - t)", "3*exp(-t) + 1/(0*t)", "log(0*t)", "t - t/(t - t)"])
+def test_laws_that_simplify_to_infinity_score_zero(law):
+    # A gate0 run died here: lambdify raised KeyError on a submission sympy folded to complex infinity.
+    with pytest.raises(LawParseError):
+        parse_law(law, ["t"])
+    assert law_score(_spec(), law) == 0.0
+
+
 def test_multi_input_law():
     spec = _spec(
         law="2*m**-3*sqrt_s**2",

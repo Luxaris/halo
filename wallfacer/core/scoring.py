@@ -133,6 +133,9 @@ def parse_law(law: str, names: Iterable[str], deadline_s: float = PARSE_TIMEOUT_
         raise LawParseError(f"sympy: {exc}") from None
     if not isinstance(expr, sympy.Expr):
         raise LawParseError("not an expression")
+    # t/(t - t) or log(0*t) simplify to zoo, oo or nan: never a law, and lambdify cannot print zoo.
+    if expr.has(sympy.zoo, sympy.oo, sympy.S.NegativeInfinity, sympy.nan):
+        raise LawParseError("infinite or undefined expression")
     return expr
 
 
