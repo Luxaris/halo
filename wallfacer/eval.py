@@ -1,0 +1,136 @@
+"""Score a model on Wallfacer: ONE command, run inside the Halo image (finetune.eval_command).
+
+    python wallfacer/eval.py --model <hub-id-or-served-name> --seed 0 [--base_url URL] [--split test]
+
+It registers environment_type "wallfacer" and runs Halo's own eval CLI (scripts/environments/inference/eval_env.py,
+its main()), so the episode loop, the reply parsing, the report (success@k from outcome/solve_rate) and the
+trajectory files are Halo's.
+
+- Episodes: --dataset (a Hub id with the split, or a local .jsonl) or, when omitted, the split regenerated with
+  wallfacer.generate.build_rows(split, --num_rows, --data_seed), which is deterministic, so every run scores the
+  same episodes as the published eval_data.
+- Seed: --seed is the sampling seed, sent as "seed" in every request body through HALO_EVAL_EXTRA_BODY
+  (agent-docs/reference/configuration-reference.md). It does not change the episodes.
+- Endpoint: --base_url points at any OpenAI-compatible server (OpenRouter, a vLLM server). Without it, the model is
+  served locally with `vllm serve` (needs vLLM, which the Halo vLLM image has and the training image does not); the
+  server gets the same seed and is stopped at exit. OPENROUTER_API_KEY is read from the environment or the repo's
+  .env for an openrouter.ai URL and is never printed.
+
+Every flag this wrapper does not know is passed on to eval_env.py unchanged (for example --num_samples 8,
+--training_config wallfacer/configs/wallfacer-gptoss20b.yaml, --save_trajectories /tmp/eval.jsonl).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+import wallfacer.env  # noqa: F401  registers "wallfacer" before eval_env resolves --env_type
+from scripts.environments.inference.eval_env import main as eval_env_main
+from wallfacer import generate
+from wallfacer.gate0 import read_env_key
+
+REPO = Path(__file__).resolve().parents[1]
+SERVE_PORT = 8765
+SERVE_READY_TIMEOUT_S = 1800
+# vLLM's tool-call and reasoning parsers per model family (agent-docs/infrastructure/rollout-servers.md "Tool parsers
+# are per family", agent-docs/models/gpt-oss.md); the gpt-oss plugins ship in Halo's vLLM image under /opt.
+_PARSERS = (
+    (
+        "gpt-oss",
+        [
+            "--tool-parser-plugin", "/opt/gpt_oss_text_tool_parser.py", "--tool-call-parser", "gpt_oss_text",
+            "--reasoning-parser-plugin", "/opt/gpt_oss_reasoning_parser.py", "--reasoning-parser", "openai_gptoss",
+        ],
+    ),
+    ("qwen3.5", ["--tool-call-parser", "qwen3_xml", "--reasoning-parser", "qwen3"]),
+    ("qwen3", ["--tool-call-parser", "hermes", "--reasoning-parser", "qwen3"]),
+)  # fmt: skip
+
+
+def _parse() -> tuple[argparse.Namespace, list[str]]:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--model", required=True, help="Served model name, or the Hub id to serve locally.")
+    p.add_argument("--seed", type=int, default=0, help="Sampling seed (request body 'seed').")
+    p.add_argument("--base_url", default=None, help="OpenAI-compatible endpoint; omit to serve --model locally.")
+    p.add_argument("--split", default="test", choices=generate.SPLITS, help="Episode split.")
+    p.add_argument("--dataset", default=None, help="Hub id or .jsonl; omit to regenerate the split.")
+    p.add_argument("--num_rows", type=int, default=300, help="Rows to regenerate when --dataset is omitted.")
+    p.add_argument("--data_seed", type=int, default=0, help="Generator seed when --dataset is omitted.")
+    p.add_argument("--served_model_name", default=None, help="Name the local server serves --model under.")
+    p.add_argument("--serve_args", default="", help="Extra `vllm serve` arguments for the local server.")
+    return p.parse_known_args()
+
+
+def _rows_file(split: str, n: int, data_seed: int, tmp: Path) -> str:
+    path = tmp / f"wallfacer-{split}-{n}-{data_seed}.jsonl"
+    with path.open("w") as f:
+        for row in generate.build_rows(split, n, data_seed):
+            f.write(json.dumps(row) + "\n")
+    return str(path)
+
+
+def _serve(model: str, name: str, seed: int, extra: str, log_path: Path) -> subprocess.Popen:
+    vllm = shutil.which("vllm")
+    if vllm is None:
+        raise SystemExit(
+            "No --base_url and no `vllm` in this image: pass --base_url to an OpenAI-compatible server serving "
+            f"{model!r}, or run this in Halo's vLLM image."
+        )
+    parsers = next((args for key, args in _PARSERS if key in model.lower()), [])
+    cmd = [vllm, "serve", model, "--served-model-name", name, "--port", str(SERVE_PORT), "--seed", str(seed)]
+    cmd += ["--enable-auto-tool-choice", *parsers, *extra.split()]
+    log = log_path.open("w")
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+    deadline = time.monotonic() + SERVE_READY_TIMEOUT_S
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise SystemExit(f"vllm serve exited with {proc.returncode}; see {log_path}")
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{SERVE_PORT}/v1/models", timeout=5):
+                return proc
+        except OSError:
+            time.sleep(5)
+    proc.terminate()
+    raise SystemExit(f"vllm serve was not ready after {SERVE_READY_TIMEOUT_S}s; see {log_path}")
+
+
+def main() -> None:
+    args, passthrough = _parse()
+    with tempfile.TemporaryDirectory(prefix="wallfacer-eval-") as tmp_dir:
+        tmp = Path(tmp_dir)
+        dataset = args.dataset or _rows_file(args.split, args.num_rows, args.data_seed, tmp)
+        server = None
+        model, base_url = args.model, args.base_url
+        if base_url is None:
+            model = args.served_model_name or args.model
+            server = _serve(args.model, model, args.seed, args.serve_args, tmp / "vllm.log")
+            base_url = f"http://127.0.0.1:{SERVE_PORT}/v1"
+        body = json.loads(os.environ.get("HALO_EVAL_EXTRA_BODY") or "{}")
+        os.environ["HALO_EVAL_EXTRA_BODY"] = json.dumps({**body, "seed": args.seed})
+        argv = ["eval_env.py", "--env_type", "wallfacer", "--dataset", dataset, "--split", args.split]
+        argv += ["--base_url", base_url, "--model", model, "--context_fields", "domain", "--group_by", "domain"]
+        argv += ["--num_examples", "0"]
+        if "openrouter.ai" in base_url and "--api_key" not in passthrough:
+            key = read_env_key("OPENROUTER_API_KEY")
+            if key:
+                argv += ["--api_key", key]
+        sys.argv = argv + passthrough  # later flags win, so a passed --num_examples overrides the default above
+        try:
+            eval_env_main()
+        finally:
+            if server is not None:
+                server.terminate()
+                server.wait(timeout=60)
+
+
+if __name__ == "__main__":
+    main()
