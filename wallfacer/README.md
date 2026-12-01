@@ -125,11 +125,16 @@ training.
 
 | Source | Credit | Use |
 |---|---|---|
-| Modal | ~$200 (~50 H100-h) | env-GRPO runs: 1 GPU for vLLM + 1–3 for the trainer |
-| HuggingFace | 150 credits | evals, Jobs, writeup Space |
-| NVIDIA Brev | $100 | overflow |
-| OpenRouter / Nebius | API credits | SFT teacher traces |
-| White Circle | API credits | policy reward term (overconfident claims without evidence) |
+| Modal | ~$200 | evals, serving checkpoints, the Python sandbox (Modal Sandboxes), an RFT warm start |
+| HuggingFace | 150 credits | env-GRPO runs (Jobs network group: vLLM server job + trainer job), datasets, writeup Space |
+| NVIDIA Brev | $100 | env-GRPO runs (one VM with Docker compose) |
+| OpenRouter / Nebius | API credits | Gate 0 and base-model evals; open-weight teacher traces only |
+| White Circle | API credits | evaluation only (overconfident claims without evidence) |
+
+**Env-GRPO does not run on Modal as documented.** Halo's vLLM server and trainer are two separate images linked over
+IPv4-only NCCL, and Modal containers reach each other only over IPv6. So the RL budget is HF plus Brev (about
+$250), unless a time-boxed (3 h) merged image makes Modal work. Cost guards, layouts and the run table are in
+[TRAINING-PLAN.md](TRAINING-PLAN.md).
 
 The local RTX 5080 (SM120, 16 GB) is not a supported Halo target. Use it for environment code and CPU tests only.
 
@@ -139,7 +144,8 @@ The local RTX 5080 (SM120, 16 GB) is not a supported Halo target. Use it for env
    and run the non-LLM baseline.
 2. **Gate 0, model selection (API only, no GPU):** score candidates through OpenRouter, starting with
    gpt-oss-20b (it has a published agentic equation-discovery result and is Halo's default env-GRPO test model),
-   then Qwen3.5-9B, Gemma 4 26B-A4B, Nemotron 3.5 Lightning, Qwen3.6-35B-A3B, plus Qwen3-4B locally. GRPO
+   then Qwen3.5-9B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B, plus Qwen3-4B locally (Nemotron is out: neither rollout
+   engine serves Nemotron-H for RL). GRPO
    learns only from groups with both a success and a failure, so a model passes if (a) at least 40% of train
    episodes get 1 to 7 successes out of 8 samples, and (b) pass@16 on the held-out split is above 0. Pick the
    smallest model that passes and beats the non-LLM baseline somewhere. Tune difficulty (`B`, family complexity)
