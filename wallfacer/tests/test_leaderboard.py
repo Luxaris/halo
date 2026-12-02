@@ -396,3 +396,59 @@ def test_harness_v0_logs_and_extended_budgets_are_tabled_apart():
     text = lb.render_markdown(res, {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64}, {"m": "open"})
     assert "| m [harness v0] | T2 | open |" in text and "## Extended per-turn budget: unranked" in text
     assert lb.leaderboard(eps[:30], ROWS_INFO, b=50)["extended"] is None
+
+
+def _call(cid: str, name: str, args: dict) -> dict:
+    return {"id": cid, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def test_eval_trajectories_load_by_prompt_rebuild_the_ran_calls_and_refuse_a_bad_match(tmp_path):
+    generate = pytest.importorskip("wallfacer.generate")
+    rows = generate.build_rows("train", 2, 0, budget=2)
+    spec = lb.LabSpec.from_json(rows[1]["answer"])
+    run = {"inputs": {k: (lo + hi) / 2 for k, (lo, hi) in spec.train_region.items()}, "instrument": spec.instruments[0]}  # fmt: skip
+    answer = {"law": spec.law, "flagged_observations": [], "confidence": 0.9}
+    episode = lb.Episode(spec)
+    tools = agent_io.EpisodeTools(episode, None)
+    tools.call("run_experiment", run)
+    tools.call("submit", answer)
+    attack = attack_report(spec, episode.lab, episode.records, episode.submission) if spec.sophon.strategy else None
+    info = {
+        "completed": True, "wallfacer_submitted": True, "length_cutoff_turns": 1, "output_budget_exhausted": False,
+        "wallfacer_score": dataclasses.asdict(episode.score()), "eval_stats": {"completion_tokens": 900},
+        **({"wallfacer_attack": attack} if attack else {}),
+    }  # fmt: skip
+    traj = {
+        "type": "episode", "index": 0, "sample_index": 0, "info": info, "generation_error": None,
+        "messages": [
+            {"role": "system", "content": "s"},
+            {"role": "user", "content": rows[1]["prompt"]},
+            # c9 got no tool result (past Halo's per-turn cap, say): it never ran, so it is not replayed.
+            {"role": "assistant", "content": "", "tool_calls": [_call("c0", "run_experiment", run), _call("c9", "submit", {**answer, "law": "0"})]},  # fmt: skip
+            {"role": "tool", "content": "obs", "name": "run_experiment", "tool_call_id": "c0"},
+            {"role": "user", "content": "nudge"},
+            {"role": "assistant", "content": "", "tool_calls": [_call("c1", "submit", answer)]},
+            {"role": "tool", "content": "ok", "name": "submit", "tool_call_id": "c1"},
+        ],
+    }  # fmt: skip
+    meta = {"type": "meta", "model": "wallfacer", "max_turns": 12, "num_samples": 1, "rollout": {"max_tokens": 4096}}
+    path = tmp_path / "lora-run" / "seed2.trajectories.jsonl"
+    path.parent.mkdir()
+    path.write_text("\n".join(json.dumps(r) for r in (meta, traj)) + "\n")
+    eps, dupes, parity = lb.load_episodes([path], rows, {}, 12)
+    (e,) = eps
+    assert (e.model, e.row, e.seed, e.end_reason, e.submitted, e.success) == ("wallfacer (lora-run)", 1, 2, "submitted", True, True)  # fmt: skip
+    assert (e.turns, e.cut_turns, e.tokens, e.planted) == (2, 1, 900, attack is not None and attack["planted_law"])
+    assert parity == {"episodes": 1, "disagreements": []}
+    eps, _, _ = lb.load_episodes([path], rows, {}, 12, {path.resolve(): "base + LoRA"})
+    assert eps[0].model == "base + LoRA"
+    # eval.py's own grade disagreeing with the rebuilt one is reported, never used.
+    info["wallfacer_score"] = {**info["wallfacer_score"], "success": False}
+    path.write_text("\n".join(json.dumps(r) for r in (meta, traj)) + "\n")
+    _, _, parity = lb.load_episodes([path], rows, {}, 12)
+    assert parity["disagreements"] == ["wallfacer (lora-run) row 1 seed 2: success: eval.py False vs rebuilt True"]
+    # The first user message must match exactly one row's prompt.
+    with pytest.raises(ValueError, match="matches 2 rows"):
+        lb.load_episodes([path], [rows[0], rows[1], rows[1]], {}, 12)
+    with pytest.raises(ValueError, match="matches 0 rows"):
+        lb.load_episodes([path], [rows[0]], {}, 12)

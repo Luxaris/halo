@@ -157,6 +157,11 @@ utility plot). Useful flags:
 - `--panel-rows N`: Table A uses the first N rows (the default is every row seen).
 - `--price MODEL=IN,OUT`: USD per million tokens, for logs without a `usd` field.
 - `--open-models`: marks models as open weight.
+- `--model-id FILE=MODEL`: the model id of an eval.py trajectory file (default: its meta record's model).
+
+`--episodes` also takes eval.py trajectory files (`seedN.trajectories.jsonl`). Each episode is matched to its row
+by its first user message, rebuilt from the tool calls Halo ran and scored like a gate0 record. Any disagreement
+with eval.py's own score goes to `leaderboard.json` under `meta.eval_parity`.
 
 The main table also shows each model's format exits: the share of episodes that ended on the tool format (a text
 reply with no tool call, or the third empty or cut-off turn) rather than on the task. A low score with many format

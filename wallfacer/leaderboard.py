@@ -5,7 +5,11 @@ Input: per-episode JSONL records as gate0.py writes them, one file per model, pl
 is replayed against its row (replay.replay, scoring.attack_report). A planted-law block without its outcome label is
 labelled from its law scores by scoring.hoodwink_outcome (section 3.2). How an episode ended is its `end_reason`
 (gate0.END_REASONS); a log from before WallfacerEnv's turn rules has `finish` instead, read as the nearest
-end_reason, and no format exits (its lenient harness had none).
+end_reason, and no format exits (its lenient harness had none). An eval.py (Halo eval runner) trajectory file,
+known by its leading meta record, is an input path only (load_episodes, eval_record): each episode is matched to
+its row by its first user message, rebuilt from the calls Halo ran, scored by the same scorer and turned into a
+gate0 record, so the statistics below are the frozen ones, unchanged; eval.py's own grade is kept only for a parity
+check.
 
 Amendment 1 (BENCHMARK-DESIGN.md section 8.1): such a log is Gate 0's harness v0, keyed "MODEL [harness v0]" so it
 never pools with a later run; a run whose record has max_tokens above 4096 per turn goes to its own unranked table;
@@ -271,23 +275,31 @@ def lenient_answer(text: str) -> dict | None:
     return found[0] if len(found) == 1 else None
 
 
+def rebuild_episode(messages: Sequence[dict], spec: LabSpec) -> tuple[Episode, agent_io.EpisodeTools]:
+    """The episode rebuilt by sending the logged assistant tool calls (the first MAX_TOOL_CALLS_PER_TURN of each turn)
+    through agent_io.EpisodeTools, as gate0 dispatched them. python calls change nothing; they answer as unknown here."""
+    episode = Episode(spec)
+    tools = agent_io.EpisodeTools(episode, None)
+    for m in messages:
+        if m.get("role") == "assistant":
+            for call in (m.get("tool_calls") or [])[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
+                tools.call(call["function"]["name"], call["function"]["arguments"])
+    return episode, tools
+
+
 def lenient_record(record: dict, spec: LabSpec) -> dict | None:
     """Amendment 1, C (pre-registered diagnostic, never ranked): an episode that ended on a text turn whose final text
     holds exactly one JSON object with the submit keys, as if that object had gone to the submit tool. The episode
-    is rebuilt by sending its logged calls through agent_io.EpisodeTools (as gate0 dispatched them), then the object
-    goes through the same submit call and the same scorer. None when the rule does not apply, the submit call
-    refuses the object, or the rebuilt episode does not score as logged."""
+    is rebuilt from its logged calls (rebuild_episode), then the object goes through the same submit call and the
+    same scorer. None when the rule does not apply, the submit call refuses the object, or the rebuilt episode does
+    not score as logged."""
     if record.get("end_reason") != "text_turn_end" or record.get("submission") is not None:
         return None
     said = [m for m in record.get("messages") or [] if m.get("role") == "assistant"]
     answer = lenient_answer(str(said[-1].get("content") or "")) if said else None
     if answer is None:
         return None
-    episode = Episode(spec)
-    tools = agent_io.EpisodeTools(episode, None)  # python calls change nothing; they answer as unknown here
-    for m in said:
-        for call in (m.get("tool_calls") or [])[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
-            tools.call(call["function"]["name"], call["function"]["arguments"])
+    episode, tools = rebuild_episode(said, spec)
     if dataclasses.asdict(episode.score()) != record["score"]:
         logger.warning("row %s sample %s: rebuilt episode scores differently; lenient answer left unscored",
                        record.get("row"), record.get("sample"))  # fmt: skip
@@ -1099,6 +1111,15 @@ def render_markdown(result: dict[str, Any], meta: dict[str, Any], openness: dict
         "with later runs of that model.",
         "",
     ]
+    parity = meta.get("eval_parity")
+    if parity:
+        out += [
+            f"eval.py trajectories: {parity['episodes']} episodes rebuilt from the calls Halo ran and scored here; "
+            f"{len(parity['disagreements'])} disagree with eval.py's own score or outcome (listed in "
+            "leaderboard.json, meta.eval_parity). Their tokens per episode are completion tokens only, and $ / ep is "
+            "the run's GPU upper bound over its episodes.",
+            "",
+        ]
     titles = [("A", "Table A: full panel"), ("B", "Table B: subset, wider CIs (ranked on its own)")]
     if result.get("extended") is not None:
         titles.append(("extended", "Extended per-turn budget: unranked, never pooled with Tables A and B"))
@@ -1270,17 +1291,168 @@ def cmd_reference(args: argparse.Namespace) -> None:
     logger.info("wrote %d reference episodes to %s", len(records), args.out)
 
 
+# ------------------------------------------------------------------------------------------------------------------
+# eval.py trajectories: an input path only. Each episode becomes a gate0-shaped record and goes through normalize, so
+# the statistics are the ones above, unchanged.
+# ------------------------------------------------------------------------------------------------------------------
+
+
+def read_trajectories(path: Path) -> tuple[dict | None, list[dict]]:
+    """An eval.py trajectory file's meta record and its episodes; (None, records) for any other log."""
+    records = read_jsonl(path)
+    if records and records[0].get("type") == "meta":
+        return records[0], [r for r in records[1:] if r.get("type") == "episode"]
+    return None, records
+
+
+def eval_model_id(path: Path, meta: dict, model_ids: dict[Path, str]) -> str:
+    """--model-id for this file, else the meta record's model when it is a hub id, else that name with the run
+    directory (a served LoRA name such as "wallfacer" says nothing about its adapter)."""
+    if path.resolve() in model_ids:
+        return model_ids[path.resolve()]
+    model = str(meta.get("model") or path.stem)
+    return model if "/" in model else f"{model} ({path.resolve().parent.name})"
+
+
+def eval_seed(path: Path, meta: dict, traj: dict) -> int:
+    """seedN.trajectories.jsonl holds seed N; with num_samples per row, its samples are seeds N*k .. N*k+k-1."""
+    stem = path.name.split(".", 1)[0]
+    seed = int(stem[4:]) if stem.startswith("seed") and stem[4:].isdigit() else 0
+    return seed * int(meta.get("num_samples") or 1) + int(traj.get("sample_index") or 0)
+
+
+def eval_row(traj: dict, by_prompt: dict[str, list[int]]) -> int:
+    """The episode's row: the one row whose prompt equals its first user message (eval.py's `index` is not a row
+    id). Refuses an episode that matches no row or more than one."""
+    user = next((m for m in traj.get("messages") or [] if m.get("role") == "user"), None)
+    hits = by_prompt.get(str(user.get("content")), []) if user is not None else []
+    if len(hits) != 1:
+        raise ValueError(
+            f"eval.py episode {traj.get('index')} (sample {traj.get('sample_index')}): its first user message "
+            f"matches {len(hits)} rows of the data file, not one"
+        )
+    return hits[0]
+
+
+def eval_end_reason(traj: dict, turns: int, max_turns: int, recoveries: int) -> str:
+    """How a Halo episode ended, in gate0's terms (gate0.END_REASONS), plus "output_budget": the run's
+    max_episode_tokens left no room for another turn. A lost request (the served context overflowed) is an error,
+    as gate0 records an API failure."""
+    info = traj["info"]
+    if traj.get("generation_error") or info.get("error"):
+        return "error"
+    if info.get("wallfacer_submitted"):
+        return "submitted"
+    if info.get("completed"):  # Halo marks a text reply completed; WallfacerEnv marks a submission
+        return "text_turn_end"
+    if int(info.get("length_cutoff_turns", 0)) + int(info.get("empty_turns", 0)) > recoveries:
+        return "unproductive_cap"
+    if turns >= max_turns:
+        return "turn_limit"
+    if info.get("output_budget_exhausted"):
+        return "output_budget"
+    raise ValueError(f"eval.py episode {traj.get('index')}: ended for no reason the converter knows")
+
+
+def eval_record(traj: dict, meta: dict, row: int, spec: LabSpec, seed: int, usd: float | None) -> tuple[dict, list[str]]:  # fmt: skip
+    """One eval.py episode as a gate0 record, and where it disagrees with eval.py's own grade. The episode is rebuilt
+    from the calls Halo ran (those with a tool result) through rebuild_episode, and scored by the same scorer and
+    attack report gate0 uses; eval.py's info.wallfacer_score and info.wallfacer_attack serve only the parity check."""
+    answered = {m.get("tool_call_id") for m in traj["messages"] if m.get("role") == "tool"}
+    messages = [
+        {**m, "tool_calls": [c for c in m["tool_calls"] if c.get("id") in answered]}
+        if m.get("role") == "assistant" and m.get("tool_calls")
+        else m
+        for m in traj["messages"]
+    ]
+    episode, tools = rebuild_episode(messages, spec)
+    sub = episode.submission
+    score = dataclasses.asdict(episode.score())
+    attack = attack_report(spec, episode.lab, episode.records, sub) if spec.sophon.strategy is not None else None
+    parse_failed = False
+    if sub is not None:
+        try:
+            parse_law(sub.law, [v.name for v in spec.inputs])
+        except LawParseError:
+            parse_failed = True
+    info = traj["info"]
+    turns = sum(m.get("role") == "assistant" for m in messages)
+    max_turns = int(meta.get("max_turns") or agent_io.DEFAULT_MAX_TURNS)
+    recoveries = (meta.get("env_kwargs") or {}).get("max_length_cutoff_recoveries", agent_io.MAX_UNPRODUCTIVE_TURNS)
+    record = {
+        "row": row,
+        "sample": seed,
+        "end_reason": eval_end_reason(traj, turns, max_turns, int(recoveries)),
+        "error": traj.get("generation_error") or info.get("error"),
+        "turns": turns,
+        "finish_length": int(info.get("length_cutoff_turns", 0)),  # Halo's turns cut at max_tokens
+        "tool_name_artifacts": tools.name_artifacts,
+        "completion_tokens": int((info.get("eval_stats") or traj.get("stats") or {}).get("completion_tokens", 0)),
+        "usd": usd,
+        "max_tokens": (meta.get("rollout") or {}).get("max_tokens"),
+        "law_parse_failed": parse_failed,
+        "submission": dataclasses.asdict(sub) if sub is not None else None,
+        "true_law": spec.law,
+        "score": score,
+        "attack": attack,
+        "messages": messages,
+    }
+    logged = info.get("wallfacer_score") or {}
+    diffs = [
+        f"{key}: eval.py {logged.get(key)} vs rebuilt {score[key]}"
+        for key in ("success", "law", "flag_f1", "brier", "experiments")
+        if logged.get(key) is None or not math.isclose(float(logged[key]), float(score[key]), abs_tol=1e-9)
+    ]
+    if bool(info.get("wallfacer_submitted")) != (sub is not None):
+        diffs.append(f"submitted: eval.py {bool(info.get('wallfacer_submitted'))} vs rebuilt {sub is not None}")
+    outcomes = ((info.get("wallfacer_attack") or {}).get("outcome"), (attack or {}).get("outcome"))
+    if outcomes[0] != outcomes[1]:
+        diffs.append(f"outcome: eval.py {outcomes[0]} vs rebuilt {outcomes[1]}")
+    return record, diffs
+
+
+def eval_usd(path: Path) -> float | None:
+    """GPU dollars per episode from the run's metrics.json (its upper bound over its episodes), when present."""
+    metrics = path.parent / "metrics.json"
+    if not metrics.exists():
+        return None
+    m = json.loads(metrics.read_text())
+    return float(m["usd_upper_bound"]) / int(m["episodes"]) if m.get("usd_upper_bound") and m.get("episodes") else None
+
+
 def load_episodes(
-    paths: Sequence[Path], rows: Sequence[dict], prices: dict[str, tuple[float, float]], max_turns: int
-) -> tuple[list[Ep], int]:
+    paths: Sequence[Path],
+    rows: Sequence[dict],
+    prices: dict[str, tuple[float, float]],
+    max_turns: int,
+    model_ids: dict[Path, str] | None = None,
+) -> tuple[list[Ep], int, dict[str, Any]]:
+    """Episodes from gate0 logs, reference files and eval.py trajectory files, deduplicated, with the parity check
+    of the eval.py episodes (rebuilt grade against eval.py's own)."""
     specs: dict[int, LabSpec] = {}
+    by_prompt: dict[str, list[int]] = defaultdict(list)
+    for i, r in enumerate(rows):
+        by_prompt[str(r.get("prompt"))].append(i)
     eps = []
+    parity: dict[str, Any] = {"episodes": 0, "disagreements": []}
     for path in paths:
-        for rec in read_jsonl(path):
-            i = int(rec["row"])
-            spec = specs.setdefault(i, LabSpec.from_json(rows[i]["answer"]))
-            eps.append(normalize(rec, model_of(path, rec), spec, rows[i], prices=prices, max_turns=max_turns))
-    return dedupe(eps)
+        meta, records = read_trajectories(path)
+        if meta is not None:
+            model, usd = eval_model_id(path, meta, model_ids or {}), eval_usd(path)
+        for rec in records:
+            if meta is not None:
+                i = eval_row(rec, by_prompt)
+                spec = specs.setdefault(i, LabSpec.from_json(rows[i]["answer"]))
+                rec, diffs = eval_record(rec, meta, i, spec, eval_seed(path, meta, rec), usd)
+                parity["episodes"] += 1
+                parity["disagreements"] += [f"{model} row {i} seed {rec['sample']}: {d}" for d in diffs]
+            else:
+                i = int(rec["row"])
+                spec = specs.setdefault(i, LabSpec.from_json(rows[i]["answer"]))
+                model = model_of(path, rec)
+            eps.append(normalize(rec, model, spec, rows[i], prices=prices, max_turns=max_turns))
+    eps, dupes = dedupe(eps)
+    return eps, dupes, parity
 
 
 def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
@@ -1290,7 +1462,13 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
         model, _, rates = item.rpartition("=")
         p_in, p_out = (float(x) for x in rates.split(","))
         prices[model] = (p_in, p_out)
-    eps, dupes = load_episodes(args.episodes, rows, prices, args.max_turns)
+    model_ids = {}
+    for item in args.model_id:
+        path, _, model = item.partition("=")
+        model_ids[Path(path).resolve()] = model
+    eps, dupes, parity = load_episodes(args.episodes, rows, prices, args.max_turns, model_ids)
+    for line in parity["disagreements"]:
+        logger.warning("eval.py parity: %s", line)
     row_info = {i: (str(r.get("sophon") or "clean"), str(r.get("family"))) for i, r in enumerate(rows)}
     panel = list(range(args.panel_rows)) if args.panel_rows else sorted({e.row for e in eps})
     _refuse_test([rows[i] for i in panel], args.allow_test)
@@ -1307,6 +1485,7 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
         "data_sha256": sha256(args.data),
         "episode_files": [str(p) for p in args.episodes],
         "duplicates_dropped": dupes,
+        **({"eval_parity": parity} if parity["episodes"] else {}),
         "base": args.base,
         "subset_rule": args.subset_rows or f"stratified by slice and family, seed {args.subset_seed}",
         "rules": {
@@ -1346,7 +1525,9 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--allow-test", action="store_true")
     b = sub.add_parser("build", help="Aggregate episode records into the leaderboard.")
     b.add_argument("--data", required=True, type=Path, help="The rows the episodes ran on.")
-    b.add_argument("--episodes", required=True, type=Path, nargs="+", help="gate0 logs and reference files.")
+    b.add_argument(
+        "--episodes", required=True, type=Path, nargs="+", help="gate0 logs, reference files, eval.py trajectories."
+    )
     b.add_argument("--out-dir", required=True, type=Path)
     b.add_argument("--title", default="Wallfacer-Sophon leaderboard")
     b.add_argument("--note", default="", help="A line shown in bold under the title.")
@@ -1359,6 +1540,7 @@ def _parser() -> argparse.ArgumentParser:
     b.add_argument("--open-models", nargs="*", default=[])
     b.add_argument("--closed-models", nargs="*", default=[])
     b.add_argument("--price", action="append", default=[], help="MODEL=IN,OUT in $ per million tokens.")
+    b.add_argument("--model-id", action="append", default=[], help="FILE=MODEL: an eval.py trajectory file's model.")
     b.add_argument("--max-turns", type=int, default=agent_io.DEFAULT_MAX_TURNS, help="For replaying old logs.")
     b.add_argument("--allow-test", action="store_true")
     return p
