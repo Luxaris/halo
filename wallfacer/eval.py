@@ -40,7 +40,7 @@ import wallfacer.env  # noqa: F401  registers "wallfacer" before eval_env resolv
 from scripts.environments.inference.eval_env import main as eval_env_main
 from wallfacer import generate
 from wallfacer.gate0 import read_env_key
-from wallfacer.serve_parsers import parser_args
+from wallfacer.serve_flags import SERVE_ENV, serve_flags
 
 REPO = Path(__file__).resolve().parents[1]
 SERVE_PORT = 8765
@@ -89,11 +89,11 @@ def _serve(model: str, name: str, seed: int, extra: str, log_path: Path) -> subp
             "No --base_url and no `vllm` in this image: pass --base_url to an OpenAI-compatible server serving "
             f"{model!r}, or run this in Halo's vLLM image."
         )
-    parsers = parser_args(model)
+    flags = serve_flags(model)
     cmd = [vllm, "serve", model, "--served-model-name", name, "--port", str(SERVE_PORT), "--seed", str(seed)]
-    cmd += ["--enable-auto-tool-choice", *parsers, *extra.split()]
+    cmd += ["--enable-auto-tool-choice", *flags, *extra.split()]
     log = log_path.open("w")
-    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env={**SERVE_ENV, **os.environ})
     deadline = time.monotonic() + SERVE_READY_TIMEOUT_S
     while time.monotonic() < deadline:
         if proc.poll() is not None:
