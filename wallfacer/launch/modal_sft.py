@@ -129,6 +129,10 @@ else:  # inside a container (or imported): the definitions below only have to na
 image = (
     modal.Image.from_registry(HALO_IMAGE)
     .entrypoint([])
+    # The image's triton 3.6.0 + fla 0.6.0 refuse Qwen3.6's gated delta rule backward on Hopper (fla #640: wrong
+    # results with triton 3.4-3.7.0); with tilelang installed fla routes chunk_bwd_dqkwg to it. Probed on an H200:
+    # torch/triton unchanged, grads within 0.5% of an fp32 recurrence (bf16 level).
+    .pip_install("tilelang==0.1.16")
     .env({"PYTHONPATH": WORKSPACE, "HALO_IN_CONTAINER": "1", "OMP_NUM_THREADS": str(SFT_CPU)})
     .add_local_file(REPO / CONFIG, f"{WORKSPACE}/{CONFIG}")
     .add_local_file(REPO / TEMPLATE, f"{WORKSPACE}/{TEMPLATE}")

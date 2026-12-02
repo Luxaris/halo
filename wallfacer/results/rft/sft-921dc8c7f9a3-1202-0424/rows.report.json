@@ -1,0 +1,38 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0338/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0337/pass0.trajectories.jsonl"
+  ],
+  "row_files": [
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-decay.jsonl",
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-collider.jsonl"
+  ],
+  "episodes": 480,
+  "kept": 90,
+  "kept_by_slice": {
+    "decay/clean": 8,
+    "collider/clean": 18,
+    "collider/decoy": 10,
+    "decay/bias": 7,
+    "decay/noise": 10,
+    "decay/decoy": 10,
+    "decay/fault_only": 10,
+    "collider/fault_only": 10,
+    "decay/mole": 2,
+    "collider/noise": 5
+  },
+  "dropped": {
+    "not solved": 353,
+    "decay flag F1 under 0.5": 20,
+    "decay per-row cap": 15,
+    "collider per-row cap": 2
+  },
+  "rows": 997,
+  "rows_with_reasoning": 997,
+  "skipped_turns": {
+    "no reasoning": 10,
+    "empty": 2,
+    "cut at the token cap": 18
+  },
+  "row_chars": 27182744
+}

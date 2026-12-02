@@ -1,0 +1,9 @@
+{
+  "sft_wall_s": 403.6,
+  "checkpoint": null,
+  "usd_bound_for_wall": 0.716,
+  "rev": "921dc8c7f9a3",
+  "local_wall_s": 417.1,
+  "usd_upper_bound": 0.74,
+  "plan_tokens_per_epoch": 11326143
+}
