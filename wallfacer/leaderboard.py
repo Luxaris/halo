@@ -1444,9 +1444,9 @@ def eval_row(traj: dict, by_prompt: dict[str, list[int]]) -> int:
 
 
 def eval_end_reason(traj: dict, turns: int, max_turns: int, recoveries: int) -> str:
-    """How a Halo episode ended, in gate0's terms (gate0.END_REASONS), plus "output_budget": the run's
-    max_episode_tokens left no room for another turn. A lost request (the served context overflowed) is an error,
-    as gate0 records an API failure."""
+    """How a Halo episode ended, in gate0's terms (gate0.END_REASONS), checked in the order gate0 meets them;
+    "output_budget": the run's max_episode_tokens left no room for another turn. A lost request (the served context
+    overflowed) is an error, as gate0 records an API failure."""
     info = traj["info"]
     if traj.get("generation_error") or info.get("error"):
         return "error"

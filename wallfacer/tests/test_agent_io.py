@@ -331,12 +331,13 @@ def test_pass_at_k_and_gate_summary(gate0):
 
 
 class _ListModel:
-    """Replays fixed Replies, one per turn."""
+    """Replays fixed Replies, one per turn, and keeps each turn's max_tokens."""
 
     def __init__(self, replies):
-        self.replies = list(replies)
+        self.replies, self.caps = list(replies), []
 
-    async def chat(self, messages, tools):
+    async def chat(self, messages, tools, max_tokens=None):
+        self.caps.append(max_tokens)
         return self.replies.pop(0)
 
 
@@ -429,11 +430,41 @@ def test_episode_ends_where_halo_ends_it(gate0, monkeypatch):
     assert r["end_reason"] == "text_turn_end" and r["finish_length"] == 1
 
     class Broken:
-        async def chat(self, messages, tools):
+        async def chat(self, messages, tools, max_tokens=None):
             raise RuntimeError("down")
 
     r = _play(gate0, [], model=Broken())
     assert (r["end_reason"], r["error"]) == ("error", "RuntimeError: down")
+
+
+def test_the_output_budget_ends_the_episode_as_halo_does(gate0, monkeypatch):
+    """Halo's EpisodeEffort.turn_caps under eval.py's settings: each turn's max_tokens narrowed to what 24000
+    completion tokens leave, and the episode over once that is under the 1024-token answer room."""
+    _fake_lab(gate0, monkeypatch, budget=20)
+    budget = gate0.OutputBudget(max_tokens=4096, episode_tokens=24000, answer_tokens=1024)
+    assert [budget.turn_cap(g) for g in (0, 19904, 20000, 22976, 22977)] == [4096, 4096, 4000, 1024, None]
+    assert gate0.OutputBudget(4096, 24000).turn_cap(20000) is None  # no answer room set: a whole turn
+
+    def turn(tokens, reply):
+        return dataclasses.replace(reply, completion_tokens=tokens)
+
+    run = _call(gate0, "run_experiment", {"inputs": {"t": 1}, "instrument": "A"})
+    empty = gate0.Reply(content="", tool_calls=[], finish_reason="stop")
+
+    def play(replies):
+        model = _ListModel(replies)
+        row = {"answer": "{}", "prompt": "brief"}
+        return asyncio.run(gate0.run_episode(row, 0, model, None, 12, None, budget)), model.caps
+
+    r, caps = play([turn(3000, run)] * 8)
+    assert (r["end_reason"], r["turns"], r["completion_tokens"]) == ("output_budget", 8, 24000)
+    assert caps == [4096] * 7 + [3000]
+    # An unproductive turn that leaves no room for another is not nudged (Halo's last_turn).
+    r, _ = play([turn(3000, run)] * 7 + [turn(2500, empty)])
+    assert (r["end_reason"], r["messages"][-1]["role"], r["unproductive_turns"]) == ("output_budget", "assistant", 1)
+    # The turn limit, reached first, is the end reason, as leaderboard.eval_end_reason reads a Halo episode.
+    r, _ = play([turn(2000, run)] * 12)
+    assert (r["end_reason"], r["turns"]) == ("turn_limit", 12)
 
 
 def test_a_tool_call_parse_error_is_retried_once_then_returned_as_an_empty_turn(gate0):
@@ -463,14 +494,17 @@ def test_replies_are_read_as_halo_reads_them(gate0):
             usage=SimpleNamespace(prompt_tokens=5, completion_tokens=completion_tokens), model_extra={},
         )  # fmt: skip
 
-    def chat(resp):
+    sent = []
+
+    def chat(resp, max_tokens=None):
         class Completions:
             async def create(self, **kwargs):
+                sent.append(kwargs["max_tokens"])
                 return resp
 
         client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
         client.with_options = lambda **kw: client
-        return asyncio.run(gate0.OpenAIModel(client, "m", 1.0, 64, {}).chat([], []))
+        return asyncio.run(gate0.OpenAIModel(client, "m", 1.0, 64, {}).chat([], [], max_tokens=max_tokens))
 
     written = chat(completion('{"name": "submit", "arguments": {"law": "t"}}', None, 10, "think"))
     assert (written.tool_calls, written.finish_reason, written.reasoned) == ([], "stop", True)
@@ -478,6 +512,9 @@ def test_replies_are_read_as_halo_reads_them(gate0):
     capped = chat(completion(None, [call], 64, " "))
     assert (capped.content, capped.finish_reason, capped.reasoned) == ("", "length", False)
     assert capped.tool_calls == [{"id": "c0", "name": "submit", "arguments": "{}"}]
+    # A turn narrowed by the output budget is cut at its own max_tokens.
+    narrowed = chat(completion(None, [call], 32, " "), max_tokens=32)
+    assert (narrowed.finish_reason, sent) == ("length", [64, 64, 32])
 
 
 def test_bootstrap_exit_codes_read_as_halos_sandbox(gate0):
@@ -612,7 +649,7 @@ def test_pool_cap_stops_a_concurrent_run_and_two_runs_share_the_total(gate0, mon
     monkeypatch.setattr(gate0, "git_commit", lambda: None)
     live = {"now": 0, "peak": 0}
 
-    async def episode(row, sample, model, runner, max_turns, harness):
+    async def episode(row, sample, model, runner, max_turns, harness, budget):
         live["now"] += 1
         live["peak"] = max(live["peak"], live["now"])
         await asyncio.sleep(0.01)
@@ -653,7 +690,7 @@ def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_p
     monkeypatch.setattr(gate0, "ScriptedModel", lambda spec, sample: None)
     monkeypatch.setattr(gate0, "git_commit", lambda: None)
 
-    async def episode(row, sample, model, runner, max_turns, harness):
+    async def episode(row, sample, model, runner, max_turns, harness, budget):
         await asyncio.sleep(0.01)
         return {"error": None, "usd": 0.125, "row": row["_index"], "sample": sample, "max_usd": harness["max_usd"]}
 

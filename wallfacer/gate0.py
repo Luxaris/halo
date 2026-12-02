@@ -20,8 +20,12 @@ wallfacer/eval.py) in the same situation: the system prompt, the tool schemas, e
 and the nudges. The turn rules are Halo's as well. A reply with text but no tool call is the final answer and ends
 the episode with no submission. An empty reply, or one cut at --max-tokens (whose calls are not run), is nudged, and
 the third such turn ends the episode. Only the first 5 calls of a turn run. A call the model writes into its text is
-not run. Each record's `end_reason` says how the episode ended: submitted, text_turn_end, unproductive_cap,
-turn_limit or error.
+not run. The episode's output budget is Halo's (rollout_max_episode_tokens 24000, rollout_max_answer_tokens 1024 in
+wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml): each turn's max_tokens is narrowed to what the budget has left, and
+the episode ends once that is under the answer room. Halo's per-turn reasoning cap (max_tokens less the answer room,
+closed by the engine) has no OpenAI-compatible request field, so an API model may spend a whole turn reasoning. Each
+record's `end_reason` says how the episode ended: submitted, text_turn_end, unproductive_cap, turn_limit,
+output_budget or error.
 
 Gate 0 logs written before these rules (records with `finish` and no `end_reason`, among them the
 g0-cloud-*.jsonl runs) used a lenient harness: every reply without a tool call, text included, was nudged without
@@ -147,7 +151,22 @@ DEFAULT_USD_GUESS = 0.10  # one episode's cost before the pool has seen one of t
 
 # The server failed to parse the tool call the model wrote (Ollama answers HTTP 500 with this text).
 PARSE_ERROR_TEXT = "error parsing tool call"
-END_REASONS = ("submitted", "text_turn_end", "unproductive_cap", "turn_limit", "error")
+END_REASONS = ("submitted", "text_turn_end", "unproductive_cap", "turn_limit", "output_budget", "error")
+
+
+@dataclasses.dataclass(frozen=True)
+class OutputBudget:
+    """Halo's per-episode output budget (EpisodeEffort.turn_caps): completion tokens over the whole episode."""
+
+    max_tokens: int  # the per-turn budget
+    episode_tokens: int
+    answer_tokens: int | None = None  # Halo's answer room; None: a whole turn
+
+    def turn_cap(self, generated: int) -> int | None:
+        """The next turn's max_tokens after `generated` completion tokens; None once under the answer room."""
+        total = min(self.max_tokens, self.episode_tokens - generated)
+        return total if total >= (self.max_tokens if self.answer_tokens is None else self.answer_tokens) else None
+
 
 # Reads {code, files, timeout, memory, file_bytes, workdir} on stdin, writes the files and main.py into a fresh
 # directory, runs `python -I main.py` there under the limits with its output in size-limited files, writes a bounded
@@ -430,20 +449,20 @@ class OpenAIModel:
         self.reasoning_effort = reasoning_effort
         self.price = price  # list_price at the endpoint; None: "usd" stays unknown
 
-    async def chat(self, messages: list[dict], tools: list[dict]) -> Reply:
-        """One reply. A server error parsing the model's tool call (a fresh sample may parse) is retried once and
-        then returned as an empty Reply with parse_error set; other errors use the client's own retries."""
+    async def chat(self, messages: list[dict], tools: list[dict], max_tokens: int | None = None) -> Reply:
+        """One reply, under `max_tokens` (default the per-turn budget). A server error parsing the model's tool call
+        (a fresh sample may parse) is retried once and then returned as an empty Reply with parse_error set; other
+        errors use the client's own retries."""
+        cap = self.max_tokens if max_tokens is None else max_tokens
         request = {
             "model": self.model,
             "messages": messages,
             "tools": tools,
             "tool_choice": "auto",
             "temperature": self.temperature,
-            "max_tokens": self.max_tokens,
+            "max_tokens": cap,
             "extra_body": self.extra_body or None,
         }
-        if self.reasoning_effort is not None:
-            request["reasoning_effort"] = self.reasoning_effort
         for attempt in range(2):
             try:
                 resp = await self.client.with_options(max_retries=0).chat.completions.create(**request)
@@ -467,7 +486,7 @@ class OpenAIModel:
         completion_tokens = getattr(usage, "completion_tokens", 0) or 0
         finish_reason = choice.finish_reason
         # Halo's get_finish_reason: a reply that used its whole max_tokens was cut, whatever the server says.
-        if finish_reason != "length" and completion_tokens >= self.max_tokens:
+        if finish_reason != "length" and completion_tokens >= cap:
             finish_reason = "length"
         return Reply(
             content=msg.content or "",
@@ -489,7 +508,7 @@ class ScriptedModel:
     def __init__(self, spec: LabSpec, sample: int):
         self.spec, self.sample = spec, sample
 
-    async def chat(self, messages: list[dict], tools: list[dict]) -> Reply:
+    async def chat(self, messages: list[dict], tools: list[dict], max_tokens: int | None = None) -> Reply:
         step = sum(m["role"] == "assistant" for m in messages)
         names = {t["function"]["name"] for t in tools}
         if step == 0:
@@ -522,9 +541,11 @@ async def run_episode(
     runner: Callable[[str, dict[str, str]], str] | None,
     max_turns: int,
     harness: dict[str, Any] | None = None,
+    budget: OutputBudget | None = None,
 ) -> dict[str, Any]:
     """One sampled episode, end to end, as WallfacerEnv runs it under Halo's NativeToolUseEnvironment (see the module
-    docstring). `harness` (run settings: git commit, dataset hash, sampling settings) is copied into the record."""
+    docstring). `harness` (run settings: git commit, dataset hash, sampling settings) is copied into the record;
+    `budget` is the episode's output budget (None: none)."""
     spec = LabSpec.from_json(row["answer"])
     episode = Episode(spec)
     tools = agent_io.EpisodeTools(episode, runner)
@@ -539,7 +560,11 @@ async def run_episode(
     error = None
     try:
         while turns < max_turns:
-            reply = await model.chat(messages, tool_schemas)
+            cap = budget.turn_cap(completion_tokens) if budget is not None else None
+            if budget is not None and cap is None:
+                end_reason = "output_budget"
+                break
+            reply = await model.chat(messages, tool_schemas, max_tokens=cap)
             turns += 1
             prompt_tokens += reply.prompt_tokens
             completion_tokens += reply.completion_tokens
@@ -567,6 +592,9 @@ async def run_episode(
                     end_reason = "unproductive_cap"
                     break
                 if turns >= max_turns:
+                    break
+                if budget is not None and budget.turn_cap(completion_tokens) is None:  # Halo's last_turn: no nudge
+                    end_reason = "output_budget"
                     break
                 nudge = agent_io.unproductive_turn_nudge(cut, bool(reply.tool_calls), reply.reasoned)
                 messages.append({"role": "user", "content": nudge})
@@ -727,6 +755,18 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--samples", type=int, default=8, help="Samples per episode (G).")
     p.add_argument("--max-turns", type=int, default=12)
     p.add_argument("--max-tokens", type=int, default=4096)
+    p.add_argument(
+        "--max-episode-tokens",
+        type=int,
+        default=24000,
+        help="Completion tokens per episode, Halo's rollout_max_episode_tokens (eval.py); 0: no episode budget.",
+    )
+    p.add_argument(
+        "--max-answer-tokens",
+        type=int,
+        default=1024,
+        help="Halo's rollout_max_answer_tokens: the episode ends once its budget leaves less than this for a turn.",
+    )
     p.add_argument("--temperature", type=float, default=1.0)
     p.add_argument("--concurrency", type=int, default=None, help="Default 1 for a localhost server, else 16.")
     p.add_argument("--sandbox", action=argparse.BooleanOptionalAction, default=True, help="Offer the python tool.")
@@ -745,6 +785,9 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         help='JSON merged into every request body; default for OpenRouter: {"provider":{"allow_fallbacks":false}}.',
     )
     p.add_argument("--out", default=None, help="Write one JSON line per sample here, and <out>.meta.json.")
+    p.add_argument(
+        "--resume", action="store_true", help="Keep the samples already in --out and run only the rest (appended)."
+    )
     p.add_argument("--dry-run", action="store_true", help="Scripted model, no network.")
     p.add_argument(
         "--pool",
@@ -777,6 +820,12 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         p.error("--model is required unless --dry-run or --build-sandbox")
     if args.pool and args.pool_cap is None:
         p.error("--pool needs --pool-cap")
+    if args.resume and not args.out:
+        p.error("--resume needs --out")
+    if args.max_episode_tokens and args.max_episode_tokens < args.max_tokens:
+        p.error("--max-episode-tokens must be at least --max-tokens, as Halo requires")
+    if not 1 <= args.max_answer_tokens <= args.max_tokens:
+        p.error("--max-answer-tokens must be in [1, --max-tokens]")
     if args.concurrency is None:
         args.concurrency = 1 if _is_local(args.base_url) else 16
     return args
@@ -943,9 +992,16 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         "data_sha256": data_sha256(args, rows),
         "temperature": args.temperature,
         "max_tokens": args.max_tokens,  # the per-turn budget: leaderboard.py tables a run above 4096 apart, unranked
+        "max_episode_tokens": args.max_episode_tokens or None,
+        "max_answer_tokens": args.max_answer_tokens if args.max_episode_tokens else None,
         "reasoning_effort": args.reasoning_effort,
         "extra_body": extra_body,
     }
+    output_budget = (
+        OutputBudget(args.max_tokens, args.max_episode_tokens, args.max_answer_tokens)
+        if args.max_episode_tokens
+        else None
+    )
     pool = budget = None
     model_name = summary_model(args)
     if (args.pool or args.max_usd is not None) and not args.dry_run and list_price(args.base_url, model_name) is None:
@@ -960,12 +1016,15 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
             f"left ({pool.path})\n"
         )
         harness["pool"], harness["run_id"] = args.pool, run_id
+    kept = _resumed(Path(args.out)) if args.resume else []
+    have = {(r["row"], r["sample"]) for r in kept}
     if args.max_usd is not None:
         budget = RunBudget(args.max_usd, args.usd_guess, pool.seen_worst() if pool is not None else None)
+        budget.spent = sum(r.get("usd") or 0.0 for r in kept)  # the cap covers the whole run, resumed or not
         harness["max_usd"] = args.max_usd
     sem = asyncio.Semaphore(args.concurrency)
     total = len(rows) * args.samples
-    out = open(args.out, "w") if args.out else None  # noqa: SIM115
+    out = open(args.out, "a" if args.resume else "w") if args.out else None  # noqa: SIM115
     if args.out:
         # Read by live monitors (wf-live, wf-wandb-sync): progress is the line count of --out against `total`;
         # a dead pid is a dead run.
@@ -980,7 +1039,9 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         """One episode; None when --max-usd or the pool cap refuses to start it."""
         nonlocal stopped_by
         if pool is None and budget is None:
-            return await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+            return await run_episode(
+                row, sample, make_model(row, sample), runner, args.max_turns, harness, output_budget
+            )
         if budget is not None and not budget.reserve():
             stopped_by = stopped_by or f"--max-usd ${args.max_usd:.2f}"
             return None
@@ -991,7 +1052,9 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
             return None
         cost = pool.worst() if pool is not None else budget.worst  # what an episode cut short is booked at
         try:
-            result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+            result = await run_episode(
+                row, sample, make_model(row, sample), runner, args.max_turns, harness, output_budget
+            )
             cost = result["usd"] or 0.0
             return result
         finally:
@@ -1029,13 +1092,27 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         return result
 
     try:
-        results = await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
+        pending = [(row, s) for row in rows for s in range(args.samples) if (row.get("_index"), s) not in have]
+        if kept:
+            logger.info("resuming: %d samples kept from %s, %d to run", len(kept), args.out, len(pending))
+        results = kept + await asyncio.gather(*(one(row, s) for row, s in pending))
     finally:
         if out is not None:
             out.close()
     if refused:
         logger.warning("%d of %d samples not run (%s)", refused, total, stopped_by)
     return [r for r in results if r is not None]
+
+
+def _resumed(path: Path) -> list[dict]:
+    """The records already in --out, for --resume; a last line cut off mid-write is dropped from the file."""
+    if not path.exists():
+        return []
+    text = path.read_text()
+    if text and not text.endswith("\n"):
+        text = text[: text.rfind("\n") + 1]
+        path.write_text(text)
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
 def summary_model(args: argparse.Namespace) -> str:
