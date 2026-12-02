@@ -52,8 +52,8 @@ two files live in the site repo, not in this folder.
 
 | File | Source | License | Credit |
 |---|---|---|---|
-| `textures/earth-day.jpg` | NASA Visible Earth, "Blue Marble: Land Surface, Shallow Water, and Shaded Topography" (record 57752, `land_shallow_topo_2048.jpg`), via https://archive.org/details/VE-IMG-2433; re-encoded at JPEG quality 86 | public domain, US government work (Wikimedia Commons: `{{PD-USGov-NASA}}`, https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) | NASA Goddard Space Flight Center, Reto Stöckli (land surface, shallow water, clouds) and Robert Simmon (enhancements) |
-| `textures/clouds.jpg` | NASA Visible Earth, "Blue Marble: Clouds" (record 57747, `cloud_combined_2048.jpg`), via https://archive.org/details/VE-IMG-2432; greyscale, JPEG quality 82 | public domain, US government work; NASA asks to be credited (https://science.nasa.gov/earth/faq/) | as above |
+| `textures/earth-day.webp` | NASA Visible Earth, "Blue Marble: Land Surface, Shallow Water, and Shaded Topography" (record 57752, `land_shallow_topo_2048.jpg`), via https://archive.org/details/VE-IMG-2433; resized to 1024x512 and re-encoded as WebP | public domain, US government work (Wikimedia Commons: `{{PD-USGov-NASA}}`, https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) | NASA Goddard Space Flight Center, Reto Stöckli (land surface, shallow water, clouds) and Robert Simmon (enhancements) |
+| `textures/clouds.webp` | NASA Visible Earth, "Blue Marble: Clouds" (record 57747, `cloud_combined_2048.jpg`), via https://archive.org/details/VE-IMG-2432; greyscale, resized to 1024x512 and re-encoded as WebP | public domain, US government work; NASA asks to be credited (https://science.nasa.gov/earth/faq/) | as above |
 
 The site credits them in the footer ("Earth imagery: NASA Visible Earth (Blue Marble) ...") and in the third-party
 table.

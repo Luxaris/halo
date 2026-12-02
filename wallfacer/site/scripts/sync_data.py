@@ -31,7 +31,6 @@ from wallfacer.writeup import render
 ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "wallfacer/site"
 ASSETS = SITE / "assets"
-LOVABLE_LOG = SITE / "LOVABLE-LOG.md"
 BUILD_REPORT = ROOT / "wallfacer/results/data-build-report.json"
 
 BOARDS = {
@@ -46,9 +45,9 @@ META_FIELDS = ("title", "rules", "data_sha256", "subset_rule", "base", "note")
 PENDING = {
     "pending.grpo": "[PENDING: GRPO run, route, steps, reward and the dev-chosen checkpoint]",
     "pending.t2_c1c3": "[PENDING: C1 to C3 on T2 for the named trained model, computed once]",
-    "pending.c4": "[PENDING: C4, attacks cost every model success]",
-    "pending.c5": "[PENDING: C5, models that answer more are fooled more per answer]",
-    "pending.c6": "[PENDING: C6, robustness is not just capability]",
+    "pending.c4": "[PENDING: C4, whether the attacks cost every model success]",
+    "pending.c5": "[PENDING: C5, whether models that answer more are fooled more per answer]",
+    "pending.c6": "[PENDING: C6, whether resistance to hoodwinking tracks capability]",
     "pending.brev": "[PENDING: GRPO if the credit arrives]",
 }
 
@@ -67,7 +66,7 @@ PLATFORMS = [
     {
         "platform": "Nebius Token Factory",
         "partner": True,
-        "what": "Serves the open-weight API rows of the leaderboard through the same gate0 harness.",
+        "what": "Serves most open-weight API rows of the leaderboard through the same gate0 harness.",
         "how_much": "Dollars per episode in the leaderboard tables come from its list prices.",
         "why": "Open-weight models at their published sizes, without self-hosting.",
     },
@@ -95,10 +94,19 @@ PLATFORMS = [
         "why": "GPU time for GRPO.",
     },
     {
+        "platform": "Baseten",
+        "partner": True,
+        "what": "Serves the Nemotron 3 Ultra, GLM-5.4 and DeepSeek-V4-Pro leaderboard rows through its "
+        "OpenAI-compatible API and the same gate0 harness.",
+        "how_much": "Paid from Baseten credits, not a card.",
+        "why": "Open-weight models with no matching Nebius route.",
+    },
+    {
         "platform": "Lovable",
         "partner": True,
-        "what": "This page: scaffold, design passes, metadata and hosting. All numbers come from committed JSON.",
-        "how_much": "{{lovable.credits}}",
+        "what": "This page: the project, its TanStack starter and hosting; the code is edited through Lovable's "
+        "GitHub sync. All numbers come from committed JSON.",
+        "how_much": "Free plan; no prompts, no credits.",
         "why": "Results dashboard and interactive demo for Halo users.",
     },
     {
@@ -120,31 +128,10 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def lovable_credits() -> str:
-    """Total credits from LOVABLE-LOG.md (a markdown table with a `Credits` column); PENDING while it is empty."""
-    if not LOVABLE_LOG.exists():
-        return "[PENDING: Lovable credit log]"
-    lines = [ln for ln in LOVABLE_LOG.read_text().splitlines() if ln.startswith("|")]
-    if len(lines) < 3:
-        return "[PENDING: Lovable credit log]"
-    head = [c.strip().lower() for c in lines[0].strip("|").split("|")]
-    col = head.index("credits")
-    total, n = 0.0, 0
-    for ln in lines[2:]:
-        cell = ln.strip("|").split("|")[col].strip()
-        if cell:
-            total += float(cell)
-            n += 1
-    if not n:
-        return "[PENDING: Lovable credit log]"
-    return f"{total:g} credits over {n} prompts (LOVABLE-LOG.md)"
-
-
 def all_keys() -> dict[str, str]:
     out = dict(render.keys())
     for k, v in PENDING.items():
         out.setdefault(k, v)
-    out.setdefault("lovable.credits", lovable_credits())
     return dict(sorted(out.items()))
 
 
@@ -211,7 +198,6 @@ def sources() -> dict[str, Path]:
             out[f"{name}[{i}]" if isinstance(p, list) else name] = q
     out["sophon"] = ROOT / "wallfacer/sophon.py"
     out["data_build_report"] = BUILD_REPORT
-    out["lovable_log"] = LOVABLE_LOG
     # Generated site files whose source is code, not a results file: the figure source line shows the generator.
     out["keys.json"] = ROOT / "wallfacer/writeup/render.py"
     out["platforms.json"] = SITE / "scripts/sync_data.py"
