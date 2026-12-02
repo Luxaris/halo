@@ -1,33 +1,28 @@
 # Asset licenses
 
-Every file in `wallfacer/site/assets/` is listed here with its source and license. Total size about 0.6 MB; the
-largest file is 147 KB. Nothing here comes from Netflix, Tencent, Tor, or any poster, still, logo or title design of
+Every file in `wallfacer/site/assets/` is listed here with its source and license. Total size about 0.3 MB; the
+largest file is 94 KB. Nothing here comes from Netflix, Tencent, Tor, or any poster, still, logo or title design of
 *3 Body Problem* or *Remembrance of Earth's Past*: the show and book references on the site are original motifs,
 naming, and short attributed quotes.
 
 ## Fonts (SIL Open Font License 1.1)
 
-Downloaded on 2026-12-02 from the Fontsource npm packages through jsDelivr. Latin subset only. The OFL lets us use,
-bundle and serve these fonts on a website; the license text travels with them (`fonts/OFL-*.txt`). We do not sell
-the fonts or rename modified copies.
+Downloaded on 2026-12-02 from the Fontsource npm packages (version 5.3.0) through jsDelivr. Latin subset only. The
+OFL lets us use, bundle and serve these fonts on a website; the license text travels with them (`fonts/OFL-*.txt`).
+We do not sell the fonts or rename modified copies.
 
 | File | Source URL | License | Attribution |
 |---|---|---|---|
-| `fonts/newsreader-latin-opsz-normal.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.0/files/newsreader-latin-opsz-normal.woff2 | OFL-1.1 (`fonts/OFL-Newsreader.txt`) | Newsreader, Copyright 2020 The Newsreader Project Authors (https://github.com/productiontype/Newsreader) |
-| `fonts/newsreader-latin-opsz-italic.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.0/files/newsreader-latin-opsz-italic.woff2 | OFL-1.1 (`fonts/OFL-Newsreader.txt`) | as above |
-| `fonts/inter-latin-opsz-normal.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/files/inter-latin-opsz-normal.woff2 | OFL-1.1 (`fonts/OFL-Inter.txt`) | Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) |
-| `fonts/jetbrains-mono-latin-wght-normal.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.3.0/files/jetbrains-mono-latin-wght-normal.woff2 | OFL-1.1 (`fonts/OFL-JetBrainsMono.txt`) | JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) |
-| `fonts/OFL-Newsreader.txt` | https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.0/LICENSE | license text | |
-| `fonts/OFL-Inter.txt` | https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/LICENSE | license text | |
-| `fonts/OFL-JetBrainsMono.txt` | https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.3.0/LICENSE | license text | |
+| `fonts/geist-latin-wght-normal.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5.3.0/files/geist-latin-wght-normal.woff2 | OFL-1.1 (`fonts/OFL-Geist.txt`) | Geist, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) |
+| `fonts/geist-mono-latin-wght-normal.woff2` | https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5.3.0/files/geist-mono-latin-wght-normal.woff2 | OFL-1.1 (`fonts/OFL-GeistMono.txt`) | Geist Mono, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) |
+| `fonts/OFL-Geist.txt` | https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5.3.0/LICENSE | license text | |
+| `fonts/OFL-GeistMono.txt` | https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5.3.0/LICENSE | license text | |
 
 sha256 of the woff2 files as downloaded:
 
 ```
-6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101  fonts/newsreader-latin-opsz-normal.woff2
-5dfcd10d24af8c82927ba57f7983dd997f7b200594c09c35a1b1ed9fc4597506  fonts/newsreader-latin-opsz-italic.woff2
-2c295d99e26dcf357d4d01bcf270fd6924b600c9a13dd8c363ef114f4c6976fa  fonts/inter-latin-opsz-normal.woff2
-18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e  fonts/jetbrains-mono-latin-wght-normal.woff2
+19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1  fonts/geist-latin-wght-normal.woff2
+684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc  fonts/geist-mono-latin-wght-normal.woff2
 ```
 
 ## Original motifs (made for this project)
@@ -40,13 +35,13 @@ credit "Wallfacer project". The orbit files are real numerical integrations, reg
 |---|---|---|
 | `motifs/figure-eight-orbit.svg` | the figure-eight three-body choreography, three equal suns on one path | `make_orbits.py`: DOP853, rtol 1e-11, initial conditions of Chenciner and Montgomery (2000) as given by Simo; closure error 1.3e-5 over one period |
 | `motifs/chaotic-era-pythagorean.svg` | Burrau's Pythagorean three-body problem (masses 3, 4, 5 at rest), first 12 time units | `make_orbits.py`, same integrator |
-| `motifs/starfield.svg` | 260 stars on the night background, for the optional dark theme | `make_orbits.py`, numpy seed 20261210 |
+| `motifs/starfield.svg` | 260 stars on the night background | `make_orbits.py`, numpy seed 20261210 |
 | `motifs/three-suns-mark.svg` | site mark: three suns on a figure-eight | hand-written SVG |
 | `motifs/favicon.svg` | favicon version of the mark | hand-written SVG |
 | `motifs/sophon-glyph.svg` | Sophon's glyph: a proton unfolded into a watching eye; marks tampered readings | hand-written SVG |
 | `motifs/wall-mark.svg` | Wallfacer glyph: a figure facing a wall | hand-written SVG |
 | `motifs/syzygy-divider.svg` | section divider: three suns almost in a line | hand-written SVG |
-| `motifs/og-card.svg` | 1200 x 630 social card, no numbers, uses the three fonts above by relative URL | hand-written SVG around the integrated figure-eight path |
+| `motifs/og-card.svg` | 1200 x 630 social card on the night palette, no numbers, uses the two Geist fonts above by relative URL | hand-written SVG around the integrated figure-eight path |
 | `motifs/og-card.png` | the same card rasterized for X and other link previews | headless Chrome screenshot of `og-card.svg` |
 | `motifs/make_orbits.py` | generator for the three computed motifs | original code |
 

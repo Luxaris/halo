@@ -100,8 +100,8 @@ These are the shared interfaces of the writeup site, which lives in the Lovable 
 ## CSS (`src/styles/site.css`)
 
 - **Tokens:** `--paper --paper-2 --ink --ink-2 --ink-3 (muted text) --rule --sun-red --sun-red-text --sun-blue --sun-blue-text --sun-amber --amber-text`. (`--muted` belongs to the template's shadcn tokens, so ours is `--ink-3`.)
-  - Outcome colors: `--outcome-solved` (blue), `--outcome-fooled` (red), `--outcome-mirror` (pale red), `--outcome-other` (grey), `--outcome-none` (rule).
-  - Fonts: `--font-serif` (Newsreader), `--font-sans` (Inter), `--font-mono` (JetBrains Mono).
+  - Outcome colors: `--outcome-solved` (blue), `--outcome-fooled` (Sophon violet), `--outcome-mirror` (dim violet), `--outcome-other` (grey), `--outcome-none` (rule).
+  - Fonts: `--font-serif` and `--font-sans` (both Geist), `--font-mono` (Geist Mono). Palette is D1 "Trisolaris night": `--paper` #05060A void, `--sun-red` is Sophon violet #B49CFF, `--sun-blue` #7CC4FF, `--sun-amber` starlight #E8EEFC. No orange or amber.
   - Layout: `--prose` 680px, `--wide` 1120px.
   - Motion: `--ease-out`, `--t-ui` 180ms, `--t-marks` 250ms.
 - **Classes:** `.chapter .wide .fig-wide .kicker .ui .muted .mono .tnum .table-scroll table.tbl (td.num) .caption .src-line .badge .card .btn .seg (buttons with aria-pressed) .axis .chart-label .zero-line .mark-ci .mark-ci-wilson .marks-move hr.syzygy`.
@@ -116,7 +116,7 @@ These are the shared interfaces of the writeup site, which lives in the Lovable 
 | SiteBuild | `App.tsx`, `routes/index.tsx` and `routes/__root.tsx` head, `styles.css` imports, `lib/{data,keys,format,models}.ts`, `components/{K,Badge,ModelName,HashChip,Chapter,Figure}.tsx`, `styles/site.css`, `data/*` (generated), `test/digits.test.tsx`, tests of the above |
 | (a) Article | `components/chapters/*.tsx` (+ `Term.tsx`), `components/{SiteHeader,Footer,SubmissionCard,PlatformsTable,ThirdPartyTable,CodeBlock,PullQuote}.tsx`, `styles/article.css`, `routes/index.tsx` head metadata, `data/links.json` labels |
 | (b) Charts | `components/charts/*.tsx`, `styles/charts.css`, chart tests |
-| (c) Show | `components/show/*.tsx`, `lib/threebody.ts` (+ `threebody.test.ts`), `styles/show.css` |
+| (c) Show | `components/show/*.tsx`, `lib/chaos.ts` (+ `chaos.test.ts`), `styles/show.css` |
 
 ## Component contracts (signatures are fixed; the placeholder files carry them)
 
@@ -145,11 +145,8 @@ These are the shared interfaces of the writeup site, which lives in the Lovable 
 
 ### Show (c)
 
-- `OrbitHero()`: the canvas figure-eight (Chenciner and Montgomery 2000) via `lib/threebody.ts`.
-  - Velocity Verlet with fixed dt, not seeded randomness.
-  - Uses the SVG `/motifs/figure-eight-orbit.svg` as the static SSR and reduced-motion frame.
-  - `aria-hidden`, and it pauses offscreen.
-- `lib/threebody.ts`: a pure integrator. `threebody.test.ts` asserts relative energy drift below a bound over N periods.
+- `HeroSky()`: the hero background behind one component boundary: `ChaosCanvas` (live three-body integration from `lib/chaos.ts`, era detection, `?still=T` and `?seed=N` URL params, reduced motion draws one still frame, pauses offscreen) plus the HUD (era, civilization, elapsed, energy error), all `data-structural`.
+- `lib/chaos.ts`: a pure adaptive-step leapfrog integrator. `chaos.test.ts` asserts relative energy error below 1e-2 over 40 time units for three seeds, zero net momentum, and seed determinism.
 - `SophonGlyph({size?, label?})`: an inline SVG of the glyph. With `label` it is `role="img"`; otherwise it is `aria-hidden`.
 - `SophonRulebook()`: the five-rule identifiability rule card from `sophonRules`, with which strategies are held out per split.
 - `LawOutcomeDiagram()`: from `demo.curves`, the true law, planted, mirror and the SOLVED band (`solved_band_factor`) over the train window and the extrapolation window.
@@ -167,7 +164,7 @@ These are the shared interfaces of the writeup site, which lives in the Lovable 
   - `Ch06` renders `<TradeoffScatter/>`.
   - `Ch05` renders `<PairedDiffPlot/>`.
   - `Ch03` renders `<GateMeter/>`.
-  - `Ch12` renders `<OrbitHero/>` and `<SubmissionCard/>`.
+  - `Ch12` renders the full-bleed hero (`<HeroSky/>`, headline, stats); `App.tsx` renders the `<Explainer/>` slot and then `<SubmissionCard/>` in its own section right after it.
   - `Ch11` renders `<PullQuote/>` and `<SophonRulebook/>`.
   - `Ch10` renders `<LawOutcomeDiagram/>`.
   - `Ch09` renders `<SophonLockScripted/>` and `<CountdownStrip/>`.

@@ -43,7 +43,7 @@ open(f"{OUT}/figure-eight-orbit.svg", "w").write(
     f'<path d="{d} Z" stroke-width="1" stroke-opacity="0.55"/>{dots}</svg>\n')
 
 W2, H2 = 640, 640
-cols = ("#C8553D", "#D9A441", "#5B7DB1")
+cols = ("#B49CFF", "#E8EEFC", "#7CC4FF")
 paths = "".join(f'<path d="{path(py[:, k], 100, 100, W2/2, H2/2)}" stroke="{c}" stroke-width="0.9" stroke-opacity="0.8"/>'
                 for k, c in enumerate(cols))
 ends = "".join(f'<circle cx="{W2/2 + 100*x:.1f}" cy="{H2/2 - 100*y:.1f}" r="{r}" fill="{c}"/>'
