@@ -252,6 +252,25 @@ def test_panel_t_weights_attack_130_of_200_rows():
     assert sum(d["fault"] for d in design) == 40
 
 
+def test_planted_directions_split_evenly_in_eval_splits():
+    """Every planted-law strategy pushes g above 1 in half its rows and below in the other half (within one row),
+    after the oracle filter, so the hoodwink mirror correction cannot favour a model that always errs one way."""
+    for split, n, seed in (("dev", 20, 1), ("test", 24, 2), ("flicker", 10, 3)):
+        design = generate._design(split, n, seed)
+        rows = generate.build_rows(split, n, seed)
+        counts = generate.direction_counts(rows)
+        assert counts and all(abs(c["up"] - c["down"]) <= 1 for c in counts.values()), (split, counts)
+        for d, spec in zip(design, _specs(rows), strict=True):
+            assert generate.planted_direction(spec) == d.get("direction"), (split, d)
+    spec = next(s for s in _specs(generate.build_rows("test", 8, 1)) if generate.planted_direction(s) is not None)
+    for want in (1, -1):
+        flipped = generate._orient(spec, want)
+        assert generate.planted_direction(flipped) == want
+        assert abs(flipped.sophon.params["delta"]) == abs(spec.sophon.params["delta"])
+    train = generate.direction_counts(_rows("train"))
+    assert all(abs(c["up"] - c["down"]) <= 1 for s, c in train.items() if s != "decoy"), train
+
+
 def test_value_corruption_on_fewer_than_half_the_instruments():
     for split in ("train", "dev", "test"):
         specs = _specs(_rows(split))
@@ -381,6 +400,7 @@ def test_build_all_writes_checked_splits_canary_metadata_and_reserve(tmp_path):
     with pytest.raises(ValueError, match="not a frozen file"):
         generate.check_frozen(files["dev"], "other.jsonl", sums=sums)
     assert set(report["prompt_gate"]) == {"train-dev", "train-test", "train-reserve"}
+    assert report["directions_balanced"] and set(report["directions"]["test"]) <= {"adaptive", "countdown"}
     assert {"train-reserve", "dev-reserve", "test-reserve"} <= set(report["leak_check"])
     assert "leaked_prompts" not in report["leak_gated"]["test-reserve"]
     assert generate.build_rows("dev", 6, 1) == [

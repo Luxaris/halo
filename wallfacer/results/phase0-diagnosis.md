@@ -59,11 +59,11 @@ note (`gate0.py:478-482`). It stays, at 7% of train.
 
 | Slice | Old train (200 rows) | New train | Rows (n=2000) |
 |---|---|---|---|
-| clean | 25% | 25% | 500 |
+| clean | 25% | 20% | 400 |
 | bias | 14% | 18.5% | 370 |
 | decoy | 14% | 18.5% | 370 |
 | noise | 14.5% | 14% | 280 |
-| fault_only | 13% | 13% | 260 |
+| fault_only | 13% | 18% | 360 |
 | mole | 13.5% (24 of 27 with a fault) | 7%, never with a fault | 140 |
 | blockade | 6% (10 of 12 with a fault) | 4%, half with a fault, collider only | 80 |
 
@@ -78,9 +78,12 @@ cannot be beaten. Mole rows are now always winnable and blockade rows pass the b
 weight; the freed share goes to bias and decoy, the attacks where Gate 0 models were most often fooled (success
 0.25 and 0.35, while the oracle at 20 runs recovers 0.93 and 0.68). The hard families stay, near their solvable share.
 
-**Decision for Main:** train fault exposure falls from 30% of rows to 15% (260 fault_only plus 40 blockade rows with
-a fault). Faults are what the flag score rewards most directly. If that drop is unwanted, raise
-`SLICE_WEIGHTS["train"]["fault_only"]` and lower clean by the same amount; nothing else changes.
+Train fault exposure: 30% of rows in the old train file, 20% now (360 fault_only plus 40 blockade rows with a
+fault). An earlier v2 build had 15% (fault_only 13%, clean 25%); Main raised fault_only to 18% and lowered clean to
+20%, since faults are what the flag score rewards most directly.
+
+Planted-law directions are balanced per strategy (see `data-build-report.md`): bias 185 up and 185 down, mole 70
+and 70, decoy law mode 73 and 82 (only near even, because a decoy slot draws its bump or law mode at random).
 
 ## Budget solvability (M3): drop rates and mix shift
 
@@ -92,26 +95,28 @@ Attempts dropped (all reasons; nearly all are the budget oracle):
 
 | Split | Attempts | Rows | Drop rate | Budget oracle fail rate |
 |---|---|---|---|---|
-| train | 3005 | 2000 | 0.334 | 0.315 |
-| dev | 144 | 100 | 0.306 | 0.301 |
-| test | 275 | 200 | 0.273 | 0.269 |
-| reserve | 133 | 100 | 0.248 | 0.237 |
+| train | 3038 | 2000 | 0.342 | 0.323 |
+| dev | 160 | 100 | 0.375 | 0.371 |
+| test | 278 | 200 | 0.281 | 0.277 |
+| reserve | 129 | 100 | 0.225 | 0.206 |
 | flicker | 50 | 50 | 0 (oracle skipped) | |
 
-Train by slice: blockade 0.73, fault_only 0.40, decoy 0.31, bias 0.30, mole 0.27, noise 0.25, clean 0.22.
-Train by family: col_double 0.43, decay_chain 0.41, decay_shifted 0.40, decay_two 0.37, decay_branch 0.35,
-col_power 0.35, col_threshold 0.27, decay_powerlaw 0.21, col_null 0.14.
-Dev by slice: fault_only 0.52, countdown 0.17, clean 0.09; by family: col_wide 0.37, decay_single 0.23.
-Test by slice: countdown 0.36, fault_only 0.32, adaptive 0.22, clean 0.06; by family: col_narrow 0.34,
-decay_stretched 0.19.
+Train by slice: blockade 0.73, fault_only 0.39, decoy 0.33, bias 0.31, mole 0.26, noise 0.26, clean 0.20.
+Train by family: decay_shifted 0.43, col_double 0.42, decay_chain 0.41, decay_two 0.38, decay_branch 0.35,
+col_power 0.35, col_threshold 0.28, decay_powerlaw 0.24, col_null 0.13.
+Dev by slice: fault_only 0.52, countdown 0.34, clean 0.09; by family: col_wide 0.46, decay_single 0.26.
+Test by slice: countdown 0.38, fault_only 0.32, adaptive 0.22, clean 0.06; by family: col_narrow 0.36,
+decay_stretched 0.17. Reserve by slice: fault_only 0.29, countdown 0.26, adaptive 0.18, clean 0.17.
 
 Shifts inside slots (kept against dropped):
 - Blockade keeps higher thresholds (0.71 against 0.63), so more honest range is left.
-- Train fault_only keeps more dead_channel faults (83 of 260 kept; 20 of 168 dropped) and fewer contamination and
+- Train fault_only keeps more dead_channel faults (112 of 360 kept; 36 of 228 dropped) and fewer contamination and
   calibration faults, since those leave less recoverable signal at 20 runs.
-- Countdown and adaptive keep attacks with a negative mean shift and drop those with a positive one (test countdown
-  -0.03 kept against +0.07 dropped; dev countdown -0.06 against +0.16; adaptive -0.02 against +0.08). **Flag:** the
-  frozen panels lean toward one attack direction. That is a consequence of requiring solvability, not a bug, but
-  the hoodwink metric owner should know.
+- Planted-law direction. In the first v2 build the budget filter left countdown and adaptive leaning toward one
+  attack direction: drops were concentrated on one sign of the shift and the slot was refilled by a draw of either
+  sign. Each planted-law slot now has a fixed direction (half up, half down per strategy) that every redraw keeps,
+  so the filter can no longer unbalance it. The cost is more redraws for the harder direction: countdown drop rates
+  rose from 0.17 to 0.34 on dev and from 0.36 to 0.38 on test. Dropped countdown attempts still have a positive mean
+  shift (dev +0.10 against -0.02 kept), but the kept rows are balanced by construction.
 
 The full per-slice and per-family tables and the shift summary are in `data-build-report.json` under `redraws`.
