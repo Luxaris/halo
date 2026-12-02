@@ -142,6 +142,8 @@ else:  # inside a container (or imported): the definitions below only have to na
 vllm_image = (
     modal.Image.from_registry(VLLM_IMAGE)
     .entrypoint([])
+    # vllm/vllm-openai ships only `python3`; Modal finds the image's Python through `python`.
+    .run_commands("command -v python || ln -s /usr/bin/python3 /usr/local/bin/python")
     .env({"VLLM_ENFORCE_STRICT_TOOL_CALLING": "0"})
     .add_local_file(SNAP / TEMPLATE, REMOTE_TEMPLATE)
 )
@@ -190,7 +192,7 @@ def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[st
     cmd = [
         "vllm", "serve", BASE_MODEL, "--port", str(PORT), "--api-key", api_key, "--max-model-len", "32768",
         "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_xml", "--reasoning-parser", "qwen3",
-        "--chat-template", REMOTE_TEMPLATE, "--enable-prefix-caching",
+        "--chat-template", REMOTE_TEMPLATE, "--enable-prefix-caching", "--moe-backend", "triton",
     ]  # fmt: skip
     served = BASE_MODEL
     if lora:
