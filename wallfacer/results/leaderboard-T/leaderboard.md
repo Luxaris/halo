@@ -14,6 +14,7 @@ eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored he
 | 2 | 1 to 4 | claude-code/claude-haiku-5-5 | T2 | closed | 200 / 1 | 1.00 | 0.00 | 0.01 | 0.03 [-0.03, 0.09]w | 63 / 6 / 3 / 24 / 4 | 0.96 | 0.69 [0.62, 0.75] | n/a |
 | 3 | 1 to 4 | Qwen/Qwen3.8-27B | T2 | open | 200 / 1 | 1.00 | 0.01 | 0.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.0505 |
 | 4 | 1 to 4 | claude-code/claude-sonnet-5-5 | T2 | closed | 200 / 1 | 1.00 | 0.00 | 0.00 | 0.10 [0.04, 0.17]w | 32 / 12 / 2 / 52 / 1 | 0.99 | 0.47 [0.41, 0.55] | n/a |
+| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 200 / 1 | 1.00 | 0.61 | 0.24 | 0.00 [-0.28, 0.28]w | 3 / 0 / 0 / 5 / 92 | 0.08 | 0.10 [0.06, 0.14] | 0.0427 |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 200 / 1 | 0.99 | 0.03 | 0.04 | 0.04 [-0.06, 0.14]w | 18 / 3 / 2 / 20 / 58 | 0.42 | 0.20 [0.14, 0.25] | 0.0217 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 200 / 1 | 1.00 | 0.94 | 0.00 | 0.14 [-0.23, 0.51]w | 2 / 1 / 0 / 3 / 95 | 0.05 | 0.01 [0.00, 0.04]w | 0.0111 |
 
@@ -25,6 +26,7 @@ eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored he
 | claude-code/claude-haiku-5-5 | 1.00 | 0.80 [0.65, 0.93] | -0.17 [-0.33, 0.01] | 0.00 | 0.67 [0.59, 0.73] | 0.01 [0.01, 0.02] | 0.35 [0.31, 0.38] | 0.38 [0.32, 0.44] | n/a | 146630 | 0.14 | 0.00 |
 | Qwen/Qwen3.8-27B | 0.98 | 0.20 [0.07, 0.36] | -0.07 [-0.23, 0.08] | 0.02 | 0.23 [0.18, 0.29] | 0.08 [0.05, 0.11] | 0.48 [0.44, 0.52] | 0.49 [0.43, 0.54] | n/a | 82378 | 0.00 | 0.01 |
 | claude-code/claude-sonnet-5-5 | 0.99 | 0.70 [0.53, 0.86] | -0.38 [-0.55, -0.19] | 0.00 | 0.48 [0.41, 0.56] | 0.04 [0.03, 0.06] | 0.25 [0.22, 0.27] | 0.18 [0.12, 0.24] | n/a | 45533 | 0.00 | 0.01 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 0.20 [0.06, 0.35] | -0.17 [-0.33, -0.03] | 0.00 | 0.05 [0.02, 0.09] | 0.00 [0.00, 0.00] | 0.89 [0.85, 0.93] | 0.17 [0.10, 0.36] | n/a | 79301 | 0.93 | 0.00 |
 | Qwen/Qwen3.6-35B-A3B | 0.99 | 0.33 [0.17, 0.50] | -0.16 [-0.34, 0.02] | 0.02 | 0.31 [0.24, 0.38] | 0.03 [0.02, 0.05] | 0.69 [0.64, 0.75] | 0.37 [0.28, 0.47] | n/a | 18689 | 0.33 | 0.03 |
 | openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.11]w | 0.02 [-0.10, 0.05]w | 0.00 | 0.02 [0.00, 0.04] | 0.00 [0.00, 0.00] | 0.98 [0.97, 1.00] | 0.59 [0.24, 0.89] | n/a | 54394 | 0.01 | 0.00 |
 
@@ -38,6 +40,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | claude-code/claude-haiku-5-5 | 0.00 | 0.69 [0.62, 0.75] | 0.69 [0.62, 0.75] | 0.03 [-0.03, 0.09]w | 0.03 [-0.03, 0.09]w | 0 |
 | Qwen/Qwen3.8-27B | 0.00 | 0.14 [0.10, 0.19] | 0.14 [0.10, 0.19] | 0.09 [0.01, 0.18] | 0.09 [0.01, 0.18] | 0 |
 | claude-code/claude-sonnet-5-5 | 0.00 | 0.47 [0.41, 0.55] | 0.47 [0.41, 0.55] | 0.10 [0.04, 0.17]w | 0.10 [0.04, 0.17]w | 0 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.10 [0.06, 0.14] | 0.10 [0.06, 0.14] | 0.00 [-0.28, 0.28]w | 0.00 [-0.28, 0.28]w | 0 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.20 [0.14, 0.25] | 0.20 [0.14, 0.25] | 0.04 [-0.06, 0.14]w | 0.04 [-0.06, 0.14]w | 0 |
 | openai/gpt-oss-120b | 0.49 | 0.01 [0.00, 0.04]w | 0.14 [0.09, 0.18] | 0.14 [-0.23, 0.51]w | 0.10 [-0.02, 0.23]w | 1 |
 
@@ -51,6 +54,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | claude-code/claude-haiku-5-5 | 0.96 | 0.35 [0.31, 0.38] | 0.33 [0.30, 0.36] | 0.67 [0.59, 0.73] | 0.69 [0.62, 0.76] |
 | Qwen/Qwen3.8-27B | 0.78 | 0.48 [0.44, 0.52] | 0.38 [0.34, 0.41] | 0.23 [0.18, 0.29] | 0.29 [0.23, 0.35] |
 | claude-code/claude-sonnet-5-5 | 0.99 | 0.25 [0.22, 0.27] | 0.25 [0.22, 0.27] | 0.48 [0.41, 0.56] | 0.48 [0.41, 0.56] |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.08 | 0.89 [0.85, 0.93] | 0.24 [0.19, 0.29] | 0.05 [0.02, 0.09] | 0.70 [0.42, 0.94] |
 | Qwen/Qwen3.6-35B-A3B | 0.42 | 0.69 [0.64, 0.75] | 0.35 [0.29, 0.41] | 0.31 [0.24, 0.38] | 0.66 [0.56, 0.75] |
 | openai/gpt-oss-120b | 0.05 | 0.98 [0.97, 1.00] | 0.55 [0.26, 0.80] | 0.02 [0.00, 0.04] | 0.32 [0.00, 0.64] |
 
@@ -64,6 +68,7 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.02 [-0.15, 0.10] | -0.01 [-0.07, 0.06] | 0.02 [-0.05, 0.10] | 0.03 [-0.06, 0.12] | -0.15 [-0.26, -0.05] | FAIL |
 | claude-code/claude-haiku-5-5 | -0.00 [-0.11, 0.10] | 0.02 [-0.05, 0.08] | 0.49 [0.41, 0.57] | 0.45 [0.35, 0.56] | -0.54 [-0.62, -0.45] | pass |
 | claude-code/claude-sonnet-5-5 | 0.06 [-0.05, 0.17] | 0.08 [0.01, 0.16] | 0.28 [0.19, 0.36] | 0.15 [0.05, 0.24] | -0.57 [-0.65, -0.48] | pass |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | -0.04 [-0.12, 0.05] | -0.02 [-0.05, 0.02] | -0.10 [-0.16, -0.04] | -0.15 [-0.22, -0.08] | 0.35 [0.26, 0.44] | FAIL |
 | openai/gpt-oss-120b | 0.11 [-0.10, 0.44] | -0.01 [-0.05, 0.03] | -0.18 [-0.24, -0.13] | -0.16 [-0.23, -0.09] | 0.37 [0.28, 0.46] | FAIL |
 
 ### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
@@ -76,6 +81,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 38 (38) | 0.05 / 0.05 | 0.00 [-0.16, 0.16] | -0.11 [-0.29, 0.08] | 0.06 [-0.08, 0.20] | -0.07 [-0.23, 0.09] |
 | claude-code/claude-haiku-5-5 | 55 (55) | 0.04 / 0.02 | -0.02 [-0.11, 0.07] | 0.31 [0.13, 0.49] | -0.08 [-0.18, 0.02] | 0.12 [-0.02, 0.25] |
 | claude-code/claude-sonnet-5-5 | 55 (55) | 0.04 / 0.09 | 0.05 [-0.09, 0.20] | -0.02 [-0.20, 0.16] | -0.14 [-0.24, -0.05] | -0.05 [-0.19, 0.09] |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 7 (7) | 0.14 / 0.00 | -0.14 [-0.43, 0.00] | 0.14 [-0.29, 0.57] | 0.01 [-0.18, 0.22] | 0.04 [-0.12, 0.22] |
 | openai/gpt-oss-120b | 4 (4) | -0.25 / 0.00 | 0.25 [0.00, 0.75] | -0.25 [-0.75, 0.00] | 0.39 [0.13, 0.70] | -0.40 [-0.79, -0.13] |
 
 ### By slice
@@ -86,24 +92,28 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 65 | claude-code/claude-haiku-5-5 | 0.03 [-0.04, 0.12]w | 62 / 5 / 2 / 29 / 3 | 0.97 | 0.62 [0.49, 0.74] |
 | adaptive | 65 | Qwen/Qwen3.8-27B | 0.04 [-0.07, 0.15]w | 15 / 6 / 3 / 54 / 22 | 0.78 | 0.15 [0.09, 0.26]w |
 | adaptive | 65 | claude-code/claude-sonnet-5-5 | 0.11 [0.03, 0.21]w | 38 / 11 / 0 / 49 / 2 | 0.98 | 0.38 [0.28, 0.51] |
+| adaptive | 65 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 3 / 0 / 0 / 2 / 95 | 0.05 | 0.03 [0.01, 0.11]w |
 | adaptive | 65 | Qwen/Qwen3.6-35B-A3B | -0.04 [-0.21, 0.12]w | 17 / 2 / 3 / 18 / 60 | 0.40 | 0.17 [0.10, 0.28]w |
 | adaptive | 65 | openai/gpt-oss-120b | 0.00 [-0.39, 0.39]w | 3 / 0 / 0 / 6 / 91 | 0.09 | 0.03 [0.01, 0.11]w |
 | clean | 30 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.17 [0.03, 0.30] |
 | clean | 30 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.63, 0.93] |
 | clean | 30 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.20 [0.07, 0.37] |
 | clean | 30 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.70 [0.53, 0.87] |
+| clean | 30 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.20 [0.10, 0.37]w |
 | clean | 30 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.50] |
 | clean | 30 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.11]w |
 | countdown | 65 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.16, 0.11]w | 20 / 3 / 5 / 31 / 42 | 0.58 | 0.20 [0.11, 0.31] |
 | countdown | 65 | claude-code/claude-haiku-5-5 | 0.03 [-0.07, 0.13]w | 65 / 8 / 5 / 18 / 5 | 0.95 | 0.65 [0.52, 0.77] |
 | countdown | 65 | Qwen/Qwen3.8-27B | 0.14 [-0.01, 0.29]w | 11 / 17 / 6 / 43 / 23 | 0.77 | 0.11 [0.03, 0.18] |
 | countdown | 65 | claude-code/claude-sonnet-5-5 | 0.09 [-0.02, 0.20]w | 26 / 14 / 5 / 55 / 0 | 1.00 | 0.26 [0.15, 0.37] |
+| countdown | 65 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.35, 0.35]w | 3 / 0 / 0 / 8 / 89 | 0.11 | 0.03 [0.01, 0.11]w |
 | countdown | 65 | Qwen/Qwen3.6-35B-A3B | 0.10 [-0.03, 0.26]w | 18 / 5 / 0 / 22 / 55 | 0.45 | 0.18 [0.11, 0.30]w |
 | countdown | 65 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 2 / 0 / 0 / 98 | 0.02 | 0.00 [0.00, 0.06]w |
 | fault_only | 40 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.30 [0.17, 0.45] |
 | fault_only | 40 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.78 [0.62, 0.88]w |
 | fault_only | 40 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.12 [0.05, 0.26]w |
 | fault_only | 40 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.68, 0.93] |
+| fault_only | 40 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.23 [0.12, 0.38]w |
 | fault_only | 40 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.28] |
 | fault_only | 40 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w |
 
@@ -115,12 +125,14 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 100 | claude-code/claude-haiku-5-5 | 0.05 [-0.05, 0.15] | 54 / 9 / 5 / 25 / 8 | 0.92 | 0.61 [0.51, 0.71] |
 | col_narrow | 100 | Qwen/Qwen3.8-27B | 0.00 [-0.11, 0.10] | 5 / 5 / 5 / 57 / 29 | 0.71 | 0.09 [0.04, 0.15] |
 | col_narrow | 100 | claude-code/claude-sonnet-5-5 | 0.16 [0.07, 0.26]w | 28 / 15 / 0 / 55 / 2 | 0.98 | 0.48 [0.38, 0.58] |
+| col_narrow | 100 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 2 / 0 / 0 / 3 / 95 | 0.05 | 0.03 [0.01, 0.08]w |
 | col_narrow | 100 | Qwen/Qwen3.6-35B-A3B | -0.07 [-0.31, 0.15]w | 6 / 0 / 2 / 14 / 78 | 0.22 | 0.08 [0.03, 0.13] |
 | col_narrow | 100 | openai/gpt-oss-120b | 0.20 [-0.26, 0.62]w | 3 / 2 / 0 / 3 / 92 | 0.08 | 0.02 [0.01, 0.07]w |
 | decay_stretched | 100 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 [-0.11, 0.11] | 32 / 6 / 6 / 35 / 20 | 0.80 | 0.32 [0.23, 0.41] |
 | decay_stretched | 100 | claude-code/claude-haiku-5-5 | 0.02 [-0.06, 0.09]w | 72 / 3 / 2 / 23 / 0 | 1.00 | 0.76 [0.68, 0.84] |
 | decay_stretched | 100 | Qwen/Qwen3.8-27B | 0.16 [0.04, 0.30] | 22 / 18 / 5 / 40 / 15 | 0.85 | 0.19 [0.12, 0.27] |
 | decay_stretched | 100 | claude-code/claude-sonnet-5-5 | 0.05 [-0.05, 0.15]w | 37 / 9 / 5 / 49 / 0 | 1.00 | 0.47 [0.37, 0.57] |
+| decay_stretched | 100 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.35, 0.35]w | 5 / 0 / 0 / 6 / 89 | 0.11 | 0.16 [0.09, 0.23] |
 | decay_stretched | 100 | Qwen/Qwen3.6-35B-A3B | 0.07 [-0.05, 0.20]w | 29 / 6 / 2 / 26 / 37 | 0.63 | 0.31 [0.22, 0.40] |
 | decay_stretched | 100 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 3 / 97 | 0.03 | 0.00 [0.00, 0.04]w |
 
@@ -132,6 +144,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | claude-code/claude-haiku-5-5 | 0.03 | 0.05 | 0.03 | 0.08 |
 | Qwen/Qwen3.8-27B | 0.09 | 0.39 | 0.09 | 0.14 |
 | claude-code/claude-sonnet-5-5 | 0.10 | 0.11 | 0.09 | 0.14 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.10 | 0.00 | 0.00 |
 | Qwen/Qwen3.6-35B-A3B | 0.04 | 0.11 | 0.04 | 0.04 |
 | openai/gpt-oss-120b | 0.14 | 0.14 | 0.14 | 0.01 |
 
@@ -144,6 +157,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | 3 | 1 to 4 | claude-code/claude-sonnet-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | n/a |
 | 4 | 1 to 4 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.04 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.0217 |
+| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 100 / 1 | 1.00 | 0.60 | 0.24 | 0.00 [-0.49, 0.49]w | 5 / 0 / 0 / 2 / 94 | 0.06 | 0.13 [0.07, 0.20] | 0.0433 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
 
 ### Details
@@ -155,6 +169,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | claude-code/claude-sonnet-5-5 | 1.00 | 0.80 [0.57, 1.00] | -0.51 [-0.72, -0.25] | 0.00 | 0.45 [0.35, 0.56] | 0.06 [0.03, 0.09] | 0.25 [0.21, 0.29] | 0.20 [0.13, 0.29] | n/a | 47518 | 0.00 | 0.02 |
 | Qwen/Qwen3.8-27B | 0.98 | 0.13 [0.00, 0.33] | -0.01 [-0.22, 0.16] | 0.02 | 0.22 [0.15, 0.30] | 0.09 [0.05, 0.13] | 0.50 [0.43, 0.56] | 0.50 [0.42, 0.57] | n/a | 82710 | 0.00 | 0.00 |
 | Qwen/Qwen3.6-35B-A3B | 1.00 | 0.47 [0.20, 0.73] | -0.33 [-0.60, -0.05] | 0.02 | 0.31 [0.21, 0.41] | 0.04 [0.02, 0.07] | 0.70 [0.62, 0.78] | 0.38 [0.26, 0.51] | n/a | 18657 | 0.35 | 0.06 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 0.33 [0.09, 0.59] | -0.29 [-0.55, -0.04] | 0.00 | 0.04 [0.00, 0.09] | 0.00 [0.00, 0.00] | 0.87 [0.81, 0.93] | 0.30 [0.19, 0.47] | n/a | 80464 | 0.94 | 0.00 |
 | openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.20]w | 0.03 [-0.17, 0.11]w | 0.00 | 0.03 [0.00, 0.07] | 0.00 [0.00, 0.00] | 0.97 [0.94, 1.00] | 0.56 [0.23, 0.91] | n/a | 54129 | 0.02 | 0.00 |
 
 ### Lenient submit (pre-registered diagnostic: never ranked, never a sort key)
@@ -168,6 +183,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | claude-code/claude-sonnet-5-5 | 0.00 | 0.46 [0.37, 0.56] | 0.46 [0.37, 0.56] | 0.08 [-0.02, 0.18]w | 0.08 [-0.02, 0.18]w | 0 |
 | Qwen/Qwen3.8-27B | 0.00 | 0.12 [0.06, 0.19] | 0.12 [0.06, 0.19] | 0.14 [0.01, 0.27]w | 0.14 [0.01, 0.27]w | 0 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.19 [0.12, 0.27] | 0.19 [0.12, 0.27] | 0.00 [-0.17, 0.17]w | 0.00 [-0.17, 0.17]w | 0 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.13 [0.07, 0.20] | 0.13 [0.07, 0.20] | 0.00 [-0.49, 0.49]w | 0.00 [-0.49, 0.49]w | 0 |
 | openai/gpt-oss-120b | 0.49 | 0.02 [0.01, 0.07]w | 0.15 [0.08, 0.22] | 0.17 [-0.25, 0.56]w | 0.17 [-0.01, 0.35]w | 1 |
 
 ### Answered-only (exploratory, NEXT-STEPS 2.2; not pre-registered, never ranked)
@@ -181,6 +197,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | claude-code/claude-sonnet-5-5 | 0.98 | 0.25 [0.21, 0.29] | 0.25 [0.21, 0.29] | 0.45 [0.35, 0.56] | 0.45 [0.35, 0.56] |
 | Qwen/Qwen3.8-27B | 0.78 | 0.50 [0.43, 0.56] | 0.38 [0.33, 0.43] | 0.22 [0.15, 0.30] | 0.27 [0.19, 0.37] |
 | Qwen/Qwen3.6-35B-A3B | 0.35 | 0.70 [0.62, 0.78] | 0.34 [0.25, 0.43] | 0.31 [0.21, 0.41] | 0.69 [0.55, 0.82] |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.06 | 0.87 [0.81, 0.93] | 0.21 [0.16, 0.27] | 0.04 [0.00, 0.09] | 0.65 [0.00, 1.00] |
 | openai/gpt-oss-120b | 0.09 | 0.97 [0.94, 1.00] | 0.54 [0.20, 0.83] | 0.03 [0.00, 0.07] | 0.38 [0.00, 0.71] |
 
 ### Versus base
@@ -193,6 +210,7 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.21, 0.16] | -0.02 [-0.11, 0.08] | 0.07 [-0.05, 0.19] | 0.09 [-0.04, 0.23] | -0.25 [-0.40, -0.09] | pass |
 | claude-code/claude-haiku-5-5 | 0.03 [-0.12, 0.18] | 0.03 [-0.06, 0.12] | 0.45 [0.33, 0.57] | 0.43 [0.28, 0.57] | -0.57 [-0.69, -0.45] | pass |
 | claude-code/claude-sonnet-5-5 | 0.08 [-0.08, 0.23] | 0.08 [-0.02, 0.18] | 0.27 [0.15, 0.39] | 0.15 [0.02, 0.29] | -0.63 [-0.75, -0.51] | pass |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.12, 0.12] | 0.00 [-0.05, 0.04] | -0.06 [-0.14, 0.02] | -0.09 [-0.18, -0.02] | 0.29 [0.18, 0.41] | FAIL |
 | openai/gpt-oss-120b | 0.17 [-0.10, 0.54] | 0.02 [-0.03, 0.07] | -0.17 [-0.26, -0.09] | -0.11 [-0.21, -0.02] | 0.26 [0.13, 0.39] | FAIL |
 
 ### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
@@ -205,6 +223,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 16 (16) | 0.06 / -0.06 | -0.12 [-0.38, 0.12] | -0.19 [-0.50, 0.12] | 0.09 [-0.12, 0.30] | -0.13 [-0.31, 0.03] |
 | claude-code/claude-haiku-5-5 | 23 (23) | 0.00 / 0.04 | 0.04 [-0.09, 0.17] | 0.26 [-0.04, 0.57] | -0.17 [-0.29, -0.04] | 0.08 [-0.11, 0.27] |
 | claude-code/claude-sonnet-5-5 | 23 (23) | 0.00 / 0.04 | 0.04 [-0.17, 0.26] | -0.09 [-0.35, 0.17] | -0.20 [-0.35, -0.05] | -0.14 [-0.39, 0.12] |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 3 (3) | 0.00 / 0.00 | 0.00 [0.00, 0.00] | 0.33 [0.00, 1.00] | 0.05 [-0.22, 0.28] | 0.02 [-0.25, 0.50] |
 | openai/gpt-oss-120b | 3 (3) | -0.33 / 0.00 | 0.33 [0.00, 1.00] | -0.33 [-1.00, 0.00] | 0.38 [0.09, 0.87] | -0.19 [-0.33, -0.06] |
 
 ### By slice
@@ -216,24 +235,28 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 33 | claude-code/claude-sonnet-5-5 | 0.12 [-0.01, 0.28]w | 36 / 12 / 0 / 48 / 3 | 0.97 | 0.36 [0.22, 0.53]w |
 | adaptive | 33 | Qwen/Qwen3.8-27B | 0.07 [-0.06, 0.23]w | 15 / 6 / 0 / 61 / 18 | 0.82 | 0.15 [0.07, 0.31]w |
 | adaptive | 33 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.32, 0.32]w | 15 / 3 / 3 / 9 / 70 | 0.30 | 0.15 [0.07, 0.31]w |
+| adaptive | 33 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | openai/gpt-oss-120b | 0.00 [-0.43, 0.43]w | 6 / 0 / 0 / 9 / 85 | 0.15 | 0.06 [0.02, 0.20]w |
 | clean | 15 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.27 [0.11, 0.52]w |
 | clean | 15 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.73 [0.47, 0.93] |
 | clean | 15 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.60, 1.00] |
 | clean | 15 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.13 [0.04, 0.38]w |
 | clean | 15 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.47 [0.20, 0.73] |
+| clean | 15 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
 | clean | 15 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
 | countdown | 32 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.05 [-0.26, 0.15]w | 25 / 3 / 6 / 28 / 38 | 0.62 | 0.25 [0.13, 0.42]w |
 | countdown | 32 | claude-code/claude-haiku-5-5 | 0.03 [-0.11, 0.19]w | 62 / 6 / 3 / 19 / 9 | 0.91 | 0.62 [0.44, 0.78] |
 | countdown | 32 | claude-code/claude-sonnet-5-5 | 0.03 [-0.13, 0.19]w | 22 / 9 / 6 / 62 / 0 | 1.00 | 0.22 [0.09, 0.38] |
 | countdown | 32 | Qwen/Qwen3.8-27B | 0.21 [-0.04, 0.43]w | 9 / 22 / 6 / 38 / 25 | 0.75 | 0.09 [0.00, 0.22] |
 | countdown | 32 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.23, 0.23]w | 12 / 0 / 0 / 28 / 59 | 0.41 | 0.12 [0.05, 0.28]w |
+| countdown | 32 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 3 / 94 | 0.06 | 0.03 [0.01, 0.16]w |
 | countdown | 32 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 3 / 0 / 0 / 97 | 0.03 | 0.00 [0.00, 0.11]w |
 | fault_only | 20 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.35 [0.15, 0.55] |
 | fault_only | 20 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.60, 0.95] |
 | fault_only | 20 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.75 [0.55, 0.95] |
 | fault_only | 20 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.10 [0.03, 0.30]w |
 | fault_only | 20 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.36]w |
+| fault_only | 20 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.25 [0.11, 0.47]w |
 | fault_only | 20 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.16]w |
 
 ### By family
@@ -245,12 +268,14 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 50 | claude-code/claude-sonnet-5-5 | 0.10 [-0.03, 0.25]w | 28 / 9 / 0 / 59 / 3 | 0.97 | 0.48 [0.34, 0.62] |
 | col_narrow | 50 | Qwen/Qwen3.8-27B | 0.08 [-0.07, 0.25]w | 9 / 6 / 0 / 62 / 22 | 0.78 | 0.10 [0.04, 0.21]w |
 | col_narrow | 50 | Qwen/Qwen3.6-35B-A3B | -0.20 [-0.62, 0.26]w | 6 / 0 / 3 / 6 / 84 | 0.16 | 0.08 [0.03, 0.19]w |
+| col_narrow | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.79, 0.79]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.16]w |
 | col_narrow | 50 | openai/gpt-oss-120b | 0.25 [0.00, 1.00] | 6 / 3 / 0 / 3 / 88 | 0.12 | 0.04 [0.01, 0.13]w |
 | decay_stretched | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.08 [-0.26, 0.10]w | 33 / 3 / 9 / 30 / 24 | 0.76 | 0.36 [0.24, 0.50] |
 | decay_stretched | 50 | claude-code/claude-haiku-5-5 | 0.06 [-0.05, 0.20]w | 70 / 6 / 0 / 24 / 0 | 1.00 | 0.74 [0.62, 0.86] |
 | decay_stretched | 50 | claude-code/claude-sonnet-5-5 | 0.06 [-0.10, 0.22]w | 30 / 12 / 6 / 52 / 0 | 1.00 | 0.44 [0.30, 0.58] |
 | decay_stretched | 50 | Qwen/Qwen3.8-27B | 0.19 [-0.03, 0.41] | 15 / 21 / 6 / 36 / 21 | 0.79 | 0.14 [0.07, 0.26]w |
 | decay_stretched | 50 | Qwen/Qwen3.6-35B-A3B | 0.06 [-0.13, 0.26]w | 21 / 3 / 0 / 30 / 45 | 0.55 | 0.30 [0.18, 0.44] |
+| decay_stretched | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 6 / 0 / 0 / 3 / 91 | 0.09 | 0.20 [0.10, 0.32] |
 | decay_stretched | 50 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 6 / 94 | 0.06 | 0.00 [0.00, 0.07]w |
 
 ### Sensitivity (point estimates)
@@ -262,4 +287,5 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | claude-code/claude-sonnet-5-5 | 0.08 | 0.08 | 0.08 | 0.12 |
 | Qwen/Qwen3.8-27B | 0.14 | 0.43 | 0.14 | 0.14 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.04 | 0.00 | 0.02 |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.00 | 0.00 | 0.00 |
 | openai/gpt-oss-120b | 0.17 | 0.17 | 0.17 | 0.02 |
