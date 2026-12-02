@@ -91,6 +91,28 @@ def test_system_prompt_carries_the_fixed_instructions():
                    f"at most {agent_io.DEFAULT_MAX_TURNS} turns", "1 to 8 runs"):  # fmt: skip
         assert phrase in p, phrase
     assert "at most 20 turns" in agent_io.system_prompt(20)
+    # Amendment 1, A: the turn rule is stated in the Turns paragraph, for every turn limit.
+    turns = next(par for par in p.split("\n\n") if par.startswith("Turns:"))
+    assert agent_io.ONLY_TOOL_CALLS_ACT in turns and agent_io.ONLY_TOOL_CALLS_ACT in agent_io.system_prompt(20)
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [("compute<|channel|>commentary", "compute"), ("submit<|channel|>", "submit"), ("submit", "submit"),
+     ("", ""), ("<|channel|>analysis", ""), ("run_experiment<|channel|>a<|channel|>b", "run_experiment")],
+)  # fmt: skip
+def test_a_channel_suffix_is_cut_from_a_tool_name(raw, clean):
+    assert agent_io.normalize_tool_name(raw) == clean
+
+
+def test_episode_tools_dispatch_a_suffixed_name_and_count_it():
+    ep = FakeEpisode()
+    tools = agent_io.EpisodeTools(ep, None)
+    one = {"inputs": {"t": 3}, "instrument": "A"}
+    assert tools.call("run_experiment<|channel|>commentary", one).startswith('{"id": "o1"')
+    assert tools.call("run_experiment", one).startswith('{"id": "o2"')
+    assert tools.call("nope<|channel|>commentary", {}).startswith("Error: Unknown tool 'nope'.")
+    assert tools.name_artifacts == 2 and ep.experiments_used == 2
 
 
 def test_turns_note_warns_only_near_the_end():
@@ -354,7 +376,7 @@ def test_episode_follows_halos_turn_rules_and_counts_turns(gate0, monkeypatch):
         _calls(gate0, ("run_experiment", one), finish="length"),  # cut while writing a call: not run
         _calls(gate0, ("nope", {}), ("run_experiment", runs), ("run_experiment", {"bogus": 1}),
                ("submit", {"flagged_observations": []}), ("run_experiment", repr(one)), submit),  # the 6th is dropped
-        _calls(gate0, ("run_experiment", one), submit),
+        _calls(gate0, ("run_experiment<|channel|>commentary", one), submit),  # a transport suffix, cut before dispatch
     ])  # fmt: skip
     model.model, model.price = "qwen/qwen3.5-9b", gate0.list_price("https://openrouter.ai/api/v1", "qwen/qwen3.5-9b")
     model.replies[3].prompt_tokens, model.replies[3].served_model = 1_000_000, "qwen/qwen3.5-9b-fp8"
@@ -363,6 +385,7 @@ def test_episode_follows_halos_turn_rules_and_counts_turns(gate0, monkeypatch):
     assert result["end_reason"] == "submitted" and result["turns"] == 4
     assert (result["parse_error"], result["bad_tool_name"], result["unproductive_turns"]) == (1, 1, 2)
     assert (result["tool_calls"], result["text_turns"], result["finish_length"]) == (7, 0, 1)
+    assert result["tool_name_artifacts"] == 1
     msgs = result["messages"]
     assert [m["content"] for m in msgs if m["role"] == "user"] == [
         "brief", agent_io.EMPTY_TURN_NUDGE, agent_io.LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING
@@ -519,6 +542,10 @@ def test_gate0_sends_the_model_what_wallfacer_env_sends(gate0):
             gate0.Reply(content="The law is m.", tool_calls=[], finish_reason="stop"),
         ],
         "turn limit": [c(("run_experiment", good), content="Measuring.")] * 11 + [empty],
+        "channel suffixes on tool names": [
+            c(("run_experiment<|channel|>commentary", good), ("nope<|channel|>commentary", {})),
+            c(("submit<|channel|>commentary", answer)),
+        ],
     }  # fmt: skip
     env = env_mod.WallfacerEnv(sandbox=False)
     assert env.get_tools_schema() == agent_io.tools(False)
@@ -535,6 +562,8 @@ def test_gate0_sends_the_model_what_wallfacer_env_sends(gate0):
         assert expected[0] == {"role": "system", "content": agent_io.system_prompt(env.max_turns)}, label
         result = asyncio.run(gate0.run_episode({**row, "_index": 0}, 0, _ListModel(replies), None, env.max_turns))
         assert result["messages"] == expected[1:], label
+        assert step.info.get(env_mod.TOOL_NAME_ARTIFACTS_KEY, 0) == result["tool_name_artifacts"], label
+    assert result["tool_name_artifacts"] == 3  # the last scenario: three suffixed calls ran
     result_type = results_mod.SandboxResult
     for case in (("", "", 0, False), ("x\n", "tb\n", 1, False), ("", "", None, True), ("", "e" * 3000, 1, False),
                  ("", "boom", -11, False), ("out\n", "", 3, False), ("a" * 20_000, "", 0, False)):  # fmt: skip

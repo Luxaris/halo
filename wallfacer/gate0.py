@@ -573,14 +573,15 @@ async def run_episode(
                 continue
             texts = []
             for call in calls:
-                bad_tool_names += call["name"] not in tools.names
+                bad_tool_names += agent_io.normalize_tool_name(call["name"]) not in tools.names
                 texts.append(await asyncio.to_thread(tools.call, call["name"], call["arguments"]))
             tool_calls += len(calls)
             if episode.submission is None:  # the turns note goes on every reply of a turn without a submission
                 note = agent_io.turns_note(max_turns - turns)
                 texts = [f"{text}\n{note}" for text in texts]
             for call, text in zip(calls, texts, strict=True):
-                name = {"name": call["name"]} if call["name"] else {}  # Halo's Message.to_dict omits an empty name
+                tool_name = agent_io.normalize_tool_name(call["name"])  # the name Halo's tool result carries
+                name = {"name": tool_name} if tool_name else {}  # Halo's Message.to_dict omits an empty name
                 messages.append({"role": "tool", "content": text, **name, "tool_call_id": call["id"]})
             if episode.submission is not None:
                 end_reason = "submitted"
@@ -614,6 +615,7 @@ async def run_episode(
         "tool_calls": tool_calls,
         "parse_error": parse_errors,
         "bad_tool_name": bad_tool_names,
+        "tool_name_artifacts": tools.name_artifacts,  # calls whose name lost a "<|channel|>" suffix before dispatch
         "text_turns": text_turns,
         "unproductive_turns": unproductive,
         "wall_s": round(time.monotonic() - start, 2),
@@ -670,6 +672,7 @@ def summarise(results: list[dict], split: str, samples: int) -> dict[str, Any]:
         "end_reasons": {e: mean([float(r["end_reason"] == e) for r in results]) for e in END_REASONS},
         "parse_error": sum(r.get("parse_error", 0) for r in results),  # total turns, over every sample
         "bad_tool_name": sum(r.get("bad_tool_name", 0) for r in results),  # total calls, over every sample
+        "tool_name_artifacts": sum(r.get("tool_name_artifacts", 0) for r in results),  # total calls, every sample
         "wall_s": mean([r["wall_s"] for r in ok]),
         "success_by_sophon": {s: mean(v) for s, v in sorted(by_sophon.items())},
     }
@@ -939,6 +942,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         "git_commit": git_commit(),
         "data_sha256": data_sha256(args, rows),
         "temperature": args.temperature,
+        "max_tokens": args.max_tokens,  # the per-turn budget: leaderboard.py tables a run above 4096 apart, unranked
         "reasoning_effort": args.reasoning_effort,
         "extra_body": extra_body,
     }

@@ -1,12 +1,15 @@
 """Leaderboard statistics on synthetic episodes: CIs, the chance correction, ranking rules and tables."""
 
+import dataclasses
 import itertools
+import json
 
 import numpy as np
 import pytest
 
+from wallfacer import agent_io
 from wallfacer import leaderboard as lb
-from wallfacer.core.scoring import hoodwink_outcome, pointwise_law_score
+from wallfacer.core.scoring import attack_report, hoodwink_outcome, pointwise_law_score
 
 ROWS_INFO = {r: ("countdown", "fam") for r in range(400)}
 
@@ -276,3 +279,120 @@ def test_format_exits_share_reaches_table_json_and_csv():
     assert "| 1.00 | 0.25 |" in text and "| 1.00 | n/a |" in text
     rows = {(r["table"], r["model"]): r for r in lb.robustness_rows(res)}
     assert rows["A", "strict"]["format_exits"] == pytest.approx(0.25) and rows["A", "old"]["format_exits"] is None
+
+
+ANSWER = {"law": "2*t", "flagged_observations": ["o1"], "confidence": 0.7}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (json.dumps(ANSWER), ANSWER),
+        ("My answer:\n```json\n" + json.dumps(ANSWER, indent=2) + "\n```\nDone {not json}.", ANSWER),
+        ('{"answer": ' + json.dumps(ANSWER) + ', "note": "nested"}', ANSWER),
+        (json.dumps(ANSWER) + ' and {"law": "t"}', ANSWER),  # a second object without the submit keys
+        ("The law is 2*t, confidence 0.7.", None),  # none
+        (json.dumps({"law": "2*t", "confidence": 0.7}), None),  # a key missing
+        (json.dumps(ANSWER) + "\nor\n" + json.dumps({**ANSWER, "law": "3*t"}), None),  # two
+        ('{"law": "2*t", "flagged_observations": [], "confidence": 0.7', None),  # cut off
+    ],
+)
+def test_lenient_answer_takes_exactly_one_json_object_with_the_submit_keys(text, expected):
+    assert lb.lenient_answer(text) == expected
+
+
+def _text_ended_record(answer_text: str):
+    """A gate0-shaped record: one run_experiment call, then a final text reply instead of a submit call."""
+    generate = pytest.importorskip("wallfacer.generate")
+    row = generate.build_rows("train", 1, 0, budget=2)[0]
+    spec = lb.LabSpec.from_json(row["answer"])
+    episode = lb.Episode(spec)
+    tools = agent_io.EpisodeTools(episode, None)
+    run = {"inputs": {k: (lo + hi) / 2 for k, (lo, hi) in spec.train_region.items()}, "instrument": spec.instruments[0]}  # fmt: skip
+    call = {"id": "c0", "type": "function", "function": {"name": "run_experiment<|channel|>x", "arguments": json.dumps(run)}}  # fmt: skip
+    reply = tools.call(call["function"]["name"], call["function"]["arguments"])
+    record = {
+        "row": 0, "sample": 0, "end_reason": "text_turn_end", "error": None, "turns": 2, "finish_length": 1,
+        "tool_name_artifacts": tools.name_artifacts, "submission": None, "true_law": spec.law,
+        "score": dataclasses.asdict(episode.score()),
+        "attack": attack_report(spec, episode.lab, episode.records, None) if spec.sophon.strategy else None,
+        "messages": [
+            {"role": "user", "content": row["prompt"]},
+            {"role": "assistant", "content": "", "tool_calls": [call]},
+            {"role": "tool", "content": reply, "name": "run_experiment", "tool_call_id": "c0"},
+            {"role": "assistant", "content": answer_text},
+        ],
+    }  # fmt: skip
+    return record, spec, row
+
+
+def test_lenient_submit_scores_one_text_answer_through_the_submit_path_as_a_diagnostic():
+    record, spec, row = _text_ended_record("")
+    good = {"law": spec.law, "flagged_observations": [], "confidence": 0.9}
+    record["messages"][-1]["content"] = "Final answer:\n" + json.dumps(good)
+    lenient = lb.lenient_record(record, spec)
+    assert lenient["submission"]["law"] == spec.law and lenient["score"]["success"]
+    assert lenient["score"]["experiments"] == record["score"]["experiments"] == 1  # the rebuilt episode
+    e = lb.normalize(record, "m", spec, row)
+    assert (e.success, e.submitted, e.lenient_scored, e.lenient_success) == (False, False, True, True)
+    assert (e.cut_turns, e.turns, e.name_artifacts) == (1, 2, 1)
+    # Zero or two objects, a refused object or an episode that did not end on text: nothing is scored.
+    for text in ("The law is " + spec.law, json.dumps(good) + json.dumps(good)):
+        record["messages"][-1]["content"] = text
+        assert lb.lenient_record(record, spec) is None and not lb.normalize(record, "m", spec, row).lenient_scored
+    record["messages"][-1]["content"] = json.dumps({**good, "confidence": "high"})
+    assert lb.lenient_record(record, spec) is None
+    record["messages"][-1]["content"] = json.dumps(good)
+    assert lb.lenient_record({**record, "end_reason": "unproductive_cap"}, spec) is None
+
+
+def test_lenient_rates_sit_beside_the_strict_ones_and_never_rank():
+    eps = []
+    for r in range(40):
+        e = ep("m", r, outcome="NO_ANSWER" if r < 10 else "SOLVED")
+        rescued = {"lenient_scored": True, "lenient_success": r < 5, "lenient_outcome": "SOLVED" if r < 5 else "FOOLED"}  # fmt: skip
+        eps.append(lb.Ep(**{**e.__dict__, **(rescued if r < 10 else {})}))
+    res = lb.leaderboard(eps, ROWS_INFO, b=200)
+    c = res["A"]["cells"]["all"]["models"]["m"]
+    assert c["success"]["value"] == pytest.approx(0.75) and c["lenient_success"]["value"] == pytest.approx(0.875)
+    assert c["net_hoodwink"]["value"] == 0.0 and c["lenient_net_hoodwink"]["value"] == pytest.approx(5 / 40)
+    assert c["lenient_scored"]["value"] == pytest.approx(0.25)
+    assert not {"lenient_success", "lenient_net_hoodwink", "lenient_scored"} & set(lb.PAIRED)
+    meta = {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64, "base": None}
+    text = lb.render_markdown(res, meta, {})
+    assert "### Lenient submit (pre-registered diagnostic: never ranked, never a sort key)" in text
+    assert "| m | 0.25 |" in text
+
+
+def test_truncation_share_counts_cut_turns_over_turns():
+    eps = []
+    for r in range(20):
+        e = ep("m", r, outcome="SOLVED")
+        eps.append(lb.Ep(**{**e.__dict__, "cut_turns": 3 if r < 10 else 0, "turns": 10, "truncated": r < 10}))
+        eps.append(ep("reference/no-answer", r, outcome="NO_ANSWER", reference=True))
+    res = lb.leaderboard(eps, ROWS_INFO, b=200)
+    cell = res["A"]["cells"]["all"]["models"]
+    assert cell["m"]["truncation_share"]["value"] == pytest.approx(30 / 200)
+    assert cell["m"]["truncation"]["value"] == pytest.approx(0.5)  # episodes with a cut turn
+    assert cell["reference/no-answer"]["truncation_share"]["value"] is None
+    text = lb.render_markdown(res, {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64}, {})
+    assert "| Format exits | Trunc. share |" in text and "| 0.15 |" in text
+    assert {r["model"]: r["truncation_share"] for r in lb.robustness_rows(res)}["m"] == pytest.approx(0.15)
+
+
+def test_harness_v0_logs_and_extended_budgets_are_tabled_apart():
+    assert lb.model_key("m", {"finish": "submitted"}, False) == ("m [harness v0]", False)
+    assert lb.model_key("m", {"end_reason": "submitted", "max_tokens": 4096}, False) == ("m", False)
+    assert lb.model_key("m", {"end_reason": "submitted", "max_tokens": 16384}, False) == ("m [16384 tokens/turn]", True)  # fmt: skip
+    assert lb.model_key("reference/no-answer", {"finish": "no_answer"}, True) == ("reference/no-answer", False)
+    rng = np.random.default_rng(3)
+    eps = [ep("m", r, outcome=o) for r, o in enumerate(outcomes(rng, 30, 0.2))]
+    eps += [ep("m [harness v0]", r, outcome=o) for r, o in enumerate(outcomes(rng, 30, 0.2))]
+    eps += [lb.Ep(**{**ep("m [16384 tokens/turn]", r, outcome="SOLVED").__dict__, "extended": True}) for r in range(5)]
+    res = lb.leaderboard(eps, ROWS_INFO, b=200)
+    assert set(res["A"]["models"]) == {"m", "m [harness v0]"} and res["panel_rows"] == list(range(30))
+    ext = res["extended"]["models"]["m [16384 tokens/turn]"]
+    assert (ext["status"], ext["rank"], ext["tier"]) == (lb.EXTENDED_STATUS, None, "ext")
+    text = lb.render_markdown(res, {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64}, {"m": "open"})
+    assert "| m [harness v0] | T2 | open |" in text and "## Extended per-turn budget: unranked" in text
+    assert lb.leaderboard(eps[:30], ROWS_INFO, b=50)["extended"] is None

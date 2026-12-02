@@ -163,6 +163,15 @@ reply with no tool call, or the third empty or cut-off turn) rather than on the 
 exits says more about tool-format discipline than about Sophon. Logs from before those turn rules (with `finish`
 and no `end_reason`) show n/a.
 
+Amendment 1 (`BENCHMARK-DESIGN.md` section 8.1) adds:
+- **Trunc. share**: the share of turns cut at the per-turn token budget.
+- **Lenient submit**: a diagnostic table, never ranked. An episode that ended on a text reply whose final text
+  holds exactly one JSON object with the submit keys is scored as if that object had been submitted.
+- **Tool-name artifacts**: calls whose name lost a `<|channel|>` suffix before dispatch.
+
+Logs from before the amended prompt appear as `MODEL [harness v0]`. A run with more than 4096 tokens per turn
+(gate0 records `max_tokens`) goes to a separate unranked table.
+
 A log written before the `attack` block existed is replayed against its row. The command refuses `test` rows
 unless you pass `--allow-test`.
 

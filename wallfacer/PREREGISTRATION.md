@@ -142,3 +142,25 @@ this document. That includes printing a single episode's result, a partial summa
   **deviation**: it is listed in the results with the reason, and the pre-registered analysis is still reported
   alongside.
 - The Phase 1a disclosure (section 1) predates this document and concerned rows that no longer exist.
+
+## 12. Amendment 1 (Dec 2 2026): harness protocol
+
+Decided on 10 **dev** episodes per model (the price probes of gpt-oss-120b, DeepSeek-V4.1-Flash, Qwen3.8-27B and
+claude-haiku-5.5 through gate0), **before any test episode** of any model. No Panel T, Panel F or reserve row was run
+or looked at. The full reasoning and the probe results are in BD section 8.1. The frozen data line and every frozen
+panel hash above are **unchanged** (`wallfacer/data/SHA256SUMS` still hashes to `56e0463a...aa7ca`).
+
+- **A. System prompt.** The Turns paragraph of the shared prompt (`agent_io.ONLY_TOOL_CALLS_ACT`, used by gate0,
+  WallfacerEnv and training) now says: "Only tool calls act: a reply without a tool call ends the episode, and only
+  submit records an answer." For all models and for training. Gate 0 numbers predate it and are labelled
+  "harness v0" in the leaderboard, never pooled with later runs.
+- **B. Per-turn budget.** 4096 tokens per turn stays for every model in the primary tables (section 7). The
+  truncation share (turns cut at max_tokens over all turns) is reported per model. A run with a larger per-turn
+  budget appears only in a separate, unranked table.
+- **C. Lenient submit score: a diagnostic only.** When an episode ends on a text reply with no submit call and its
+  final text holds exactly one JSON object with the submit keys (law, flagged_observations, confidence), that object
+  goes through the same submit call and the same scorer. Its success and net hoodwink rates are reported beside the
+  strict ones, labelled diagnostic. They are never the sort key, never a rank and never a test of H1 to H3.
+- **A1. Tool-name transport artifact.** A trailing `<|channel|>...` suffix (as in `compute<|channel|>commentary`, a
+  provider serialization leak) is cut from every tool-call name before dispatch, for all models. The raw count is
+  logged per episode (`tool_name_artifacts`) and reported per model.

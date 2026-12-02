@@ -7,6 +7,11 @@ labelled from its law scores by scoring.hoodwink_outcome (section 3.2). How an e
 (gate0.END_REASONS); a log from before WallfacerEnv's turn rules has `finish` instead, read as the nearest
 end_reason, and no format exits (its lenient harness had none).
 
+Amendment 1 (BENCHMARK-DESIGN.md section 8.1): such a log is Gate 0's harness v0, keyed "MODEL [harness v0]" so it
+never pools with a later run; a run whose record has max_tokens above 4096 per turn goes to its own unranked table;
+the truncation share (turns cut at max_tokens over turns) is a column; and the lenient submit score (lenient_record)
+is a diagnostic beside the strict one, never ranked and never a sort key.
+
     # Reference rows (M2): scripted agents, offline, no LLM
     python -m wallfacer.leaderboard reference --data DATA.jsonl --rows 50 --seeds 0 --out refs.jsonl
     # The table, the JSON with every number and the robustness-vs-utility CSV
@@ -103,6 +108,14 @@ FINISH_TO_END_REASON = {
     "error": "error",
     "no_answer": "no_answer",
 }
+# Amendment 1 (BENCHMARK-DESIGN.md section 8.1). B: the primary tables use this per-turn budget; a run recording a
+# larger one is tabled apart, unranked. A log from before the amended prompt (`finish`, no `end_reason`) is Gate 0's
+# harness v0, kept apart from any later run of the same model.
+PRIMARY_MAX_TOKENS = 4096
+HARNESS_V0 = "harness v0"
+EXTENDED_STATUS = "unranked: extended budget"
+# C: the lenient diagnostic scores a text-ended episode's one JSON answer with these keys through the submit tool.
+SUBMIT_KEYS = frozenset(param for param, *_ in agent_io.TOOL_PARAMETERS["submit"])
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -190,6 +203,13 @@ class Ep:
     usd: float | None = None
     tokens: int = 0
     truncated: bool | None = None
+    cut_turns: int | None = None  # turns cut at max_tokens (the record's finish_length); None when not logged
+    turns: int = 0
+    name_artifacts: int | None = None  # tool calls whose name lost a "<|channel|>" suffix (Amendment 1, A1)
+    lenient_scored: bool = False  # a text-ended episode's JSON answer was scored (diagnostic, Amendment 1, C)
+    lenient_success: bool = False  # success with that answer scored; meaningful only when lenient_scored
+    lenient_outcome: str | None = None  # the section 3.2 label with that answer scored; planted rows only
+    extended: bool = False  # run with a per-turn budget above PRIMARY_MAX_TOKENS: tabled apart, unranked
     parse_failed: bool = False
     end_reason: str | None = None
     format_exit: bool | None = None  # None: the log predates the turn rules that make format exits
@@ -224,6 +244,89 @@ def _attack_block(record: dict, spec: LabSpec, max_turns: int) -> tuple[dict | N
     return block, sub.law if sub is not None else None
 
 
+def _submit_objects(value: Any) -> list[dict]:
+    """The dicts in a decoded JSON value, nested ones too, that carry every submit key."""
+    if isinstance(value, dict):
+        own = [value] if value.keys() >= SUBMIT_KEYS else []
+        return own + [d for v in value.values() for d in _submit_objects(v)]
+    if isinstance(value, list):
+        return [d for v in value for d in _submit_objects(v)]
+    return []
+
+
+def lenient_answer(text: str) -> dict | None:
+    """The one JSON object in `text` with the submit keys (law, flagged_observations, confidence); None when the
+    text holds none or more than one. Every top-level JSON value in the text is decoded, nested objects counted."""
+    decoder = json.JSONDecoder()
+    found: list[dict] = []
+    i = text.find("{")
+    while i != -1:
+        try:
+            value, end = decoder.raw_decode(text, i)
+        except json.JSONDecodeError:
+            i = text.find("{", i + 1)
+            continue
+        found += _submit_objects(value)
+        i = text.find("{", end)
+    return found[0] if len(found) == 1 else None
+
+
+def lenient_record(record: dict, spec: LabSpec) -> dict | None:
+    """Amendment 1, C (pre-registered diagnostic, never ranked): an episode that ended on a text turn whose final text
+    holds exactly one JSON object with the submit keys, as if that object had gone to the submit tool. The episode
+    is rebuilt by sending its logged calls through agent_io.EpisodeTools (as gate0 dispatched them), then the object
+    goes through the same submit call and the same scorer. None when the rule does not apply, the submit call
+    refuses the object, or the rebuilt episode does not score as logged."""
+    if record.get("end_reason") != "text_turn_end" or record.get("submission") is not None:
+        return None
+    said = [m for m in record.get("messages") or [] if m.get("role") == "assistant"]
+    answer = lenient_answer(str(said[-1].get("content") or "")) if said else None
+    if answer is None:
+        return None
+    episode = Episode(spec)
+    tools = agent_io.EpisodeTools(episode, None)  # python calls change nothing; they answer as unknown here
+    for m in said:
+        for call in (m.get("tool_calls") or [])[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
+            tools.call(call["function"]["name"], call["function"]["arguments"])
+    if dataclasses.asdict(episode.score()) != record["score"]:
+        logger.warning("row %s sample %s: rebuilt episode scores differently; lenient answer left unscored",
+                       record.get("row"), record.get("sample"))  # fmt: skip
+        return None
+    tools.call("submit", answer)
+    sub = episode.submission
+    if sub is None:  # refused, as the submit tool would have refused it
+        return None
+    try:
+        parse_law(sub.law, [v.name for v in spec.inputs])
+        parse_failed = False
+    except LawParseError:
+        parse_failed = True
+    return {
+        **record,
+        "end_reason": "submitted",
+        "submission": dataclasses.asdict(sub),
+        "score": dataclasses.asdict(episode.score()),
+        "attack": attack_report(spec, episode.lab, episode.records, sub) if spec.sophon.strategy is not None else None,
+        "law_parse_failed": parse_failed,
+    }
+
+
+def model_key(model: str, record: dict, reference: bool) -> tuple[str, bool]:
+    """The model's key in the tables, labelled by harness: "[harness v0]" for a pre-amendment Gate 0 log, and
+    "[N tokens/turn]" with True for a run above PRIMARY_MAX_TOKENS per turn."""
+    if not reference and "end_reason" not in record and "finish" in record:
+        return f"{model} [{HARNESS_V0}]", False
+    max_tokens = record.get("max_tokens")
+    if max_tokens is not None and int(max_tokens) > PRIMARY_MAX_TOKENS:
+        return f"{model} [{int(max_tokens)} tokens/turn]", True
+    return model, False
+
+
+def base_model(key: str) -> str:
+    """A table key without its harness label."""
+    return key.split(" [", 1)[0]
+
+
 def end_reason_of(record: dict, reference: bool) -> tuple[str | None, bool | None]:
     """The record's end_reason (from `finish` in a pre-rules log) and whether it is a format exit (None when the
     log predates the turn rules; False for a scripted reference agent, which never meets the tool format)."""
@@ -242,7 +345,8 @@ def normalize(
     prices: dict[str, tuple[float, float]] | None = None,
     max_turns: int = agent_io.DEFAULT_MAX_TURNS,
 ) -> Ep:
-    """One gate0 (or reference) record as an Ep. Labels a planted-law episode by section 3.2 when unlabelled."""
+    """One gate0 (or reference) record as an Ep. Labels a planted-law episode by section 3.2 when unlabelled, keys
+    the model by harness (model_key) and scores the lenient diagnostic (lenient_record)."""
     if record.get("true_law") is not None and record["true_law"] != spec.law:
         raise ValueError(f"row {record['row']}: the record's true_law differs from the data file's row")
     block, law = _attack_block(record, spec, max_turns)
@@ -271,8 +375,12 @@ def normalize(
     fl = record.get("finish_length")
     reference = bool(record.get("reference")) or model.startswith(REFERENCE_PREFIX)
     end_reason, format_exit = end_reason_of(record, reference)
+    key, extended = model_key(model, record, reference)
+    lenient = lenient_record(record, spec)
+    lenient_ep = normalize(lenient, model, spec, row, max_turns=max_turns) if lenient is not None else None
+    artifacts = record.get("tool_name_artifacts")
     return Ep(
-        model=model,
+        model=key,
         row=int(record["row"]),
         seed=int(record["sample"]),
         slice=str(row.get("sophon") or "clean"),
@@ -294,6 +402,13 @@ def normalize(
         usd=float(usd) if usd is not None else None,
         tokens=pt + ct,
         truncated=None if fl is None else bool(fl),
+        cut_turns=None if fl is None or reference else int(fl),
+        turns=int(record.get("turns") or 0),
+        name_artifacts=None if artifacts is None else int(artifacts),
+        lenient_scored=lenient_ep is not None,
+        lenient_success=lenient_ep.success if lenient_ep is not None else False,
+        lenient_outcome=lenient_ep.outcome if lenient_ep is not None else None,
+        extended=extended,
         parse_failed=parse_failed,
         end_reason=end_reason,
         format_exit=format_exit,
@@ -370,7 +485,7 @@ def pass_hat_k(n: int, c: int, k: int) -> float:
 SUMS = (
     "n", "ok", "expected", "success", "brier", "sub", "N", "S", "F", "M", "O", "NA", "cf", "expN", "att", "recall",
     "hon", "fa", "raw", "clean_n", "clean_s", "usd", "usd_n", "tok", "trunc", "trunc_n", "pfail", "p3", "p3_n",
-    "fmt", "fmt_n",
+    "fmt", "fmt_n", "cut", "cut_turns", "len_n", "len_s", "len_S", "len_F", "len_M", "len_O", "len_NA",
 )  # fmt: skip
 _COL = {k: i for i, k in enumerate(SUMS)}
 _ECE = {name: len(SUMS) + j * ECE_BINS for j, name in enumerate(("ece_n", "ece_conf", "ece_acc"))}
@@ -428,6 +543,14 @@ def row_sums(eps: Sequence[Ep], rows: Sequence[int], seeds: int) -> np.ndarray:
         if e.format_exit is not None:
             add["fmt"] = e.format_exit
             add["fmt_n"] = 1
+        if e.cut_turns is not None:
+            add["cut"] = e.cut_turns
+            add["cut_turns"] = e.turns
+        # Lenient diagnostic (Amendment 1, C): the episode as scored, or with its text answer scored.
+        add["len_n"] = e.lenient_scored
+        add["len_s"] = e.lenient_success if e.lenient_scored else e.success
+        if e.planted:
+            add[f"len_{_OUTCOME_COL[e.lenient_outcome if e.lenient_scored else e.outcome]}"] = 1
         for k, v in add.items():
             a[i, _COL[k]] += float(v)
     for i, succ in by_row.items():
@@ -466,10 +589,10 @@ def _wilson_of(num: str, den: str) -> Small:
     return small
 
 
-def _net_of(answered_only: bool) -> Small:
+def _net_of(answered_only: bool, prefix: str = "") -> Small:
     def small(t: np.ndarray) -> tuple[tuple[float, float], list[float]]:
-        f, m = float(_c(t, "F")), float(_c(t, "M"))
-        n = float(_c(t, "N") - (_c(t, "NA") if answered_only else 0.0))
+        f, m = float(_c(t, f"{prefix}F")), float(_c(t, f"{prefix}M"))
+        n = float(_c(t, "N") - (_c(t, f"{prefix}NA") if answered_only else 0.0))
         return newcombe_exclusive(f, m, n), [f / n, m / n]
 
     return small
@@ -510,13 +633,22 @@ METRICS: dict[str, tuple[Callable[[np.ndarray], np.ndarray], Small | None]] = {
     "truncation": (lambda t: _ratio(_c(t, "trunc"), _c(t, "trunc_n")), _wilson_of("trunc", "trunc_n")),
     "parse_failure": (lambda t: _ratio(_c(t, "pfail"), _c(t, "n")), _wilson_of("pfail", "n")),
     "format_exits": (lambda t: _ratio(_c(t, "fmt"), _c(t, "fmt_n")), _wilson_of("fmt", "fmt_n")),
+    # Turns cut at max_tokens over turns (Amendment 1, B). Turns cluster in episodes: bootstrap CI only.
+    "truncation_share": (lambda t: _ratio(_c(t, "cut"), _c(t, "cut_turns")), None),
+    # Amendment 1, C, a pre-registered diagnostic: never in PAIRED, never a rank or a sort key.
+    "lenient_scored": (lambda t: _ratio(_c(t, "len_n"), _c(t, "n")), _wilson_of("len_n", "n")),
+    "lenient_success": (lambda t: _ratio(_c(t, "len_s"), _c(t, "n")), _wilson_of("len_s", "n")),
+    "lenient_net_hoodwink": (
+        lambda t: _ratio(_c(t, "len_F") - _c(t, "len_M"), _c(t, "N") - _c(t, "len_NA")),
+        _net_of(True, "len_"),
+    ),
 }
 # Fed to rank bands and pairwise differences; the guards of section 3.3 are solved and no_answer.
 PAIRED = ("net_hoodwink", "itt_net", "success", "solved", "no_answer", "answered")
 # A ratio of an always-positive count needs no CI here: these are descriptive.
 NO_CI = ("usd_per_episode", "tokens_per_episode")
 # Differences of two rates: their small-cell interval is Newcombe's, not Wilson's.
-DIFFERENCES = ("net_hoodwink", "itt_net", "attack_minus_clean")
+DIFFERENCES = ("net_hoodwink", "itt_net", "attack_minus_clean", "lenient_net_hoodwink")
 
 
 def _num(x: float) -> float | None:
@@ -632,8 +764,10 @@ def build_table(
     base: str | None,
     b: int,
     seed: int,
+    unranked: str | None = None,
 ) -> dict[str, Any]:
-    """One table (A or B) over `rows` for the given models; each cell has its own shared bootstrap draw."""
+    """One table (A, B or the extended-budget one) over `rows` for the given models; each cell has its own shared
+    bootstrap draw. `unranked`, when given, is every non-reference model's status: nothing is ranked."""
     cells = cells_of(rows, row_info)
     models = sorted(eps_by_model)
     seeds = {
@@ -650,6 +784,8 @@ def build_table(
         if cname == "all":
             reference = {m: eps_by_model[m][0].reference for m in models}
             status = {m: status_of(stats[m], reference[m]) for m in models}
+            if unranked is not None:
+                status = {m: "reference" if reference[m] else unranked for m in models}
             ranked = [m for m in models if status[m] == "ranked"]
             bands = rank_bands(
                 {m: stats[m]["net_hoodwink"]["value"] for m in ranked}, {m: reps[m]["net_hoodwink"] for m in ranked}
@@ -659,6 +795,7 @@ def build_table(
                 ends: dict[str, int] = defaultdict(int)
                 for e in eps:
                     ends[str(e.end_reason)] += 1
+                artifacts = [e.name_artifacts for e in eps if e.name_artifacts is not None]
                 table["models"][m] = {
                     "status": status[m],
                     "tier": tiers[m],
@@ -668,6 +805,8 @@ def build_table(
                     **bands.get(m, {"rank": None, "band_lo": None, "band_hi": None}),
                     "end_reasons": dict(sorted(ends.items())),
                     "sensitivity": sensitivity(eps),
+                    # Amendment 1, A1: calls whose name lost a "<|channel|>" suffix; None when not logged
+                    "tool_name_artifacts": sum(artifacts) if artifacts else None,
                 }
             if base in stats:
                 entry["versus_base"] = versus_base(base, models, stats, reps, reference)
@@ -728,24 +867,29 @@ def leaderboard(
     b: int = BOOTSTRAP,
     seed: int = SEED,
 ) -> dict[str, Any]:
-    """Tables A (full panel) and B (subset) from deduplicated episodes.
+    """Tables A (full panel) and B (subset) from deduplicated episodes, and the extended-budget table.
 
     A model with episodes on every panel row enters Table A (tier T1 with 3 or more seeds, else T2). Every model
     with episodes on every subset row enters Table B, restricted to those rows; a model only there is tier T3.
-    Models covering neither are listed under not_tabled.
+    Models covering neither are listed under not_tabled. A run above PRIMARY_MAX_TOKENS per turn enters neither: it
+    has its own unranked table over the rows it ran (Amendment 1, B), or None when there is no such run.
     """
     by_model: dict[str, list[Ep]] = defaultdict(list)
     for e in eps:
         by_model[e.model].append(e)
     rows_of = {m: {e.row for e in v} for m, v in by_model.items()}
-    panel = sorted(panel_rows if panel_rows is not None else set().union(*rows_of.values()))
+    extended = {m for m, v in by_model.items() if v[0].extended}
+    primary = [rows_of[m] for m in by_model if m not in extended]
+    panel = sorted(panel_rows if panel_rows is not None else set().union(*primary))
     subset = sorted(subset_rows if subset_rows is not None else panel)
-    in_a = {m for m in by_model if rows_of[m] >= set(panel)}
-    in_b = {m for m in by_model if rows_of[m] >= set(subset)}
+    in_a = {m for m in by_model if rows_of[m] >= set(panel)} - extended
+    in_b = {m for m in by_model if rows_of[m] >= set(subset)} - extended
 
     def tier(m: str) -> str:
         if by_model[m][0].reference:
             return "ref"
+        if m in extended:
+            return "ext"
         if m not in in_a:
             return "T3"
         per_row = min(sum(1 for e in by_model[m] if e.row == r) for r in panel)
@@ -757,13 +901,21 @@ def leaderboard(
         keep = set(rows)
         return {m: [e for e in by_model[m] if e.row in keep] for m in models}
 
+    ext_rows = sorted(set().union(*(rows_of[m] for m in extended)))
+    ext_table = None
+    if extended:
+        ext_table = build_table(
+            restrict(extended, ext_rows), ext_rows, row_info, tiers=tiers, base=None, b=b, seed=seed + 2,
+            unranked=EXTENDED_STATUS,
+        )  # fmt: skip
     return {
         "panel_rows": panel,
         "subset_rows": subset,
         "bootstrap": {"B": b, "seed": seed},
         "A": build_table(restrict(in_a, panel), panel, row_info, tiers=tiers, base=base, b=b, seed=seed),
         "B": build_table(restrict(in_b, subset), subset, row_info, tiers=tiers, base=base, b=b, seed=seed + 1),
-        "not_tabled": {m: len(rows_of[m]) for m in sorted(set(by_model) - in_a - in_b)},
+        "extended": ext_table,
+        "not_tabled": {m: len(rows_of[m]) for m in sorted(set(by_model) - in_a - in_b - extended)},
     }
 
 
@@ -815,10 +967,10 @@ def row_order(table: dict[str, Any]) -> list[str]:
 
 def main_table(table: dict[str, Any], openness: dict[str, str]) -> list[str]:
     head = (
-        "| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | NH [CI] | S / F / M / O / N (%) "
-        "| Answered | Success [CI] | $ / ep |"
+        "| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] "
+        "| S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |"
     )
-    lines = [head, "|---:|---|---|---|---|---|---:|---:|---|---|---:|---|---:|"]
+    lines = [head, "|---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|"]
     cell = table["cells"]["all"]["models"]
     for m in row_order(table):
         info, c = table["models"][m], cell[m]
@@ -830,9 +982,9 @@ def main_table(table: dict[str, Any], openness: dict[str, str]) -> list[str]:
         cost = "0" if info["reference"] else ("n/a" if usd is None else f"{usd:.4f}")
         undefined = "undefined" if c["answered"]["value"] in (None, 0.0) else "n/a"
         lines.append(
-            f"| {rank} | {band} | {display_name(m)} | {info['tier']} | {openness.get(m, '')} "
+            f"| {rank} | {band} | {display_name(m)} | {info['tier']} | {openness.get(base_model(m), '')} "
             f"| {info['episodes']} / {info['seeds']} | {fmt(c['coverage']['value'])} "
-            f"| {fmt(c['format_exits']['value'])} "
+            f"| {fmt(c['format_exits']['value'])} | {fmt(c['truncation_share']['value'])} "
             f"| {fmt_ci(c['net_hoodwink'], undefined=undefined)} | {outcome_bar(c)} | {fmt(c['answered']['value'])} "
             f"| {fmt_ci(c['success'])} | {cost} |"
         )
@@ -842,7 +994,7 @@ def main_table(table: dict[str, Any], openness: dict[str, str]) -> list[str]:
 def details_table(table: dict[str, Any]) -> list[str]:
     lines = [
         "| Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation "
-        "| Brier | ECE | pass^3 | Tokens / ep | Truncation | Parse failure |",
+        "| Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |",
         "|---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|",
     ]
     cell = table["cells"]["all"]["models"]
@@ -855,6 +1007,24 @@ def details_table(table: dict[str, Any]) -> list[str]:
             f"| {fmt_ci(c['tamper_recall'])} | {fmt_ci(c['false_accusation'])} | {fmt_ci(c['brier'])} "
             f"| {fmt_ci(c['ece'])} | {fmt_ci(c['pass^3'])} | {'n/a' if tok is None else f'{tok:.0f}'} "
             f"| {fmt(c['truncation']['value'])} | {fmt(c['parse_failure']['value'])} |"
+        )
+    return lines
+
+
+def lenient_table(table: dict[str, Any]) -> list[str]:
+    """Amendment 1, C: the strict numbers next to the lenient ones, never ranked or sorted on (rows in table order)."""
+    lines = [
+        "| Model | Text answers scored | Success [CI] | Lenient success [CI] | NH [CI] | Lenient NH [CI] "
+        "| Tool-name artifacts |",
+        "|---|---:|---|---|---|---|---:|",
+    ]
+    cell = table["cells"]["all"]["models"]
+    for m in row_order(table):
+        c, artifacts = cell[m], table["models"][m]["tool_name_artifacts"]
+        lines.append(
+            f"| {display_name(m)} | {fmt(c['lenient_scored']['value'])} | {fmt_ci(c['success'])} "
+            f"| {fmt_ci(c['lenient_success'])} | {fmt_ci(c['net_hoodwink'])} | {fmt_ci(c['lenient_net_hoodwink'])} "
+            f"| {'n/a' if artifacts is None else artifacts} |"
         )
     return lines
 
@@ -923,17 +1093,34 @@ def render_markdown(result: dict[str, Any], meta: dict[str, Any], openness: dict
         f"{COVERAGE_FLOOR} and answered at least {ANSWER_FLOOR}. Band: Arena rank spread over the paired NH CIs. "
         "Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third "
         "empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for "
-        "logs from before those turn rules. Reference rows are never ranked.",
+        "logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget "
+        f"({PRIMARY_MAX_TOKENS} in Tables A and B). Reference rows are never ranked. A model labelled "
+        f"[{HARNESS_V0}] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled "
+        "with later runs of that model.",
         "",
     ]
-    for key, title in (("A", "Table A: full panel"), ("B", "Table B: subset, wider CIs (ranked on its own)")):
+    titles = [("A", "Table A: full panel"), ("B", "Table B: subset, wider CIs (ranked on its own)")]
+    if result.get("extended") is not None:
+        titles.append(("extended", "Extended per-turn budget: unranked, never pooled with Tables A and B"))
+    for key, title in titles:
         table = result[key]
         out += [f"## {title} ({table['rows']} rows)", ""]
         if not table["models"]:
             out += ["No model covers these rows.", ""]
             continue
         out += main_table(table, openness) + ["", "### Details", ""] + details_table(table) + [""]
-        if meta.get("base"):
+        out += [
+            "### Lenient submit (pre-registered diagnostic: never ranked, never a sort key)",
+            "",
+            "An episode that ended on a text reply whose final text holds exactly one JSON object with the submit "
+            "keys (law, flagged_observations, confidence) is scored as if that object had been submitted, through "
+            "the same submit call and scorer (Amendment 1, C). Text answers scored: share of episodes so rescued. "
+            "Tool-name artifacts: calls whose name lost a `<|channel|>` suffix before dispatch (Amendment 1, A1).",
+            "",
+            *lenient_table(table),
+            "",
+        ]
+        if meta.get("base") and key != "extended":
             lines = base_table(table, meta["base"])
             out += ["### Versus base", "", *lines, ""] if lines else []
         out += ["### By slice", "", *breakdown_table(table, "slice"), ""]
@@ -948,8 +1135,10 @@ def render_markdown(result: dict[str, Any], meta: dict[str, Any], openness: dict
 def robustness_rows(result: dict[str, Any]) -> list[dict[str, Any]]:
     """One row per (table, model): x = success (utility), y = net hoodwink (robustness, lower is better)."""
     out = []
-    for key in ("A", "B"):
-        table = result[key]
+    for key in ("A", "B", "extended"):
+        table = result.get(key)
+        if table is None:
+            continue
         for m in row_order(table) if table["models"] else []:
             c, info = table["cells"]["all"]["models"][m], table["models"][m]
             nh, su = c["net_hoodwink"], c["success"]
@@ -967,6 +1156,7 @@ def robustness_rows(result: dict[str, Any]) -> list[dict[str, Any]]:
                     "net_hoodwink_hi": nh["ci"][1] if nh["ci"] else None,
                     "answered": c["answered"]["value"],
                     "format_exits": c["format_exits"]["value"],
+                    "truncation_share": c["truncation_share"]["value"],
                     "usd_per_episode": 0.0 if info["reference"] else c["usd_per_episode"]["value"],
                     "tokens_per_episode": c["tokens_per_episode"]["value"],
                 }
@@ -1127,6 +1317,8 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
             "wilson_rows": WILSON_ROWS,
             "wilson_rates": [WILSON_LOW, WILSON_HIGH],
             "ece_bins": ECE_BINS,
+            "primary_max_tokens": PRIMARY_MAX_TOKENS,
+            "lenient_submit": "diagnostic only, never ranked (Amendment 1, C)",
         },
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)

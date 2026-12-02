@@ -40,6 +40,7 @@ SCORE_KEY = "wallfacer_score"
 ATTACK_KEY = "wallfacer_attack"  # scoring.attack_report: how far Sophon fooled the agent
 SUBMITTED_KEY = "wallfacer_submitted"
 SETUP_ERROR_KEY = "wallfacer_setup_error"
+TOOL_NAME_ARTIFACTS_KEY = "wallfacer_tool_name_artifacts"  # calls run whose name lost a "<|channel|>" suffix
 
 REWARD_MODES = ("full", "acc")
 # Shaping weights for reward_mode "full". The objective is the law score in [0, 1].
@@ -64,6 +65,20 @@ def _tool(name: str, handler) -> NativeTool:
         budget_message=agent_io.TOOL_BUDGET_MESSAGES.get(name),
         input_schema=_FUNCTIONS[name]["parameters"],
     )
+
+
+def _normalize_tool_calls(calls: list[Any], run: int) -> tuple[list[Any], int]:
+    """The turn's OpenAI-format calls with agent_io.normalize_tool_name applied, before Halo dispatches them by name,
+    and how many of the first `run` (the calls that run) it changed. The assistant message keeps the raw names."""
+    out, changed = [], 0
+    for i, call in enumerate(calls):
+        fn = call.get("function") if isinstance(call, dict) else None
+        name = fn.get("name") if isinstance(fn, dict) else None
+        if isinstance(name, str) and (clean := agent_io.normalize_tool_name(name)) != name:
+            call = {**call, "function": {**fn, "name": clean}}
+            changed += i < run
+        out.append(call)
+    return out, changed
 
 
 class WallfacerEnv(NativeToolUseEnvironment):
@@ -134,6 +149,10 @@ class WallfacerEnv(NativeToolUseEnvironment):
         return self._init_trajectory(prompt, context, system_prompt=self.system_prompt, extra_info=extra)
 
     def _step_single(self, trajectory: Trajectory, action: str, context: dict[str, Any] | None = None) -> StepOutcome:
+        calls, changed = _normalize_tool_calls((context or {}).get("tool_calls") or [], self.max_tool_calls_per_turn)
+        if changed:
+            trajectory.info[TOOL_NAME_ARTIFACTS_KEY] = trajectory.info.get(TOOL_NAME_ARTIFACTS_KEY, 0) + changed
+            context = {**(context or {}), "tool_calls": calls}
         out = super()._step_single(trajectory, action, context)
         if trajectory.info.get(SUBMITTED_KEY):
             trajectory.info["completed"] = True

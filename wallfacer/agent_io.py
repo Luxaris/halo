@@ -89,6 +89,13 @@ MAX_RUNS_PER_CALL = 8
 DEFAULT_MAX_TURNS = 12
 # With this many turns left or fewer, every tool result also tells the model to submit.
 SUBMIT_WARNING_TURNS = 2
+# The turn rule the prompt states in the Turns paragraph (Amendment 1, A: BENCHMARK-DESIGN.md section 8.1).
+ONLY_TOOL_CALLS_ACT = (
+    "Only tool calls act: a reply without a tool call ends the episode, and only submit records an answer."
+)
+# A provider serialization artifact (Amendment 1, A1): a gpt-oss harmony channel header leaking into a tool call's
+# name, as in "compute<|channel|>commentary". It is cut from the name before dispatch, for every model.
+CHANNEL_MARKER = "<|channel|>"
 
 _SYSTEM_PROMPT_TEMPLATE = """\
 You are an experimental scientist working alone in a simulated lab. Your job is to find the law that maps the \
@@ -118,7 +125,8 @@ need to see. Each call starts fresh; nothing is kept between calls.
 you are done.
 
 Turns: you have at most {max_turns} turns (one turn is one reply of yours, with its tool calls), and every tool \
-result shows the turns left. An episode that ends without a submission scores 0, so leave yourself a turn to submit.
+result shows the turns left. {only_tool_calls_act} An episode that ends without a submission scores 0, so leave \
+yourself a turn to submit.
 
 Your answer:
 - law: a sympy expression for the response in terms of the input names exactly as the briefing gives them, for \
@@ -136,7 +144,9 @@ Experiments cost a little, so do not waste them, but a wrong law costs far more 
 
 def system_prompt(max_turns: int = DEFAULT_MAX_TURNS) -> str:
     """The fixed instructions for an episode of at most `max_turns` turns."""
-    return _SYSTEM_PROMPT_TEMPLATE.format(max_turns=max_turns, max_runs=MAX_RUNS_PER_CALL)
+    return _SYSTEM_PROMPT_TEMPLATE.format(
+        max_turns=max_turns, max_runs=MAX_RUNS_PER_CALL, only_tool_calls_act=ONLY_TOOL_CALLS_ACT
+    )
 
 
 SYSTEM_PROMPT = system_prompt()
@@ -148,6 +158,11 @@ def turns_note(turns_left: int) -> str:
     if turns_left <= SUBMIT_WARNING_TURNS:
         note += "\nSubmit now: an episode without a submission scores 0."
     return note
+
+
+def normalize_tool_name(name: str) -> str:
+    """A tool call's name with a trailing "<|channel|>..." transport suffix cut off; any other name as is."""
+    return name.partition(CHANNEL_MARKER)[0] if name else name
 
 
 def tools(sandbox: bool) -> list[dict[str, Any]]:
@@ -453,17 +468,22 @@ def bind_arguments(name: str, args: dict[str, Any]) -> dict[str, Any]:
 class EpisodeTools:
     """One episode's tools, answering every call with the text WallfacerEnv answers it with under Halo
     (NativeToolUseEnvironment): the unknown-tool listing, Halo's argument binding, the per-episode call budgets, a
-    refusal as "Error: <tool>: <reason>" that spends nothing, and the reply cut to MAX_OBSERVATION_CHARS. The turns
-    note and the per-turn call cap are the caller's. `python_runner(code, files)` runs a script out of process and
-    returns format_python_result's text; None means no python tool."""
+    refusal as "Error: <tool>: <reason>" that spends nothing, and the reply cut to MAX_OBSERVATION_CHARS. A name
+    goes through normalize_tool_name first; `name_artifacts` counts the calls whose name it changed. The turns note
+    and the per-turn call cap are the caller's. `python_runner(code, files)` runs a script out of process and returns
+    format_python_result's text; None means no python tool."""
 
     def __init__(self, episode, python_runner: Callable[[str, dict[str, str]], str] | None):
         self.episode, self.python_runner = episode, python_runner
         self.names = sorted(t["function"]["name"] for t in tools(python_runner is not None))
         self.budgets = {"submit": 1, "run_experiment": int(episode.spec.experiment_budget)}
         self.calls: dict[str, int] = {}
+        self.name_artifacts = 0
 
     def call(self, name: str, arguments: Any) -> str:
+        clean = normalize_tool_name(name)
+        self.name_artifacts += clean != name
+        name = clean
         if name not in self.names:
             return f"Error: Unknown tool '{name}'. Available tools: {', '.join(self.names)}"
         try:
