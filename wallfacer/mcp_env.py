@@ -107,6 +107,7 @@ def build_record(
         "unproductive_turns": 0,
         "wall_s": round(wall_s, 2),
         "prompt_tokens": 0,
+        "cached_tokens": 0,
         "completion_tokens": 0,
         "reasoning_chars": 0,
         "finish_length": 0,

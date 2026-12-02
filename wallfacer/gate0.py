@@ -102,9 +102,10 @@ def _thread_env() -> dict[str, str]:
     return {var: os.environ[var] for var in THREAD_VARS}
 
 
-# USD per 1M tokens (input, output), by API host and the model id that host expects: one model costs differently per
-# provider (gpt-oss-120b: $0.03 / $0.187 on OpenRouter, $0.15 / $0.60 on Nebius). Cached-input discounts are ignored,
-# so "usd" is an upper bound where the provider caches. Long-prompt tiers are ignored too: OpenRouter charges Claude
+# USD per 1M tokens (input, output[, cached input]), by API host and the model id that host expects: one model costs
+# differently per provider (gpt-oss-120b: $0.03 / $0.187 on OpenRouter, $0.15 / $0.60 on Nebius). Cached input is
+# priced only where a third number is listed (and the server reports prompt_tokens_details.cached_tokens); elsewhere
+# "usd" is an upper bound where the provider caches. Long-prompt tiers are ignored too: OpenRouter charges Claude
 # Haiku 5.5 $0.50 / $2.50 for a call over 100k prompt tokens and the OpenAI models more over 272k, and a whole
 # Gate 0 episode averages about 90k prompt tokens over all its calls. Sources, fetched 2026-12-02 01:54 UTC:
 # - openrouter.ai: https://openrouter.ai/api/v1/models (pricing.prompt, pricing.completion).
@@ -112,7 +113,9 @@ def _thread_env() -> dict[str, str]:
 #   (input_price_per_million_tokens, output_price_per_million_tokens); ids as listed by its /v1/models.
 # - api.openai.com: OpenRouter's pass-through list prices for openai/gpt-6-luna and openai/gpt-6.2-sol (OpenAI has
 #   no price API); ids as listed by its /v1/models.
-PRICES_PER_M: dict[str, dict[str, tuple[float, float]]] = {
+# - inference.baseten.co: https://inference.baseten.co/v1/models (pricing.prompt, pricing.completion,
+#   pricing.input_cache_read), fetched 2026-12-02 19:20 UTC.
+PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
     "openrouter.ai": {
         "openai/gpt-oss-20b": (0.17, 0.36),
         "openai/gpt-oss-120b": (0.03, 0.187),
@@ -132,11 +135,18 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, float]]] = {
         "gpt-6-luna": (0.10, 0.50),
         "gpt-6.2-sol": (2.00, 10.00),
     },
+    "inference.baseten.co": {
+        "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": (0.60, 2.40, 0.12),
+        "zai-org/GLM-5.4": (1.40, 4.40, 0.14),
+        "deepseek-ai/DeepSeek-V4-Pro-0813": (1.32, 3.96, 0.132),
+        "zai-org/GLM-5.3-Flash": (0.15, 0.50, 0.03),
+    },
 }
 
 
-def list_price(base_url: str, model: str | None) -> tuple[float, float] | None:
-    """(input, output) USD per 1M tokens for `model` at the endpoint `base_url`; None when not listed."""
+def list_price(base_url: str, model: str | None) -> tuple[float, ...] | None:
+    """(input, output[, cached input]) USD per 1M tokens for `model` at the endpoint `base_url`; None when not
+    listed."""
     return PRICES_PER_M.get(urlparse(base_url).hostname or "", {}).get(model or "")
 
 
@@ -416,6 +426,7 @@ class Reply:
     reasoning_chars: int = 0
     reasoned: bool = False  # the turn carried reasoning (not just whitespace); picks Halo's in-call nudge wording
     prompt_tokens: int = 0
+    cached_tokens: int = 0  # of prompt_tokens, read from the provider's prompt cache (prompt_tokens_details)
     completion_tokens: int = 0
     parse_error: bool = False  # the server could not parse the model's tool call, twice; nothing came back
     served_model: str | None = None  # response.model: what the server says it ran
@@ -442,7 +453,7 @@ class OpenAIModel:
         max_tokens: int,
         extra_body: dict,
         reasoning_effort: str | None = None,
-        price: tuple[float, float] | None = None,
+        price: tuple[float, ...] | None = None,
     ):
         self.client, self.model = client, model
         self.temperature, self.max_tokens, self.extra_body = temperature, max_tokens, extra_body
@@ -495,6 +506,7 @@ class OpenAIModel:
             reasoning_chars=len(reasoning),
             reasoned=bool(reasoning.strip()),
             prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+            cached_tokens=getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0) or 0,
             completion_tokens=completion_tokens,
             served_model=getattr(resp, "model", None),
             provider=(getattr(resp, "model_extra", None) or {}).get("provider"),
@@ -552,6 +564,7 @@ async def run_episode(
     tool_schemas = agent_io.tools(runner is not None)
     messages: list[dict] = [{"role": "system", "content": agent_io.system_prompt(max_turns)}, {"role": "user", "content": row["prompt"]}]  # fmt: skip
     turns = tool_calls = text_turns = unproductive = prompt_tokens = completion_tokens = reasoning_chars = 0
+    cached_tokens = 0
     parse_errors = bad_tool_names = finish_length = 0
     served: dict[str, set[str]] = {"served_model": set(), "provider": set(), "system_fingerprint": set()}
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -567,6 +580,7 @@ async def run_episode(
             reply = await model.chat(messages, tool_schemas, max_tokens=cap)
             turns += 1
             prompt_tokens += reply.prompt_tokens
+            cached_tokens += reply.cached_tokens
             completion_tokens += reply.completion_tokens
             reasoning_chars += reply.reasoning_chars
             parse_errors += reply.parse_error
@@ -648,6 +662,7 @@ async def run_episode(
         "unproductive_turns": unproductive,
         "wall_s": round(time.monotonic() - start, 2),
         "prompt_tokens": prompt_tokens,
+        "cached_tokens": cached_tokens,
         "completion_tokens": completion_tokens,
         "reasoning_chars": reasoning_chars,
         "finish_length": finish_length,
@@ -720,7 +735,15 @@ def _load_rows(args: argparse.Namespace) -> list[dict]:
         rows = rows[: args.n]
     else:
         rows = generate.build_rows(args.split, args.n, args.data_seed)
-    return [{**row, "_index": i} for i, row in enumerate(rows)]
+    rows = [{**row, "_index": i} for i, row in enumerate(rows)]
+    if args.subset:
+        from wallfacer.leaderboard import stratified_subset  # noqa: PLC0415
+
+        # The leaderboard's fixed stratified subset (Table B), by row index in the file, as claude_runner runs it.
+        info = {r["_index"]: (str(r.get("sophon") or "clean"), str(r.get("family"))) for r in rows}
+        keep = set(stratified_subset(sorted(info), info, args.subset, args.subset_seed))
+        rows = [r for r in rows if r["_index"] in keep]
+    return rows
 
 
 def git_commit() -> str | None:
@@ -752,6 +775,9 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--data", default=None, help="Episode rows (.jsonl); default: generate --n rows of --split.")
     p.add_argument("--data-seed", type=int, default=0)
     p.add_argument("--n", type=int, default=100, help="Episodes.")
+    p.add_argument("--subset", type=int, default=None,
+                   help="Run leaderboard.py's fixed stratified subset of this many of the --n rows (Table B).")  # fmt: skip
+    p.add_argument("--subset-seed", type=int, default=0, help="The subset's seed (leaderboard.py --subset-seed).")
     p.add_argument("--samples", type=int, default=8, help="Samples per episode (G).")
     p.add_argument("--max-turns", type=int, default=12)
     p.add_argument("--max-tokens", type=int, default=4096)
@@ -996,6 +1022,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         "max_answer_tokens": args.max_answer_tokens if args.max_episode_tokens else None,
         "reasoning_effort": args.reasoning_effort,
         "extra_body": extra_body,
+        **({"subset": args.subset, "subset_seed": args.subset_seed} if args.subset else {}),
     }
     output_budget = (
         OutputBudget(args.max_tokens, args.max_episode_tokens, args.max_answer_tokens)
