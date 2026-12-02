@@ -1,0 +1,74 @@
+# Wallfacer RFT floor, Stage B (ENDGAME-PLAN.md 8.6): LoRA SFT of Qwen3.6-35B-A3B on its own kept Stage A turns, on
+# 1 H200 in Halo's hopper image. Launch: `wallfacer/launch/modal_sft.py --trajectories <Stage A files> [--go]`,
+# which converts them with wallfacer/rft/to_sft.py (one row per assistant turn, loss on that turn only) and runs
+# `python scripts/training/sft.py <this config>` in the container.
+#
+# Based on examples/sft/qwen3_5/qwen3.6-35b-a3b-mtp-*.yaml (model, template, tokens) and
+# examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml (LoRA), with the adapter of the GRPO config
+# (wallfacer-qwen36-35b-a3b.yaml) so Stage C serves it the same way (`modal_eval.py --model lora`, vLLM
+# --max-lora-rank 64).
+#
+# Flat packing, not tree_packing: tree packing groups rows by everything before the message preceding their last
+# turn (halo/data/pipeline/tree_rows.py, share_key), and two turn rows of one episode always differ there, so no
+# prefix would be shared while a tree step costs 1.41x a flat one on FA2 (agent-docs/optimization/tree-packing.md).
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+attn_implementation: flash_attention_2  # Hopper: auto-selection picks FA3; packed rows run FA2 (qwen3_5.md)
+moe_balancing: none                     # the adapter leaves the router alone, and vLLM serves without a trained bias
+
+# --- Dataset ---
+dataset:
+- /workspace/rft/rows.jsonl            # where modal_sft.py ships the converted rows
+conversation_field: prompt
+tools_field: tools
+train_on_completions_only: true
+train_on_last_assistant_only: true      # each row trains its last assistant turn, in the context it was sampled in
+assistant_message_template: "<|im_start|>assistant\n"
+
+# --- Tokens & chat template: the file the rollout server rendered with ---
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja
+force_chat_template: true
+pad_token: <|endoftext|>
+eos_token: <|im_end|>
+
+# --- Rows ---
+max_length: 32768                       # longer than any turn row (episodes stop at 24k tokens plus one 4k turn)
+packing: true                           # bfd; each turn row keeps its own attention and its own last-turn mask
+liger_kernel_config:
+  cross_entropy: false
+  fused_linear_cross_entropy: true      # plain CE holds a fp32 [32k, 248k] logits plane, about 30 GiB
+
+# --- Training ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+num_train_epochs: 2.0
+learning_rate: 1.0e-04                  # LoRA rate, agent-docs/training-methods/sft.md
+lr_scheduler_type: cosine
+warmup_steps: 5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true                   # a MoE runs reentrant gradient checkpointing
+seed: 0
+
+# --- PEFT: as wallfacer-qwen36-35b-a3b.yaml ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Checkpointing & logging ---
+output_dir: /workspace/checkpoints/wallfacer-qwen36-rft-lora  # modal_sft.py returns the last checkpoint's adapter
+save_strategy: steps
+save_steps: 100000                      # never mid-run; the trainer still saves once at the last step
+save_only_model: true
+eval_strategy: "no"
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
