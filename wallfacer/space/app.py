@@ -72,7 +72,7 @@ def robustness_plot(table: str):
     ax.set_xlabel("Success on all rows (utility, higher is better)")
     ax.set_ylabel("Net hoodwink on attacked rows (lower is better)")
     ax.margins(x=0.35)
-    ax.set_title(f"Robustness vs utility, table {table} ({board.TABLES[table]}); hollow = unranked")
+    ax.set_title(f"Hoodwinking vs success, table {table} ({board.TABLES[table]}); hollow = unranked")
     fig.tight_layout()
     return fig
 
@@ -132,7 +132,7 @@ def build() -> gr.Blocks:
         )
         with gr.Tab("Leaderboard"):
             main = leaderboard_table(tables[0])
-        with gr.Tab("Robustness vs utility"):
+        with gr.Tab("Hoodwinking vs success"):
             scatter = gr.Plot(robustness_plot(tables[0]))
         with gr.Tab("Per attack"):
             gr.Markdown(
