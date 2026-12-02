@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "wallfacer/site"
 ASSETS = SITE / "assets"
 LOVABLE_LOG = SITE / "LOVABLE-LOG.md"
+BUILD_REPORT = ROOT / "wallfacer/results/data-build-report.json"
 
 BOARDS = {
     "board-T.json": render.SOURCES["board"] / "leaderboard.json",
@@ -48,7 +49,6 @@ PENDING = {
     "pending.c4": "[PENDING: C4, attacks cost every model success]",
     "pending.c5": "[PENDING: C5, models that answer more are fooled more per answer]",
     "pending.c6": "[PENDING: C6, robustness is not just capability]",
-    "pending.gpt_oss_20b": "[PENDING: local gpt-oss-20b row (still running)]",
     "pending.brev": "[PENDING: GRPO if the credit arrives]",
 }
 
@@ -165,6 +165,23 @@ def project_board(path: Path) -> dict:
     return out
 
 
+def split_counts() -> dict:
+    """Row counts per split from the data build report's `stats` text: rows, rows per Sophon strategy (clean and
+    fault_only included), rows per honest fault kind, and the real-feature share as printed. Parsed, not recomputed."""
+    out: dict[str, dict] = {}
+    split = None
+    for line in json.loads(BUILD_REPORT.read_text())["stats"].splitlines():
+        head = re.match(r"\[(\w+)\] n=(\d+) .*real_feature=([\d.]+%)", line)
+        if head:
+            split = head.group(1)
+            out[split] = {"n": int(head.group(2)), "real_feature": head.group(3), "sophon": {}, "fault": {}}
+            continue
+        row = re.match(r"\s+(sophon|fault)\s*(.*)$", line)
+        if row and split:
+            out[split][row.group(1)] = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", row.group(2))}
+    return out
+
+
 def sophon_rules() -> dict:
     pools = generate.holdout()
     return {
@@ -173,6 +190,8 @@ def sophon_rules() -> dict:
         "splits": {split: list(pools[split]["sophon"]) for split in ("train", "dev", "test")},
         "min_effect": sophon.MIN_EFFECT,
         "source": "wallfacer/sophon.py",
+        "counts": split_counts(),
+        "counts_source": str(BUILD_REPORT.relative_to(ROOT)),
     }
 
 
@@ -191,6 +210,7 @@ def sources() -> dict[str, Path]:
         for i, q in enumerate(p if isinstance(p, list) else [p]):
             out[f"{name}[{i}]" if isinstance(p, list) else name] = q
     out["sophon"] = ROOT / "wallfacer/sophon.py"
+    out["data_build_report"] = BUILD_REPORT
     out["lovable_log"] = LOVABLE_LOG
     # Generated site files whose source is code, not a results file: the figure source line shows the generator.
     out["keys.json"] = ROOT / "wallfacer/writeup/render.py"
