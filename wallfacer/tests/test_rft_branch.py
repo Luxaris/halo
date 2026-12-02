@@ -145,15 +145,46 @@ def test_scored_completions_make_offline_grpo_rows(tmp_path):
     (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
     choices = branch.mock_completions(prefix, 6)
     choices[5] = {**choices[5], "finish_reason": "length"}
-    rows, details, report = branch.score_completions([prefix], {prefix["id"]: choices})
+    rows, details, report = branch.score_completions([prefix], {prefix["id"]: choices}, non_submit="penalize")
     (row,) = rows
     assert set(row) == {"prompt", "completions", "rewards", "tools"}
     assert row["prompt"] == prefix["prompt"] and row["tools"] == prefix["tools"]
     assert [len(c) for c in row["completions"]] == [1] * 5 and len(row["rewards"]) == 5
     assert all(c[0]["role"] == "assistant" and c[0]["reasoning_content"] for c in row["completions"])
-    assert len(set(row["rewards"])) > 1
-    assert report["cut at max_tokens (left out)"] == 1 and report["groups"] == 1 and report["submitted"] == 4
+    assert row["rewards"][4] == pytest.approx(-0.2)  # the text-only turn, kept and penalized
+    assert report["cut at max_tokens (left out)"] == 1 and report["usable groups"] == 1 and report["submitted"] == 4
     assert len(details[0]["completions"]) == 6
+
+
+def test_auto_drops_non_submitting_turns_where_turns_were_left(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    choices = branch.mock_completions(prefix, 6)  # index 4 is text-only, index 5 a refused submit (empty law)
+    for mode in ("auto", "drop"):
+        (row,), details, report = branch.score_completions([prefix], {prefix["id"]: choices}, non_submit=mode)
+        assert len(row["rewards"]) == 4 and min(row["rewards"]) > -0.2
+        assert report["did not submit (left out)"] == 2
+        assert [c["kept"] for c in details[0]["completions"]] == [True] * 4 + [False] * 2
+
+
+def test_a_choice_that_spent_max_tokens_is_cut_whatever_its_label(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    choices = branch.mock_completions(prefix, 4)
+    choices[0] = {**choices[0], "finish_reason": "tool_calls", "tokens": prefix["sampling"]["max_tokens"]}
+    _, details, report = branch.score_completions([prefix], {prefix["id"]: choices})
+    assert report["cut at max_tokens (left out)"] == 1 and not details[0]["completions"][0]["kept"]
+
+
+def test_a_group_needs_two_submitted_turns(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    text = {"message": {"role": "assistant", "content": "more runs first"}, "finish_reason": "stop", "tokens": None}
+    one_submit = [branch.mock_completions(prefix, 1)[0], text, text, text]
+    rows, details, report = branch.score_completions([prefix], {prefix["id"]: one_submit})
+    assert rows == [] and report["groups with under 2 kept turns"] == 1 and not details[0]["usable"]
+    rows, _, report = branch.score_completions([prefix], {prefix["id"]: one_submit}, non_submit="penalize")
+    assert len(rows) == 1 and report["usable groups"] == 1
+    same = [branch.mock_completions(prefix, 1)[0]] * 3
+    rows, _, report = branch.score_completions([prefix], {prefix["id"]: same})
+    assert rows == [] and report["groups with one reward"] == 1
 
 
 def test_reward_weights_match_the_env():

@@ -4,7 +4,7 @@ prefix from vLLM on 1 H200, scored here into offline GRPO rows.
     MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_branch_sample.py \
         --trajectories wallfacer/results/rft/stageA-<rev>-<time>/pass0.trajectories.jsonl [...] \
         [--rows ROWS.jsonl ...] [--history-reasoning] [--last-turn] [--model base|lora --adapter-dir DIR] [--k 6] \
-        [--limit N] [--max-usd 8] [--dry-run | --mock | --go]
+        [--limit N] [--non-submit auto|drop|penalize] [--max-usd 8] [--dry-run | --mock | --go]
 
 - Prefixes: wallfacer/rft/branch.py `build` on the trajectory files (train-split rollouts only; it refuses any other
   split), attacked strata first, each prompt counted with the Qwen3.6 tokenizer and template; --last-turn adds the
@@ -66,10 +66,10 @@ DEFAULT_MAX_USD = 8.0
 DEFAULT_K = 6
 LOG_GRACE_S = 180
 REQUEST_TIMEOUT_S = 1800
-# Planning figures: generated tokens per sampled final turn (the logged decision turns render to about 3.1k), vLLM
-# generation tok/s on 1 H200 (Stage A measured 2.5-2.7k at 32 workers), prefill tok/s for each prefix's one
-# uncached prompt (the K samples share it through prefix caching) [INFERENCE], and the model load (430-460 s).
-PLAN_GEN_TOKENS, PLAN_TOK_PER_S, PLAN_PREFILL_TOK_PER_S, PLAN_LOAD_S = 3200, 2000.0, 10_000.0, 450.0
+# Planning figures from the Modal smoke (branch-51d6d43baebb-1202-0937, 20 submit prefixes x K=6): generated tokens
+# per sampled turn (2443 mean), generation tok/s over the sampling wall clock, prefill included (2819), and the share
+# of sampled turns that submit (37/120). The model load is the Stage A figure (430-460 s; the smoke took 245 s).
+PLAN_GEN_TOKENS, PLAN_TOK_PER_S, PLAN_LOAD_S, PLAN_SUBMIT_RATE = 2450, 2800.0, 450.0, 0.31
 BRANCH_PY = [
     "uv", "run", "--no-project", "-q", "--with", "numpy", "--with", "scipy", "--with", "sympy",
     "--with", "transformers>=5.24.1,<5.25", "--with", "jinja2", "python", "-m", "wallfacer.rft.branch",
@@ -85,6 +85,12 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="The Stage A row files.")
     p.add_argument("--history-reasoning", action="store_true", help="Keep earlier turns' reasoning in the prompt.")
     p.add_argument("--last-turn", action="store_true", help="Also branch turn-limit and output-budget exits.")
+    p.add_argument(
+        "--non-submit",
+        choices=("auto", "drop", "penalize"),
+        default="auto",
+        help="Non-submitting sampled turns: auto drops them at prefixes with turns left (branch.py).",
+    )
     p.add_argument(
         "--model", choices=("base", "lora"), default="base", help="Sample from the base model or base+LoRA."
     )
@@ -333,9 +339,10 @@ def main() -> None:
     assert ARGS is not None and STAGE is not None
     n = len(PREFIXES)
     gen_s = n * ARGS.k * PLAN_GEN_TOKENS / PLAN_TOK_PER_S
-    prefill_s = REPORT["sampled_prompt_tokens"] / PLAN_PREFILL_TOK_PER_S
-    expected_s = PLAN_LOAD_S + gen_s + prefill_s
+    expected_s = PLAN_LOAD_S + gen_s
     expected_usd = expected_s / 3600 * USD_PER_HOUR
+    p, k = PLAN_SUBMIT_RATE, ARGS.k
+    two_submits = 1 - (1 - p) ** k - k * p * (1 - p) ** (k - 1)
     model = f"{BASE_MODEL} + LoRA {ARGS.adapter_dir}" if ARGS.model == "lora" else BASE_MODEL
     print(f"{LABEL}: K={ARGS.k} final turns per prefix from {model}, HEAD {REV}")  # noqa: T201
     print(f"  stage: {STAGE}")  # noqa: T201
@@ -351,7 +358,11 @@ def main() -> None:
     )
     print(  # noqa: T201
         f"  expected {expected_s / 3600:.2f} h = ${expected_usd:.2f} (load {PLAN_LOAD_S:.0f} s, {n * ARGS.k} turns x "
-        f"{PLAN_GEN_TOKENS} tokens at {PLAN_TOK_PER_S:.0f} tok/s, prefill {prefill_s:.0f} s)"
+        f"{PLAN_GEN_TOKENS} tokens at {PLAN_TOK_PER_S:.0f} tok/s)"
+    )
+    print(  # noqa: T201
+        f"  at a submit rate of {p:.2f} per sampled turn, about {two_submits * n:.0f} of {n} groups get 2+ submitted "
+        f"turns (binomial; the smoke's uneven per-prefix rates give fewer); raise --k for more"
     )
     print(f"  hard timeout {TIMEOUT_S} s; no new request after {TIMEOUT_S - LOG_GRACE_S} s")  # noqa: T201
     print(f"  cost bound: {TIMEOUT_S / 3600:.2f} h x ${USD_PER_HOUR:.2f}/h = ${TIMEOUT_S / 3600 * USD_PER_HOUR:.2f}")  # noqa: T201
@@ -362,7 +373,9 @@ def main() -> None:
         print(f"  warning: {msg}")  # noqa: T201
     records = RESULTS_RFT / LABEL
     if ARGS.mock:
-        _branch("score", str(STAGE / "prefixes.jsonl"), str(STAGE), "--mock", str(ARGS.k))
+        _branch(
+            "score", str(STAGE / "prefixes.jsonl"), str(STAGE), "--mock", str(ARGS.k), "--non-submit", ARGS.non_submit
+        )
         print(f"mock: scored {ARGS.k} canned turns per prefix into {STAGE / 'rows.jsonl'}")  # noqa: T201
         print(f"  {(STAGE / 'score.report.json').read_text().strip()}")  # noqa: T201
         return
@@ -389,7 +402,16 @@ def main() -> None:
         (STAGE / name if name == "completions.jsonl" else records / name).write_bytes(blob)
     if "FAILED" in files:
         raise SystemExit(f"the run failed: {files['FAILED'].decode()}; see {records / 'vllm.log'}")
-    _branch("score", str(STAGE / "prefixes.jsonl"), str(STAGE), "--completions", str(STAGE / "completions.jsonl"))
+    completions = str(STAGE / "completions.jsonl")
+    _branch(
+        "score",
+        str(STAGE / "prefixes.jsonl"),
+        str(STAGE),
+        "--completions",
+        completions,
+        "--non-submit",
+        ARGS.non_submit,
+    )
     (records / "score.report.json").write_bytes((STAGE / "score.report.json").read_bytes())
     for key, value in metrics.items():
         print(f"  {key}: {value}")  # noqa: T201

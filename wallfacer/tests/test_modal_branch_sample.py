@@ -53,9 +53,10 @@ def test_mock_stages_requests_without_ground_truth_and_scores_groups(tmp_path):
     assert all(set(r) == {"id", "messages", "tools", "sampling"} for r in requests)
     assert requests[0]["sampling"]["thinking_token_budget"] == 3072
     rows = [json.loads(line) for line in (stage / "rows.jsonl").read_text().splitlines()]
-    assert len(rows) == 2 and all(len(r["completions"]) == len(r["rewards"]) == 5 for r in rows)
+    assert len(rows) == 2 and all(len(r["completions"]) == len(r["rewards"]) == 4 for r in rows)  # text-only dropped
     report = json.loads((stage / "score.report.json").read_text())
-    assert report["groups"] == 2 and report["source"] == "mock K=5"
+    assert report["usable groups"] == 2 and report["did not submit (left out)"] == 2
+    assert report["non_submit"] == "auto" and report["source"] == "mock K=5"
 
 
 def test_refusals(tmp_path):

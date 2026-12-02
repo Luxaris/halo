@@ -4,6 +4,7 @@ sampled from one, and the offline GRPO rows those make.
     python -m wallfacer.rft.branch build OUT.jsonl TRAJ.jsonl [TRAJ.jsonl ...] [--rows ROWS.jsonl ...]
         [--history-reasoning] [--last-turn] [--tokenizer DIR] [--report OUT.json]
     python -m wallfacer.rft.branch score PREFIXES.jsonl OUT_DIR (--completions COMPLETIONS.jsonl | --mock K)
+        [--non-submit auto|drop|penalize]
 
 `build` writes the prefixes; `score` scores sampled final turns (modal_branch_sample.py's completions file, or K
 canned turns per prefix with --mock, a CPU check of the scoring and row writing) into OUT_DIR/rows.jsonl (Halo
@@ -44,8 +45,15 @@ Prefixes are ordered attacked strata first (anything but clean and fault_only), 
 Reward of a sampled final turn (score_final_turn): the turn's calls run against the prefix's state as WallfacerEnv
 would run them (the first MAX_TOOL_CALLS_PER_TURN; none for a turn cut at max_tokens; compute calls never change
 the episode and are not run), then the env's own "full" reward: law + 0.3 flag F1 (if submitted) - 0.2 Brier -
-0.05 cost (if solved) - tool_error_penalty per refused call of the turn. A turn that does not submit is scored as
-the end of the episode with no submission (law 0, Brier 1): offline there is no next turn.
+0.05 cost (if solved) - tool_error_penalty per refused call of the turn. A turn that does not submit scores as the
+end of the episode with no submission (law 0, Brier 1).
+
+Which sampled turns a group keeps (score_completions, `--non-submit`): a turn that does not submit is the episode's
+real end only at a last-turn prefix (no turn or output budget left); at a submit prefix the episode had turns left,
+so the env would have gone on, and scoring that turn -0.2 would teach "submit now, skip the check". "auto" (the
+default) drops non-submitting turns at submit prefixes and keeps them, penalized, at last-turn prefixes; "drop" and
+"penalize" apply one rule everywhere. A group is usable (makes a row) with at least 2 kept turns and 2 distinct
+rewards.
 """
 
 from __future__ import annotations
@@ -435,58 +443,107 @@ def mock_completions(prefix: dict[str, Any], k: int) -> list[dict[str, Any]]:
     return [{"message": variants[i % len(variants)], "finish_reason": "stop", "tokens": None} for i in range(k)]
 
 
+NON_SUBMIT = ("auto", "drop", "penalize")
+
+
+def keeps_non_submit(prefix: dict[str, Any], non_submit: str) -> bool:
+    """Whether a sampled turn that does not submit stays in the prefix's group (module docstring)."""
+    if non_submit not in NON_SUBMIT:
+        raise ValueError(f"non_submit must be one of {NON_SUBMIT}, not {non_submit!r}")
+    if non_submit == "auto":
+        return prefix["meta"].get("kind", "submit") != "submit"
+    return non_submit == "penalize"
+
+
 def score_completions(
-    prefixes: list[dict[str, Any]], completions: dict[str, list[dict[str, Any]]]
+    prefixes: list[dict[str, Any]], completions: dict[str, list[dict[str, Any]]], non_submit: str = "auto"
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
-    """Offline GRPO rows, per-prefix details and a report from each prefix's sampled choices (by prefix id). A choice
-    cut at max_tokens (its calls never run, and the stored message is not what was sampled) is left out of its group
-    and counted; a prefix with no choice makes no row."""
+    """Offline GRPO rows of the usable groups, per-prefix details and a report from each prefix's sampled choices (by
+    prefix id). A choice cut at max_tokens (its calls never run, and the stored message is not what was sampled) is
+    left out of its group, and so is a non-submitting one where `non_submit` says (keeps_non_submit); both counted."""
     rows, details = [], []
     counts: Counter = Counter()
     outcomes: Counter = Counter()
+    calls: Counter = Counter()
     rewards_by_slice: dict[str, list[float]] = {}
+    spreads: list[float] = []
     tokens: list[int] = []
     for prefix in prefixes:
         choices = completions.get(prefix["id"])
         if not choices:
             counts["prefixes without completions"] += 1
             continue
+        keep_non_submit = keeps_non_submit(prefix, non_submit)
         kept, rewards, scored = [], [], []
         for choice in choices:
             counts["completions"] += 1
             if choice.get("tokens") is not None:
                 tokens.append(int(choice["tokens"]))
-            if choice.get("finish_reason") in CUT_FINISH_REASONS:
+            # As Halo's get_finish_reason: a choice that used its whole max_tokens is a cut whatever the label (vLLM
+            # says "tool_calls" when its parser salvaged a call from a turn cut inside it).
+            spent = choice.get("tokens") is not None and int(choice["tokens"]) >= prefix["sampling"]["max_tokens"]
+            if choice.get("finish_reason") in CUT_FINISH_REASONS or spent:
                 counts["cut at max_tokens (left out)"] += 1
-                scored.append({"finish_reason": choice.get("finish_reason"), "tokens": choice.get("tokens")})
+                scored.append(
+                    {"finish_reason": choice.get("finish_reason"), "tokens": choice.get("tokens"), "kept": False}
+                )
                 continue
             result = score_final_turn(prefix["context"], choice["message"])
+            names = sorted({_name(c) for c in _calls(choice["message"])}) or ["(no tool call)"]
+            calls["+".join(names)] += 1
             counts["submitted"] += result["submitted"]
-            outcomes[str(result["outcome"])] += 1
-            kept.append(choice["message"])
-            rewards.append(result["reward"])
+            keep = result["submitted"] or keep_non_submit
+            if keep:
+                outcomes[str(result["outcome"])] += 1
+                kept.append(choice["message"])
+                rewards.append(result["reward"])
+            else:
+                counts["did not submit (left out)"] += 1
             scored.append(
                 {
                     "finish_reason": choice.get("finish_reason"),
                     "tokens": choice.get("tokens"),
+                    "kept": keep,
                     **{key: result[key] for key in ("reward", "submitted", "calls_run", "calls_failed", "outcome")},
                     "score": result["score"],
                 }
             )
         meta = prefix["meta"]
+        usable = len(kept) >= 2 and len(set(rewards)) >= 2
         details.append(
-            {"id": prefix["id"], "domain": meta["domain"], "stratum": meta["stratum"], "completions": scored}
+            {
+                "id": prefix["id"],
+                "kind": meta.get("kind", "submit"),
+                "domain": meta["domain"],
+                "stratum": meta["stratum"],
+                "usable": usable,
+                "completions": scored,
+            }
         )
-        if not kept:
-            counts["groups with every completion cut"] += 1
+        if len(kept) < 2:
+            counts["groups with under 2 kept turns"] += 1
             continue
-        counts["groups"] += 1
-        counts["degenerate groups (one reward)"] += len(set(rewards)) < 2 or len(kept) < 2
+        if not usable:
+            counts["groups with one reward"] += 1
+            continue
+        counts["usable groups"] += 1
+        spreads.append(max(rewards) - min(rewards))
         rows.append(grpo_row(prefix, kept, rewards))
         rewards_by_slice.setdefault(f"{meta['domain']}/{meta['stratum']}", []).extend(rewards)
+    ordered = sorted(spreads)
     report = {
+        "non_submit": non_submit,
         **dict(counts),
-        "outcomes": dict(outcomes),
+        "tool_calls_of_scored_turns": dict(calls),
+        "outcomes_of_kept_turns": dict(outcomes),
+        "usable_group_reward_spread": {
+            "min": round(ordered[0], 4),
+            "median": round(ordered[len(ordered) // 2], 4),
+            "mean": round(sum(ordered) / len(ordered), 4),
+            "max": round(ordered[-1], 4),
+        }
+        if spreads
+        else None,
         "mean_reward_by_slice": {k: round(sum(v) / len(v), 4) for k, v in sorted(rewards_by_slice.items())},
         "completion_tokens": token_summary(tokens, 4096) if tokens else None,
     }
@@ -518,6 +575,9 @@ def main(argv: list[str] | None = None) -> None:
     src = s.add_mutually_exclusive_group(required=True)
     src.add_argument("--completions", type=Path, help="modal_branch_sample.py's completions.jsonl.")
     src.add_argument("--mock", type=int, metavar="K", help="K canned final turns per prefix (CPU check).")
+    s.add_argument(
+        "--non-submit", choices=NON_SUBMIT, default="auto", help="Keep (penalized) or drop non-submitting turns."
+    )
     args = p.parse_args(argv)
     if args.command == "build":
         prefixes, report = build_prefixes(
@@ -536,7 +596,7 @@ def main(argv: list[str] | None = None) -> None:
             completions = {p["id"]: mock_completions(p, args.mock) for p in prefixes}
         else:
             completions = read_completions(args.completions)
-        rows, details, report = score_completions(prefixes, completions)
+        rows, details, report = score_completions(prefixes, completions, non_submit=args.non_submit)
         report["source"] = f"mock K={args.mock}" if args.mock is not None else str(args.completions)
         write_jsonl(args.out_dir / "rows.jsonl", rows)
         write_jsonl(args.out_dir / "details.jsonl", details)
