@@ -1,0 +1,73 @@
+# Wallfacer Route C (GRPO-ROUTES.md section 3, recipe step 4): offline GRPO of Qwen3.6-35B-A3B on decision-turn
+# groups, LoRA on 1 H200 in Halo's hopper image. Each row is one prefix (an episode's history up to its final submit
+# turn, wallfacer/rft/branch.py) with K final turns sampled from it by wallfacer/launch/modal_branch_sample.py and
+# their env rewards. Each completion is one assistant message, so only that turn's tokens are trained (the collator
+# masks the prompt; checked on CPU with the Qwen3.6 tokenizer).
+# Launch: `wallfacer/launch/modal_sft.py --trainer offline-grpo --grpo-rows <rows.jsonl> [--go]`, which runs
+# `torchrun --nproc_per_node=1 scripts/training/grpo/offline.py <this config>` in the container.
+#
+# Based on examples/grpo/offline/qwen3_5/offline-grpo-qwen3.6-35b-a3b-gsm8k.yaml (trainer settings), with the
+# template, tokens and adapter of wallfacer-qwen36-rft-sft.yaml so `modal_eval.py --model lora` serves the result the
+# same way (vLLM --max-lora-rank 64). EP=1 on one GPU; LoRA on attention only.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B  # round 1; a later round trains from the previous round's merged weights
+attn_implementation: flash_attention_2
+moe_balancing: none                     # an aux loss is refused on a GRPO trainer; the adapter leaves the router alone
+expert_parallel_size: 1
+
+# --- Dataset ---
+dataset:
+- /workspace/rft/rows.jsonl            # where modal_sft.py ships the scored rows
+tools_field: tools                     # JSON text; Halo parses it and passes tools= to the template
+
+# --- Tokens & chat template: the file the sampler's server rendered with ---
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja
+force_chat_template: true
+pad_token: <|endoftext|>
+eos_token: <|im_end|>
+
+# --- Offline GRPO ---
+advantage_method: quantile_norm
+drop_degenerate_groups: true            # a group with one reward carries no gradient
+loss_type: dapo
+kl_beta: 0.0
+max_prompt_length: null                 # never cut a prefix: the decision depends on every reading (max 31.5k tokens)
+max_completion_length: 4096             # the sampler's per-turn cap (thinking 3072 + answer 1024)
+use_chunked_grpo_logprobs: true         # no fp32 [T, 248k] logits plane
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 32
+num_train_epochs: 1.0
+learning_rate: 1.0e-05                  # LoRA, above the 5e-6 full fine-tuning recipe [INFERENCE]
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 3
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true                   # a MoE runs reentrant gradient checkpointing
+seed: 0
+
+# --- PEFT: as wallfacer-qwen36-35b-a3b.yaml ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Checkpointing & logging ---
+output_dir: /workspace/checkpoints/wallfacer-qwen36-offline-grpo-lora  # modal_sft.py returns the last adapter
+save_strategy: epoch
+save_only_model: true
+eval_strategy: "no"
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+dataloader_drop_last: false             # a few hundred rows: keep the last partial step

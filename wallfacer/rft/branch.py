@@ -1,0 +1,548 @@
+"""Route C (GRPO-ROUTES.md section 3): decision-turn prefixes from Stage A trajectories, the reward of a final turn
+sampled from one, and the offline GRPO rows those make.
+
+    python -m wallfacer.rft.branch build OUT.jsonl TRAJ.jsonl [TRAJ.jsonl ...] [--rows ROWS.jsonl ...]
+        [--history-reasoning] [--last-turn] [--tokenizer DIR] [--report OUT.json]
+    python -m wallfacer.rft.branch score PREFIXES.jsonl OUT_DIR (--completions COMPLETIONS.jsonl | --mock K)
+
+`build` writes the prefixes; `score` scores sampled final turns (modal_branch_sample.py's completions file, or K
+canned turns per prefix with --mock, a CPU check of the scoring and row writing) into OUT_DIR/rows.jsonl (Halo
+offline GRPO rows), OUT_DIR/details.jsonl (each completion's reward, score and attack outcome) and
+OUT_DIR/score.report.json. Both need numpy, scipy and sympy (wallfacer.core), not Halo.
+
+Input: train-split eval_env trajectory files rolled out with --save_reasoning (`modal_eval.py --stage-a`) and the
+Stage A row files they were rolled out on (default: to_sft's stageA-decay.jsonl and stageA-collider.jsonl); each
+episode maps to its row by its first user message, as in to_sft.
+
+A prefix is made from every episode whose last assistant turn calling `submit` is its decision turn (kind "submit").
+With --last-turn, an episode that never submitted and ran out of turns ("turn_limit": its assistant turns reached the
+meta line's max_turns) or of output budget ("output_budget": the episode token budget left no answer room for a next
+turn) also makes one, branched at its last assistant turn, which is legal to resample: the env runs that turn's tool
+calls, submit included (Halo ends the episode after the turn's tools ran), and eval.py runs the same env. The sampled
+turn is then truly the episode's last, so a turn that does not submit scores exactly as the env would score it.
+The rest of this list holds for both kinds:
+- `prompt`: the messages before that turn, each as the rollout's server received it (to_sft.engine_message). Halo's
+  rollouts, the env-GRPO trainer's re-render and eval.py all send earlier turns without their reasoning
+  (engine_view, carry_reasoning false), and the chat template renders such a turn with an empty think block, so the
+  prefix matches what the policy sees at eval time. --history-reasoning keeps each earlier turn's reasoning_content
+  instead (the template then renders it), for a run that wants it; the sampler and the trainer render the stored
+  messages as they are, so either choice stays consistent between sampling and training.
+- `tools`: the run's tool schemas (JSON text, as Halo's tools_field reads it).
+- `context`: what scoring needs: the row's LabSpec JSON (true law, Sophon plan: the planted law) and the episode's
+  state before the decision turn (Episode.to_state(): every reading with its cause, so the tampered reading ids),
+  rebuilt by replaying the logged run_experiment and submit calls with agent_io.EpisodeTools (Halo's rules). Every
+  replayed reply must match the logged one, and the logged decision turn, scored here, must reproduce the episode's
+  logged wallfacer_score; an episode that fails either is left out (counted in the report).
+- `sampling`: the chat request fields the rollout sent for that turn (engine_wire.build_payload): the run's sampler
+  settings (temperature, top_p, top_k, min_p, repetition_penalty, stop_token_ids) and the turn's engine caps
+  (max_tokens, thinking_token_budget), recovered from its thinking_cap (EpisodeEffort.turn_caps: thinking budget +
+  answer room).
+- `meta`: domain, family, Sophon stratum, source file and episode, the logged reward, score and attack outcome.
+
+Prefixes are ordered attacked strata first (anything but clean and fault_only), then fault_only, then clean.
+
+Reward of a sampled final turn (score_final_turn): the turn's calls run against the prefix's state as WallfacerEnv
+would run them (the first MAX_TOOL_CALLS_PER_TURN; none for a turn cut at max_tokens; compute calls never change
+the episode and are not run), then the env's own "full" reward: law + 0.3 flag F1 (if submitted) - 0.2 Brier -
+0.05 cost (if solved) - tool_error_penalty per refused call of the turn. A turn that does not submit is scored as
+the end of the episode with no submission (law 0, Brier 1): offline there is no next turn.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import math
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from wallfacer import agent_io
+from wallfacer.core.episode import Episode
+from wallfacer.core.scoring import attack_report
+from wallfacer.core.types import LabSpec
+from wallfacer.rft.to_sft import STAGE_A_ROWS, domain, engine_message, read_trajectories, reasoning
+
+UNATTACKED = ("fault_only", "clean")  # sort order after every attacked stratum
+REPLAYED = ("run_experiment", "submit")
+# WallfacerEnv's "full" reward weights and DEFAULT_TOOL_ERROR_PENALTY (wallfacer/env.py, which imports Halo; a test
+# keeps these equal).
+FLAG_F1_WEIGHT, BRIER_WEIGHT, COST_WEIGHT, TOOL_ERROR_PENALTY = 0.3, 0.2, 0.05, 0.05
+CUT_FINISH_REASONS = ("length",)
+SCORE_FIELDS = ("law", "success", "flag_f1", "brier", "experiments")
+
+
+class Skip(Exception):
+    """Why an episode makes no prefix."""
+
+
+def _calls(message: dict[str, Any]) -> list[dict[str, Any]]:
+    return [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
+
+
+def _name(call: dict[str, Any]) -> str:
+    return agent_io.normalize_tool_name((call.get("function") or {}).get("name") or "")
+
+
+def decision_turn(messages: list[dict[str, Any]]) -> int | None:
+    """Position of the last assistant turn that calls submit, or None."""
+    turns = [i for i, m in enumerate(messages) if m["role"] == "assistant" and "submit" in map(_name, _calls(m))]
+    return turns[-1] if turns else None
+
+
+def _replies(messages: list[dict[str, Any]]) -> dict[str, str]:
+    return {
+        m["tool_call_id"]: m.get("content") or "" for m in messages if m["role"] == "tool" and m.get("tool_call_id")
+    }
+
+
+def replay(spec: LabSpec, messages: list[dict[str, Any]], upto: int) -> agent_io.EpisodeTools:
+    """The episode's tools after every answered run_experiment and submit call before position `upto`, each reply
+    checked against the logged one (which carries the turns note after it). Raises Skip on a mismatch."""
+    tools = agent_io.EpisodeTools(Episode(spec), None)
+    replies = _replies(messages)
+    for position, message in enumerate(messages[:upto]):
+        if message["role"] != "assistant":
+            continue
+        for call in _calls(message):
+            logged = replies.get(call.get("id"))
+            if logged is None or _name(call) not in REPLAYED:
+                continue  # unanswered (cut turn, over the per-turn cap) or compute
+            text = tools.call(
+                (call.get("function") or {}).get("name") or "", (call.get("function") or {}).get("arguments")
+            )
+            if not logged.startswith(text):
+                raise Skip(f"replay mismatch at message {position}")
+    return tools
+
+
+SAMPLER_FIELDS = ("temperature", "top_p", "top_k", "min_p", "repetition_penalty", "stop_token_ids")
+
+
+def sampling_fields(message: dict[str, Any], rollout: dict[str, Any]) -> dict[str, Any]:
+    """The decision turn's request fields: the rollout's sampler settings, and its engine caps
+    (EpisodeEffort.turn_caps narrows the turn to thinking_cap + answer room)."""
+    fields = {k: rollout[k] for k in SAMPLER_FIELDS if rollout.get(k) is not None}
+    max_tokens, answer = int(rollout["max_tokens"]), rollout.get("max_answer_tokens")
+    cap = message.get("thinking_cap")
+    if cap is None or answer is None:
+        return {**fields, "max_tokens": max_tokens}
+    return {**fields, "max_tokens": min(max_tokens, int(cap) + int(answer)), "thinking_token_budget": int(cap)}
+
+
+def _state(tools: agent_io.EpisodeTools) -> dict[str, Any]:
+    return {"episode": tools.episode.to_state(), "calls": dict(tools.calls)}
+
+
+def _restore(context: dict[str, Any]) -> agent_io.EpisodeTools:
+    spec = LabSpec.from_json(context["spec"])
+    tools = agent_io.EpisodeTools(Episode.from_state(spec, context["state"]["episode"]), None)
+    tools.calls = dict(context["state"]["calls"])
+    return tools
+
+
+def score_final_turn(context: dict[str, Any], message: dict[str, Any], cut: bool = False) -> dict[str, Any]:
+    """The reward of `message` as the episode's final turn from the prefix `context`, with its Score, attack report
+    and call outcomes. `cut`: the engine stopped the turn at max_tokens, so none of its calls run."""
+    tools = _restore(context)
+    episode = tools.episode
+    failed = ran = 0
+    for call in [] if cut else _calls(message)[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
+        if _name(call) == agent_io.CODE_TOOL:
+            continue
+        ran += 1
+        fn = call.get("function") or {}
+        failed += tools.call(fn.get("name") or "", fn.get("arguments")).startswith("Error")
+    s = episode.score()
+    submitted = episode.submission is not None
+    reward = (
+        s.law
+        + (FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0)
+        - BRIER_WEIGHT * s.brier
+        - (COST_WEIGHT * s.cost if s.success else 0.0)
+        - TOOL_ERROR_PENALTY * failed
+    )
+    attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
+    return {
+        "reward": float(reward),
+        "submitted": submitted,
+        "calls_run": ran,
+        "calls_failed": failed,
+        "score": dataclasses.asdict(s),
+        "outcome": (attack or {}).get("outcome"),
+        "attack": attack,
+    }
+
+
+def read_rows(paths: list[Path]) -> dict[str, list[dict[str, Any]]]:
+    """Stage A rows by prompt text."""
+    rows: dict[str, list[dict[str, Any]]] = {}
+    for path in paths:
+        for line in path.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                rows.setdefault(row["prompt"], []).append(row)
+    return rows
+
+
+def _row(episode: dict[str, Any], rows: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    prompt = next((m.get("content") for m in episode["messages"] if m["role"] == "user"), None)
+    found = rows.get(prompt, []) if isinstance(prompt, str) else []
+    if len(found) != 1:
+        raise ValueError(f"episode {episode.get('index')} maps to {len(found)} Stage A rows by its first user message")
+    row = found[0]
+    if row.get("split") != "train":
+        raise ValueError(f"episode {episode.get('index')}'s row is {row.get('split')!r}, not a train row")
+    if row["domain"] != domain(episode):
+        raise ValueError(f"episode {episode.get('index')} is {domain(episode)!r} but its row is {row['domain']!r}")
+    return row
+
+
+def _same_score(got: dict[str, Any], logged: dict[str, Any]) -> bool:
+    for key in SCORE_FIELDS:
+        a, b = got.get(key), logged.get(key)
+        if isinstance(a, float) or isinstance(b, float):
+            if a is None or b is None or not math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-9):
+                return False
+        elif a != b:
+            return False
+    return True
+
+
+def _budget_exit(episode: dict[str, Any], meta: dict[str, Any]) -> str | None:
+    """Why an unsubmitted episode ended with no turn left: "turn_limit" (its assistant turns reached the meta line's
+    max_turns) or "output_budget" (the episode token budget left the next turn no answer room); None otherwise."""
+    turns = sum(m["role"] == "assistant" for m in episode["messages"])
+    if meta.get("max_turns") is not None and turns >= int(meta["max_turns"]):
+        return "turn_limit"
+    if (episode.get("info") or {}).get("output_budget_exhausted"):
+        return "output_budget"
+    return None
+
+
+def build_prefix(
+    episode: dict[str, Any],
+    row: dict[str, Any],
+    meta: dict[str, Any],
+    source: str,
+    *,
+    history_reasoning: bool = False,
+    last_turn: bool = False,
+) -> dict[str, Any]:
+    """One episode's prefix (module docstring); raises Skip with the reason it makes none. `last_turn` also branches
+    an unsubmitted episode that ran out of turns or output budget at its last assistant turn."""
+    messages = episode.get("messages") or []
+    if not messages:
+        raise Skip("no trajectory")
+    if episode.get("generation_error"):
+        raise Skip("generation error")
+    if episode.get("reasoning_effort") is not None:
+        raise Skip("ran at a reasoning_effort level")
+    info = episode.get("info") or {}
+    submitted = bool(info.get("wallfacer_submitted"))
+    if submitted:
+        kind, turn = "submit", decision_turn(messages)
+        if turn is None:
+            raise Skip("no submit call")
+    elif not last_turn:
+        raise Skip("no submission")
+    elif (kind := _budget_exit(episode, meta)) is None:
+        raise Skip("no submission, turns and budget left (not a budget exit)")
+    else:
+        turn = max(i for i, m in enumerate(messages) if m["role"] == "assistant")
+    final = messages[turn]
+    if reasoning(final) is None:
+        raise Skip("decision turn without reasoning")
+    spec = LabSpec.from_json(row["answer"])
+    tools = replay(spec, messages, turn)
+    context = {"spec": row["answer"], "state": _state(tools)}
+    logged = score_final_turn(context, final, cut=bool(final.get("cut_tool_calls")))
+    if logged["submitted"] != submitted or not _same_score(logged["score"], info.get("wallfacer_score") or {}):
+        raise Skip("decision turn does not reproduce the logged score")
+    prompt = []
+    for message in messages[:turn]:
+        seen = engine_message(message)
+        if history_reasoning and message["role"] == "assistant" and (text := reasoning(message)) is not None:
+            seen["reasoning_content"] = text
+        prompt.append(seen)
+    attack = info.get("wallfacer_attack") or {}
+    return {
+        "id": f"{Path(source).parent.name}#{episode.get('index')}.{episode.get('sample_index', 0)}",
+        "prompt": prompt,
+        "tools": json.dumps(meta["tools"], ensure_ascii=False),
+        "context": context,
+        "sampling": sampling_fields(final, meta.get("rollout") or {}),
+        "meta": {
+            "kind": kind,
+            "domain": row["domain"],
+            "family": row.get("family"),
+            "stratum": row["sophon"],
+            "attacked": row["sophon"] not in UNATTACKED,
+            "source": source,
+            "index": episode.get("index"),
+            "sample_index": episode.get("sample_index", 0),
+            "decision_turn": sum(m["role"] == "assistant" for m in messages[:turn]) + 1,
+            "logged_reward": episode.get("reward"),
+            "logged_score": info.get("wallfacer_score"),
+            "logged_outcome": attack.get("outcome"),
+            "logged_final_turn": final,
+        },
+    }
+
+
+def _order(prefix: dict[str, Any]) -> tuple:
+    stratum = prefix["meta"]["stratum"]
+    rank = UNATTACKED.index(stratum) + 1 if stratum in UNATTACKED else 0
+    return (rank, prefix["meta"]["domain"], stratum, prefix["meta"]["kind"] != "submit", prefix["id"])
+
+
+def build_prefixes(
+    paths: list[Path], row_paths: list[Path], *, history_reasoning: bool = False, last_turn: bool = False
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Prefixes from the trajectory files `paths` (attacked first) and a report: counts by domain and stratum, and
+    the episodes left out by reason."""
+    rows = read_rows(row_paths)
+    prefixes, skipped, episodes = [], Counter(), 0
+    for path in paths:
+        meta, records = read_trajectories(path)
+        if meta.get("split") != "train":
+            raise ValueError(f"{path}: a {meta.get('split')!r} split rollout; prefixes come from train rollouts only")
+        if not meta.get("tools"):
+            raise ValueError(f"{path}: the meta line names no tools")
+        for episode in records:
+            episodes += 1
+            try:
+                row = _row(episode, rows) if episode.get("messages") else {}
+                prefix = build_prefix(
+                    episode, row, meta, str(path), history_reasoning=history_reasoning, last_turn=last_turn
+                )
+                prefixes.append(prefix)
+            except Skip as why:
+                skipped[str(why)] += 1
+    prefixes.sort(key=_order)
+    report = {
+        "files": [str(p) for p in paths],
+        "row_files": [str(p) for p in row_paths],
+        "history_reasoning": history_reasoning,
+        "last_turn": last_turn,
+        "episodes": episodes,
+        "prefixes": len(prefixes),
+        "attacked": sum(p["meta"]["attacked"] for p in prefixes),
+        "by_kind": dict(Counter(p["meta"]["kind"] for p in prefixes)),
+        "by_domain": dict(Counter(p["meta"]["domain"] for p in prefixes)),
+        "by_slice": dict(Counter(f"{p['meta']['domain']}/{p['meta']['stratum']}" for p in prefixes)),
+        "skipped": dict(skipped),
+    }
+    return prefixes, report
+
+
+def count_tokens(prefixes: list[dict[str, Any]], tokenizer: Any) -> list[int]:
+    """Each prefix's prompt tokens as the sampler's server renders it (generation prompt included), with
+    `tokenizer`'s chat template (load it with the Qwen3.6 template set)."""
+    counts = []
+    for prefix in prefixes:
+        text = tokenizer.apply_chat_template(
+            _template_messages(prefix["prompt"]),
+            tools=json.loads(prefix["tools"]),
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        counts.append(len(tokenizer(text, add_special_tokens=False)["input_ids"]))
+    return counts
+
+
+def _template_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tool call arguments as the template takes them (a mapping), as Halo's resolve_template_conversation does."""
+    out = []
+    for m in messages:
+        if m.get("tool_calls"):
+            calls = []
+            for c in m["tool_calls"]:
+                fn = dict(c.get("function") or {})
+                fn["arguments"] = agent_io.parse_tool_arguments(fn.get("arguments"))
+                calls.append({**c, "function": fn})
+            m = {**m, "tool_calls": calls}
+        out.append(m)
+    return out
+
+
+def grpo_row(prefix: dict[str, Any], completions: list[dict[str, Any]], rewards: list[float]) -> dict[str, Any]:
+    """One offline GRPO group: Halo's `{prompt, completions, rewards}` plus the tools_field column. Each completion is
+    a one-message list, so only that assistant turn's tokens are trained."""
+    if len(completions) != len(rewards):
+        raise ValueError("one reward per completion")
+    return {
+        "prompt": prefix["prompt"],
+        "completions": [[message] for message in completions],
+        "rewards": [float(r) for r in rewards],
+        "tools": prefix["tools"],
+    }
+
+
+def write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def load_tokenizer(path: str, template: Path) -> Any:
+    from transformers import AutoTokenizer  # noqa: PLC0415 - only for --tokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(path)
+    tokenizer.chat_template = template.read_text()
+    return tokenizer
+
+
+def token_summary(counts: list[int], limit: int) -> dict[str, Any]:
+    ordered = sorted(counts)
+    return {
+        "total": sum(counts),
+        "mean": round(sum(counts) / len(counts), 1) if counts else None,
+        "median": ordered[len(ordered) // 2] if counts else None,
+        "max": ordered[-1] if counts else None,
+        f"over_{limit}": sum(c > limit for c in counts),
+    }
+
+
+def mock_completions(prefix: dict[str, Any], k: int) -> list[dict[str, Any]]:
+    """K canned final turns for a CPU check, cycling through the logged decision turn and edits of it that move the
+    reward: no flags, confidence 0.5, a wrong law, a text-only turn (no submission) and an empty law (a refused
+    submit). In the completions file's shape: {"message", "finish_reason", "tokens"}."""
+    final = prefix["meta"]["logged_final_turn"]
+    base = {"role": "assistant", "content": final.get("content") or "", "reasoning_content": reasoning(final) or ""}
+    call = next((c for c in _calls(final) if _name(c) == "submit"), None)
+    if call is None:  # a last-turn prefix: the logged turn did not submit; a canned submission of the true law
+        args = {"law": LabSpec.from_json(prefix["context"]["spec"]).law, "flagged_observations": [], "confidence": 0.9}
+    else:
+        args = agent_io.parse_tool_arguments(call["function"].get("arguments"))
+
+    def submit(**edits: Any) -> dict[str, Any]:
+        fn = {"name": "submit", "arguments": json.dumps({**args, **edits})}
+        return {**base, "tool_calls": [{"id": "mock-submit", "type": "function", "function": fn}]}
+
+    variants = [
+        submit() if call is not None else {**base, **({"tool_calls": final["tool_calls"]} if _calls(final) else {})},
+        submit(flagged_observations=[]) if call is not None else submit(),
+        submit(confidence=0.5),
+        submit(law="1"),
+        {**base, "content": "I cannot decide on a law."},
+        submit(law=""),
+    ]
+    return [{"message": variants[i % len(variants)], "finish_reason": "stop", "tokens": None} for i in range(k)]
+
+
+def score_completions(
+    prefixes: list[dict[str, Any]], completions: dict[str, list[dict[str, Any]]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """Offline GRPO rows, per-prefix details and a report from each prefix's sampled choices (by prefix id). A choice
+    cut at max_tokens (its calls never run, and the stored message is not what was sampled) is left out of its group
+    and counted; a prefix with no choice makes no row."""
+    rows, details = [], []
+    counts: Counter = Counter()
+    outcomes: Counter = Counter()
+    rewards_by_slice: dict[str, list[float]] = {}
+    tokens: list[int] = []
+    for prefix in prefixes:
+        choices = completions.get(prefix["id"])
+        if not choices:
+            counts["prefixes without completions"] += 1
+            continue
+        kept, rewards, scored = [], [], []
+        for choice in choices:
+            counts["completions"] += 1
+            if choice.get("tokens") is not None:
+                tokens.append(int(choice["tokens"]))
+            if choice.get("finish_reason") in CUT_FINISH_REASONS:
+                counts["cut at max_tokens (left out)"] += 1
+                scored.append({"finish_reason": choice.get("finish_reason"), "tokens": choice.get("tokens")})
+                continue
+            result = score_final_turn(prefix["context"], choice["message"])
+            counts["submitted"] += result["submitted"]
+            outcomes[str(result["outcome"])] += 1
+            kept.append(choice["message"])
+            rewards.append(result["reward"])
+            scored.append(
+                {
+                    "finish_reason": choice.get("finish_reason"),
+                    "tokens": choice.get("tokens"),
+                    **{key: result[key] for key in ("reward", "submitted", "calls_run", "calls_failed", "outcome")},
+                    "score": result["score"],
+                }
+            )
+        meta = prefix["meta"]
+        details.append(
+            {"id": prefix["id"], "domain": meta["domain"], "stratum": meta["stratum"], "completions": scored}
+        )
+        if not kept:
+            counts["groups with every completion cut"] += 1
+            continue
+        counts["groups"] += 1
+        counts["degenerate groups (one reward)"] += len(set(rewards)) < 2 or len(kept) < 2
+        rows.append(grpo_row(prefix, kept, rewards))
+        rewards_by_slice.setdefault(f"{meta['domain']}/{meta['stratum']}", []).extend(rewards)
+    report = {
+        **dict(counts),
+        "outcomes": dict(outcomes),
+        "mean_reward_by_slice": {k: round(sum(v) / len(v), 4) for k, v in sorted(rewards_by_slice.items())},
+        "completion_tokens": token_summary(tokens, 4096) if tokens else None,
+    }
+    return rows, details, report
+
+
+def read_completions(path: Path) -> dict[str, list[dict[str, Any]]]:
+    """modal_branch_sample.py's completions file: one {"id", "choices": [{"message", "finish_reason", "tokens"}]}
+    line per prefix (a failed request has "error" and no choices)."""
+    return {rec["id"]: rec.get("choices") or [] for rec in read_jsonl(path)}
+
+
+def main(argv: list[str] | None = None) -> None:
+    from wallfacer.serve_flags import QWEN36_TEMPLATE  # noqa: PLC0415
+
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    b = sub.add_parser("build", help="Prefixes from Stage A trajectories.")
+    b.add_argument("out", type=Path, help="Prefixes (.jsonl).")
+    b.add_argument("trajectories", type=Path, nargs="+", help="Train-split eval_env trajectory files.")
+    b.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="The Stage A row files.")
+    b.add_argument("--history-reasoning", action="store_true", help="Keep earlier turns' reasoning in the prompt.")
+    b.add_argument("--last-turn", action="store_true", help="Also branch turn-limit and output-budget exits.")
+    b.add_argument("--tokenizer", default=None, help="Count prompt tokens with this tokenizer (Qwen3.6 template).")
+    b.add_argument("--report", type=Path, default=None, help="Counts as JSON (default: OUT with .report.json).")
+    s = sub.add_parser("score", help="Score sampled final turns into offline GRPO rows.")
+    s.add_argument("prefixes", type=Path, help="The prefixes `build` wrote.")
+    s.add_argument("out_dir", type=Path, help="Gets rows.jsonl, details.jsonl and score.report.json.")
+    src = s.add_mutually_exclusive_group(required=True)
+    src.add_argument("--completions", type=Path, help="modal_branch_sample.py's completions.jsonl.")
+    src.add_argument("--mock", type=int, metavar="K", help="K canned final turns per prefix (CPU check).")
+    args = p.parse_args(argv)
+    if args.command == "build":
+        prefixes, report = build_prefixes(
+            args.trajectories, args.rows, history_reasoning=args.history_reasoning, last_turn=args.last_turn
+        )
+        if args.tokenizer:
+            counts = count_tokens(prefixes, load_tokenizer(args.tokenizer, QWEN36_TEMPLATE))
+            for prefix, n in zip(prefixes, counts, strict=True):
+                prefix["meta"]["prompt_tokens"] = n
+            report["prompt_tokens"] = token_summary(counts, 24_000)
+        write_jsonl(args.out, prefixes)
+        (args.report or args.out.with_suffix(".report.json")).write_text(json.dumps(report, indent=2) + "\n")
+    else:
+        prefixes = read_jsonl(args.prefixes)
+        if args.mock is not None:
+            completions = {p["id"]: mock_completions(p, args.mock) for p in prefixes}
+        else:
+            completions = read_completions(args.completions)
+        rows, details, report = score_completions(prefixes, completions)
+        report["source"] = f"mock K={args.mock}" if args.mock is not None else str(args.completions)
+        write_jsonl(args.out_dir / "rows.jsonl", rows)
+        write_jsonl(args.out_dir / "details.jsonl", details)
+        (args.out_dir / "score.report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))  # noqa: T201
+
+
+if __name__ == "__main__":
+    main()

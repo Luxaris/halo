@@ -66,3 +66,34 @@ def test_dev_rollouts_refused(tmp_path):
     out = launch(tmp_path, "--trajectories", str(trajectory(tmp_path / "t.jsonl", "dev")))
     assert out.returncode != 0 and "train rollouts only" in out.stderr
     assert not (tmp_path / "stage").exists()
+
+
+def grpo_rows(path, rewards_list):
+    prompt = [{"role": "system", "content": "sys"}, {"role": "user", "content": "task"}]
+    rows = [
+        {"prompt": prompt, "completions": [[{"role": "assistant", "content": str(r)}] for r in rewards],
+         "rewards": rewards, "tools": json.dumps(TOOLS)}
+        for rewards in rewards_list
+    ]  # fmt: skip
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return path
+
+
+def test_offline_grpo_dry_run_plans_and_stages_groups(tmp_path):
+    rows = grpo_rows(tmp_path / "rows.jsonl", [[1.0, 0.0, 0.5], [0.2, 0.2, 0.2]])
+    out = launch(tmp_path, "--trainer", "offline-grpo", "--grpo-rows", str(rows), "--max-usd", "20")
+    assert out.returncode == 0, out.stderr
+    assert "wallfacer-qwen36-offline-grpo.yaml" in out.stdout
+    assert "2 groups, 6 completions, 1 groups with a single reward (dropped)" in out.stdout
+    assert "x 1 epochs" in out.stdout and "= $20.00" in out.stdout
+    (staged,) = (tmp_path / "stage").glob("ogrpo-*/rows.jsonl")
+    assert staged.read_text() == rows.read_text()
+
+
+def test_offline_grpo_refuses_all_degenerate_groups_and_trajectories(tmp_path):
+    rows = grpo_rows(tmp_path / "rows.jsonl", [[0.2, 0.2]])
+    out = launch(tmp_path, "--trainer", "offline-grpo", "--grpo-rows", str(rows))
+    assert out.returncode != 0 and "nothing to train" in out.stderr
+    traj = trajectory(tmp_path / "t.jsonl", "train")
+    out = launch(tmp_path, "--trainer", "offline-grpo", "--trajectories", str(traj))
+    assert out.returncode != 0 and "takes --grpo-rows" in out.stderr

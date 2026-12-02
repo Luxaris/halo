@@ -3,13 +3,14 @@
 #
 #   bash wallfacer/launch/job_train.sh CONFIG OUTPUT_DIR SERVER_URL DATA_SRC
 #
-# 1. builds the save_to_disk dataset the config names (/wfdata/wallfacer-env) from DATA_SRC/{train,dev}.jsonl;
-# 2. waits for the vLLM server's /health (a 35B load takes 10 to 20 min; the trainer's own probe gives up at 180 s);
-# 3. runs wallfacer/train.py with --rollout_server_url=SERVER_URL and --output_dir=OUTPUT_DIR.
+# 1. installs tilelang 0.1.16 on the image's Python, keeping its torch, triton, NCCL and cuBLAS (see below);
+# 2. builds the save_to_disk dataset the config names (/wfdata/wallfacer-env) from DATA_SRC/{train,dev}.jsonl;
+# 3. waits for the vLLM server's /health (a 35B load takes 10 to 20 min; the trainer's own probe gives up at 180 s);
+# 4. runs wallfacer/train.py with --rollout_server_url=SERVER_URL and --output_dir=OUTPUT_DIR.
 # On exit, if WF_SERVER_JOB names the HF server job (namespace/id), it cancels that job so the server stops billing
 # when training ends or fails.
 set -euo pipefail
-[[ $# -eq 4 ]] || { sed -n '2,10p' "$0"; exit 2; }
+[[ $# -eq 4 ]] || { sed -n '2,11p' "$0"; exit 2; }
 config=$1 output_dir=$2 server_url=$3 data_src=$4
 
 cancel_server() {
@@ -24,6 +25,20 @@ trap cancel_server EXIT
 
 cd "$(dirname "$0")/../.."
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+
+# The image's triton 3.6.0 + fla 0.6.0 refuse Qwen3.6's gated delta rule backward on Hopper (fla #640); with tilelang
+# installed fla routes chunk_bwd_dqkwg to it (modal_sft.py does the same; wallfacer/upstream/04-*.md). A plain
+# install would also swap the image's NCCL 2.31.2 for 2.28.9 and its cuBLAS for 13.1 (tilelang's pins), and the
+# trainer's NCCL weight sync talks to the vLLM image's NCCL, so tilelang goes in with --no-deps, plus the two deps
+# the image lacks at the versions the Modal probe resolved. The check refuses any change to those packages.
+pinned='import importlib.metadata as m
+print(" ".join(f"{p}={m.version(p)}" for p in ("torch", "triton", "nvidia-nccl-cu13", "nvidia-cublas")))'
+before=$(python -c "$pinned")
+python -m pip install --no-cache-dir --no-deps tilelang==0.1.16 z3-solver==4.15.4.0 cloudpickle==3.1.3
+after=$(python -c "$pinned")
+[[ $before == "$after" ]] || { echo "tilelang install changed the image: $before -> $after" >&2; exit 1; }
+python -c 'import tilelang; print("tilelang", tilelang.__version__)'
+
 python wallfacer/launch/prepare_data.py --src "$data_src" --out /wfdata/wallfacer-env
 
 echo "waiting for $server_url/health"

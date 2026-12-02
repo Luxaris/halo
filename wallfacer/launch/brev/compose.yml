@@ -14,7 +14,8 @@ services:
       retries: 160
 
   training:
-    # One-shot: build the dataset, wait for the server, train; the base file's interactive shell is replaced.
+    # One-shot: install tilelang, build the dataset, wait for the server, train (job_train.sh); the base file's
+    # interactive shell is replaced.
     command:
       - bash
       - wallfacer/launch/job_train.sh

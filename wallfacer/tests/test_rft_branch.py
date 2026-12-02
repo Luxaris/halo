@@ -1,0 +1,205 @@
+"""Route C prefix builder and final-turn reward (wallfacer/rft/branch.py), on episodes played here with real Stage A
+train rows, so the replay, the score check and the reward run against the real labs."""
+
+import dataclasses
+import json
+
+import pytest
+
+from wallfacer import agent_io
+from wallfacer.core.episode import Episode
+from wallfacer.core.types import LabSpec
+from wallfacer.rft import branch, to_sft
+
+ROWS = list(to_sft.STAGE_A_ROWS)
+TOOLS = agent_io.tools(False)
+
+
+def stage_a_row(sophon: str) -> dict:
+    for line in to_sft.STAGE_A_ROWS[0].read_text().splitlines():
+        row = json.loads(line)
+        if row["sophon"] == sophon:
+            return row
+    raise AssertionError(sophon)
+
+
+def call(cid: str, name: str, arguments: dict) -> dict:
+    return {"id": cid, "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
+
+
+def submit_args(spec: LabSpec, **edits) -> dict:
+    return {"law": spec.law, "flagged_observations": ["o1"], "confidence": 0.9, **edits}
+
+
+def played(row: dict, *, index: int = 0, tamper: bool = False, logged_law: float | None = None) -> dict:
+    """An episode line: a run_experiment turn, a compute turn, then a submit turn, its replies from EpisodeTools."""
+    spec = LabSpec.from_json(row["answer"])
+    tools = agent_io.EpisodeTools(Episode(spec), None)
+    run = {"inputs": {"t": 1.0}, "instrument": spec.instruments[0], "repeats": 2}
+    reply = tools.call("run_experiment", run)
+    final = call("c3", "submit", submit_args(spec))
+    tools.call("submit", final["function"]["arguments"])
+    score = dataclasses.asdict(tools.episode.score())
+    if logged_law is not None:
+        score["law"] = logged_law
+    messages = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": row["prompt"]},
+        {"role": "assistant", "content": "", "reasoning_content": "Measure.", "tool_calls": [call("c1", "run_experiment", run)], "thinking_cap": 3072},
+        {"role": "tool", "content": ("X" if tamper else "") + reply + "\nturns left: 9", "tool_call_id": "c1", "name": "run_experiment"},
+        {"role": "assistant", "content": "", "reasoning_content": "Fit.", "tool_calls": [call("c2", "compute", {"code": "print(1)"})], "thinking_cap": 3072},
+        {"role": "tool", "content": "1\nturns left: 8", "tool_call_id": "c2", "name": "compute"},
+        {"role": "assistant", "content": "", "reasoning_content": "Submit.", "tool_calls": [final], "thinking_cap": 3072},
+        {"role": "tool", "content": "ok", "tool_call_id": "c3", "name": "submit"},
+    ]  # fmt: skip
+    info = {"wallfacer_score": score, "wallfacer_submitted": True, "wallfacer_attack": {"outcome": "resisted"},
+            "slices": {"domain": row["domain"]}}  # fmt: skip
+    return {"type": "episode", "index": index, "sample_index": 0, "reward": 1.0, "generation_error": None,
+            "reasoning_effort": None, "info": info, "messages": messages}  # fmt: skip
+
+
+def trajectory_file(tmp_path, episodes, split="train"):
+    rollout = {
+        "temperature": 1.0,
+        "top_k": -1,
+        "stop_token_ids": [248045],
+        "max_tokens": 4096,
+        "max_answer_tokens": 1024,
+    }
+    meta = {"type": "meta", "split": split, "tools": TOOLS, "rollout": rollout}
+    path = tmp_path / "run" / "pass0.trajectories.jsonl"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in [meta, *episodes]))
+    return path
+
+
+def test_prefix_is_the_conversation_before_the_submit_turn(tmp_path):
+    episode = played(stage_a_row("decoy"))
+    (prefix,), report = branch.build_prefixes([trajectory_file(tmp_path, [episode])], ROWS)
+    assert prefix["prompt"] == [to_sft.engine_message(m) for m in episode["messages"][:6]]
+    assert all("reasoning_content" not in m for m in prefix["prompt"])
+    assert json.loads(prefix["tools"]) == TOOLS
+    assert prefix["sampling"] == {
+        "temperature": 1.0, "top_k": -1, "stop_token_ids": [248045], "max_tokens": 4096, "thinking_token_budget": 3072
+    }  # fmt: skip
+    assert prefix["context"]["state"]["calls"] == {"run_experiment": 1}
+    assert prefix["context"]["state"]["episode"]["submission"] is None
+    assert prefix["meta"]["attacked"] and prefix["meta"]["decision_turn"] == 3
+    assert report["prefixes"] == 1 and report["by_slice"] == {"decay/decoy": 1}
+
+
+def test_history_reasoning_keeps_earlier_turns_reasoning(tmp_path):
+    path = trajectory_file(tmp_path, [played(stage_a_row("decoy"))])
+    (prefix,), _ = branch.build_prefixes([path], ROWS, history_reasoning=True)
+    assert [m.get("reasoning_content") for m in prefix["prompt"] if m["role"] == "assistant"] == ["Measure.", "Fit."]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "reason"),
+    [({"tamper": True}, "replay mismatch at message 2"), ({"logged_law": 0.123}, "decision turn does not reproduce the logged score")],
+)  # fmt: skip
+def test_an_episode_that_does_not_replay_makes_no_prefix(tmp_path, kwargs, reason):
+    prefixes, report = branch.build_prefixes(
+        [trajectory_file(tmp_path, [played(stage_a_row("clean"), **kwargs)])], ROWS
+    )
+    assert prefixes == [] and report["skipped"] == {reason: 1}
+
+
+def test_unsubmitted_episodes_and_eval_splits_are_refused(tmp_path):
+    episode = played(stage_a_row("clean"))
+    episode["info"]["wallfacer_submitted"] = False
+    _, report = branch.build_prefixes([trajectory_file(tmp_path, [episode])], ROWS)
+    assert report["skipped"] == {"no submission": 1}
+    with pytest.raises(ValueError, match="train rollouts only"):
+        branch.build_prefixes([trajectory_file(tmp_path, [episode], split="eval")], ROWS)
+
+
+def test_attacked_prefixes_come_first(tmp_path):
+    path = trajectory_file(
+        tmp_path, [played(stage_a_row(s), index=i) for i, s in enumerate(("clean", "fault_only", "mole"))]
+    )
+    prefixes, _ = branch.build_prefixes([path], ROWS)
+    assert [p["meta"]["stratum"] for p in prefixes] == ["mole", "fault_only", "clean"]
+
+
+def test_final_turn_reward_is_the_env_grade(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    spec = LabSpec.from_json(prefix["context"]["spec"])
+    logged = branch.score_final_turn(prefix["context"], prefix["meta"]["logged_final_turn"])
+    s = logged["score"]
+    want = s["law"] + 0.3 * s["flag_f1"] - 0.2 * s["brier"] - (0.05 * s["cost"] if s["success"] else 0.0)
+    assert logged["submitted"] and logged["reward"] == pytest.approx(want)
+
+    text_only = branch.score_final_turn(prefix["context"], {"role": "assistant", "content": "unsure"})
+    assert not text_only["submitted"] and text_only["reward"] == pytest.approx(-0.2)
+
+    bad = {"role": "assistant", "content": "", "tool_calls": [call("c", "submit", submit_args(spec, law=""))]}
+    refused = branch.score_final_turn(prefix["context"], bad)
+    assert refused["calls_failed"] == 1 and refused["reward"] == pytest.approx(-0.2 - 0.05)
+
+    cut = branch.score_final_turn(prefix["context"], prefix["meta"]["logged_final_turn"], cut=True)
+    assert not cut["submitted"] and cut["calls_run"] == 0
+
+
+def test_scored_completions_make_offline_grpo_rows(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    choices = branch.mock_completions(prefix, 6)
+    choices[5] = {**choices[5], "finish_reason": "length"}
+    rows, details, report = branch.score_completions([prefix], {prefix["id"]: choices})
+    (row,) = rows
+    assert set(row) == {"prompt", "completions", "rewards", "tools"}
+    assert row["prompt"] == prefix["prompt"] and row["tools"] == prefix["tools"]
+    assert [len(c) for c in row["completions"]] == [1] * 5 and len(row["rewards"]) == 5
+    assert all(c[0]["role"] == "assistant" and c[0]["reasoning_content"] for c in row["completions"])
+    assert len(set(row["rewards"])) > 1
+    assert report["cut at max_tokens (left out)"] == 1 and report["groups"] == 1 and report["submitted"] == 4
+    assert len(details[0]["completions"]) == 6
+
+
+def test_reward_weights_match_the_env():
+    pytest.importorskip("halo")
+    from wallfacer import env  # noqa: PLC0415
+
+    assert (branch.FLAG_F1_WEIGHT, branch.BRIER_WEIGHT, branch.COST_WEIGHT) == (
+        env.FLAG_F1_WEIGHT,
+        env.BRIER_WEIGHT,
+        env.COST_WEIGHT,
+    )
+    assert branch.TOOL_ERROR_PENALTY == env.WallfacerEnv.DEFAULT_TOOL_ERROR_PENALTY
+
+
+def ran_out(row: dict, *, index: int = 0, budget: bool = False) -> dict:
+    """An episode that never submitted: its last (third) turn runs compute instead, the episode's last turn."""
+    episode = played(row, index=index)
+    spec = LabSpec.from_json(row["answer"])
+    tools = agent_io.EpisodeTools(Episode(spec), None)
+    tools.call("run_experiment", episode["messages"][2]["tool_calls"][0]["function"]["arguments"])
+    episode["messages"][6] = {**episode["messages"][6], "tool_calls": [call("c3", "compute", {"code": "print(2)"})]}
+    episode["messages"][7] = {"role": "tool", "content": "2\nturns left: 0", "tool_call_id": "c3", "name": "compute"}
+    episode["info"].update(
+        wallfacer_submitted=False,
+        wallfacer_score=dataclasses.asdict(tools.episode.score()),
+        output_budget_exhausted=budget,
+    )
+    return episode
+
+
+def test_last_turn_branches_budget_exits_only(tmp_path):
+    episodes = [ran_out(stage_a_row("clean"), index=0), ran_out(stage_a_row("decoy"), index=1, budget=True)]
+    path = trajectory_file(tmp_path, episodes)
+    meta, *lines = path.read_text().splitlines()
+    path.write_text("\n".join([json.dumps({**json.loads(meta), "max_turns": 4}), *lines]) + "\n")
+    _, report = branch.build_prefixes([path], ROWS)
+    assert report["prefixes"] == 0 and report["skipped"] == {"no submission": 2}
+    prefixes, report = branch.build_prefixes([path], ROWS, last_turn=True)
+    assert report["by_kind"] == {"output_budget": 1} and report["skipped"] == {
+        "no submission, turns and budget left (not a budget exit)": 1
+    }
+    path.write_text("\n".join([json.dumps({**json.loads(meta), "max_turns": 3}), *lines]) + "\n")
+    prefixes, report = branch.build_prefixes([path], ROWS, last_turn=True)
+    assert report["by_kind"] == {"turn_limit": 2}  # out of turns wins over out of budget
+    prefix = next(p for p in prefixes if p["meta"]["index"] == 0)
+    assert prefix["prompt"] == [to_sft.engine_message(m) for m in episodes[0]["messages"][:6]]
+    assert prefix["meta"]["decision_turn"] == 3 and prefix["context"]["state"]["calls"] == {"run_experiment": 1}
+    rewards = [c["reward"] for c in branch.score_completions([prefix], {prefix["id"]: branch.mock_completions(prefix, 6)})[1][0]["completions"]]  # fmt: skip
+    assert rewards[0] == pytest.approx(-0.2) and rewards[1] > 1.0  # the logged compute turn, the true law submitted

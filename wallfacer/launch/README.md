@@ -5,10 +5,12 @@ Every script here is a dry run unless given `--go`: it prints the exact commands
 | File | What it does |
 |---|---|
 | `hf_jobs.sh {stage,probe,smoke,main,cancel-all}` | HF Jobs network group: h200 vLLM server + h200 trainer (`human-docs/huggingface-jobs.md`, "Online GRPO in a network group") |
-| `job_train.sh` | trainer entrypoint inside the hopper image, on HF Jobs and on Brev: builds the dataset, waits for the server, trains, cancels the HF server job on exit |
+| `job_train.sh` | trainer entrypoint inside the hopper image, on HF Jobs and on Brev: installs tilelang 0.1.16 (`--no-deps`, so the image's NCCL stays), builds the dataset, waits for the server, trains, cancels the HF server job on exit |
 | `prepare_data.py` | train.jsonl + dev.jsonl (sha256-checked) to the `save_to_disk` dir `/wfdata/wallfacer-env` the configs name |
 | `brev/` | the same two-container layout on one 2x H200 Brev VM, through Halo's `docker-compose.vllm.yml` (`brev/README.md`) |
 | `modal_eval.py` | Phase 5: vLLM on 1 Modal H200 (base, or base + LoRA) and `wallfacer/eval.py` on the frozen test set for N seeds |
+| `modal_sft.py` | RFT Stage B LoRA SFT on 1 Modal H200; with `--trainer offline-grpo` the Route C offline GRPO round on `modal_branch_sample.py`'s rows |
+| `modal_branch_sample.py` | Route C: K final turns per Stage A decision-turn prefix (`wallfacer/rft/branch.py`; `--last-turn` adds turn-limit and output-budget exits) on 1 Modal H200, scored into offline GRPO rows |
 
 ## How code and data reach a job
 
