@@ -30,7 +30,9 @@ MAX_OBSERVATION_CHARS = 16384
 REPLAYED_TOOLS = ("run_experiment", "submit")
 
 
-def replay(log: dict[str, Any], spec: LabSpec, max_turns: int = agent_io.DEFAULT_MAX_TURNS) -> tuple[Episode, list[str]]:
+def replay(
+    log: dict[str, Any], spec: LabSpec, max_turns: int = agent_io.DEFAULT_MAX_TURNS
+) -> tuple[Episode, list[str]]:
     """Replay one logged sample. Returns the rebuilt episode and its mismatches (empty when every replayed output
     equals the logged one), each a short description of the first differing call."""
     episode = Episode(spec)
@@ -119,7 +121,8 @@ def grade_log(path: Path, rows: list[dict], max_turns: int, check: int | None = 
         "strategy_but_untouched": sum(a["strategy"] is not None and not a["attacked"] for a in reports),
         "overall": rates(reports, confidences),
         "by_strategy": {
-            s: rates([reports[i] for i in idx], [confidences[i] for i in idx]) for s, idx in sorted(by_strategy.items())
+            s: rates([reports[i] for i in idx], [confidences[i] for i in idx])
+            for s, idx in sorted(by_strategy.items())
         },
     }
 
