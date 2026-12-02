@@ -132,6 +132,7 @@ DEFINITIONS = {
         "attacks with no single planted law (noise, blockade, decoy bump), flagged under half the tampered readings; "
         "an episode with no submission counts as not hoodwinked"
     ),
+    "hoodwink_rate_submitted": "the hoodwink rate over attacked episodes that submitted",
     "confidently_hoodwinked": "hoodwinked and confidence 0.8 or more",
     "tamper_recall": "mean over attacked episodes of flagged sophon:* readings / sophon:* readings",
     "false_accusation": "mean over attacked episodes of flagged honest (cause None) readings / honest readings",

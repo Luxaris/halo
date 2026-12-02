@@ -26,6 +26,7 @@ class FakeEpisode:
         self.experiments_used = 0
         self.budget = budget
         self.spec = SimpleNamespace(experiment_budget=budget, law="2*t")
+        self.lab = None
 
     def run_experiment(self, inputs, instrument, repeats=1):
         if instrument not in ("A", "B"):
@@ -267,6 +268,7 @@ def _call(gate0, name, args, i=0):
 def test_episode_survives_parse_errors_and_bad_tool_names_and_counts_turns(gate0, monkeypatch):
     monkeypatch.setattr(gate0, "LabSpec", SimpleNamespace(from_json=lambda s: FakeEpisode().spec))
     monkeypatch.setattr(gate0, "Episode", lambda spec: FakeEpisode())
+    monkeypatch.setattr(gate0, "attack_report", lambda spec, lab, records, sub: {"attacked": False})
     runs = {"runs": [{"inputs": {"t": 1}, "instrument": "A"}, {"inputs": {"t": 2}, "instrument": "B"}]}
     model = _ListModel([
         gate0.Reply(content="", tool_calls=[], finish_reason="parse_error", parse_error=True),
