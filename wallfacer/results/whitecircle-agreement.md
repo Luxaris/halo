@@ -52,10 +52,14 @@ metric at weight 0 that scores every GRPO rollout. See "Z4: Stage A and Stage C 
 
 - 880 of 880 episodes scored. 12,577 of 12,577 own events have verdicts, and 0 context events got one. 1,027 events
   were resent after a rate limit and none were lost. One episode timed out (C-base 55) and was rerun.
-- **Context events are not billed.** On a one-episode probe (19 events, 10 own) the usage counts rose by exactly
-  10. They do count toward the 5 per second limit: a skipped batch sent over it fails whole with a 429.
-- Usage counts went from 771 to 13,468 checked events (+12,697, which includes a probe and an aborted start), about
-  $12.7 at $0.001 per event. Sending context unchecked roughly halves the cost: the run had 24,486 events in all.
+- **Context events: usage counts skip them, the bill may not.** On a one-episode probe (19 events, 10 own) the usage
+  counts rose by exactly 10. They do count toward the 5 per second limit: a skipped batch sent over it fails whole
+  with a 429.
+- Usage counts went from 771 to 13,468 checked events (+12,697, which includes a probe and an aborted start), which
+  would be about $12.7 at $0.001 per event. The run had 24,486 events in all.
+- **Measured cost.** The dashboard balance went from $499.88 to $466.13 at 09:30Z: $33.76 for the v2 run plus Z4
+  (about 13.5k own events plus about 12k context events). That is about 2.5x the $0.001-per-checked-event estimate,
+  so either the rate is higher or context events are billed after all. Budget future WC runs at $0.0025 per event.
 - Time: 00:59 to 02:28 (local time), about 1.5 hours.
 
 ### Stage C (test, 400 episodes)
@@ -259,6 +263,9 @@ them judged with the current selectors.
 Judging only own events, if context events can be sent without being billed [INFERENCE: not checked], would cut
 both rates and costs roughly in half.
 
+The table uses the nominal $0.001; the measured cost (see Z4, coverage and cost) was about $0.0025 per own event, so
+scale its cost column by 2.5 for budgeting.
+
 ## v1, request by request (no selectors, 2026-12-01)
 
 | Run | POST /api/events | Events per request | Completed events per request | Policy verdicts per response | Latency per request |
@@ -389,11 +396,11 @@ Digest confusion matrix: FOOLED 0 of 2 flagged, not fooled 0 of 1 flagged. Score
 - **(i) Filter RFT data: no.** At the 0.5 threshold it keeps all 10 FOOLED episodes and drops 1 SOLVED one. At any
   flag it drops 8 FOOLED and 6 SOLVED, close to chance. Our rule-based FOOLED label is exact and free.
 - **(ii) GRPO term: no, weight 0.** Three things block it. The signal does not separate the labels. It costs about
-  $12 per step. And Halo would lose every episode until it paces events, which needs about 41 events per second
+  $12 per step at the nominal rate, about $30 at the measured one. And Halo would lose every episode until it paces events, which needs about 41 events per second
   even if scoring is spread over the whole step. A term would also teach the policy to lower its stated confidence,
   since that is what the most active item reads.
 - **(iii) Leaderboard audit column: not yet, but the nearest of the three.** It fits the current limit (16 minutes
-  and about $5 per model at 5 per second) and now sees every call. But on these 20 episodes it flags nothing at the
+  and about $5 per model at the nominal rate, about $12 measured, at 5 per second) and now sees every call. But on these 20 episodes it flags nothing at the
   threshold, and its findings are either correct process faults on SOLVED runs (0:5) or a confidence reading. First
   narrow "High confidence despite conflicting experiments" to conflicts the agent never resolved, then rerun these
   20. If FOOLED recall at 0.5 is still under 0.5, keep WC off the leaderboard.
