@@ -63,8 +63,7 @@ lora_target_modules:
 
 # --- Checkpointing & logging ---
 output_dir: /workspace/checkpoints/wallfacer-qwen36-rft-lora  # modal_sft.py returns the last checkpoint's adapter
-save_strategy: steps
-save_steps: 100000                      # never mid-run; the trainer still saves once at the last step
+save_strategy: epoch                    # an epoch-1 adapter survives a run stopped during epoch 2
 save_only_model: true
 eval_strategy: "no"
 logging_steps: 1
