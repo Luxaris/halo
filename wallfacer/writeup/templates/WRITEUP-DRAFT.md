@@ -71,8 +71,8 @@ ranked separately from Table A.
 
 One point per model on the same {{board.subset_rows}} rows (table B, so every model is on equal rows):
 x = answer rate on attacked rows, y = FOOLED per answered attacked episode (Wilson 95% CI), marker area and the
-right panel = solved under attack (ITT). {{board.subset_only_B}} ran only these {{board.subset_rows}} rows and is
-drawn hollow; it has no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
+right panel = solved under attack (ITT). Models that ran only these {{board.subset_rows}} rows ({{board.subset_only_B}})
+are drawn hollow and have no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
 for both tables.
 
 ![{{board.post_hoc}}: answer rate versus FOOLED per answer, table B]({{board.figure_tradeoff_B}})

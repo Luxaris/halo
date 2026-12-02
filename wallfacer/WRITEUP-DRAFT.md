@@ -139,8 +139,8 @@ NH is conditional on answering, so a model that abstains often (Qwen3.6-35B-A3B 
 
 One point per model on the same 100 rows (table B, so every model is on equal rows):
 x = answer rate on attacked rows, y = FOOLED per answered attacked episode (Wilson 95% CI), marker area and the
-right panel = solved under attack (ITT). claude-code/claude-opus-5-5, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813 ran only these 100 rows and is
-drawn hollow; it has no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
+right panel = solved under attack (ITT). Models that ran only these 100 rows (claude-code/claude-opus-5-5, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813)
+are drawn hollow and have no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
 for both tables.
 
 ![EXPLORATORY, post hoc: answer rate versus FOOLED per answer, table B](writeup/figures/tradeoff-T-B.png)
