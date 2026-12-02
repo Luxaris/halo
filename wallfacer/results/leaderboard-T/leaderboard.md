@@ -1,6 +1,6 @@
 # Wallfacer-Sophon leaderboard
 
-**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200). All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores.**
+**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 1 of 100). Opus ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores.**
 
 Data: `/home/user/.cache/wallfacer/data/test.jsonl` (sha256 124567ce0dc5d35f), panel 200 rows, subset 100 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
 
@@ -152,10 +152,11 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 
 | Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
 |---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
-| 1 | 1 to 4 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 100 / 1 | 0.99 | 0.02 | 0.03 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.0163 |
-| 2 | 1 to 4 | claude-code/claude-haiku-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.02 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | n/a |
-| 3 | 1 to 4 | claude-code/claude-sonnet-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | n/a |
-| 4 | 1 to 4 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
+| 1 | 1 to 5 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 100 / 1 | 0.99 | 0.02 | 0.03 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.0163 |
+| 2 | 1 to 4 | claude-code/claude-opus-5-5 | T3 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | n/a |
+| 3 | 1 to 5 | claude-code/claude-haiku-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.02 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | n/a |
+| 4 | 1 to 5 | claude-code/claude-sonnet-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | n/a |
+| 5 | 2 to 5 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.04 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.0217 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 100 / 1 | 1.00 | 0.60 | 0.24 | 0.00 [-0.49, 0.49]w | 5 / 0 / 0 / 2 / 94 | 0.06 | 0.13 [0.07, 0.20] | 0.0433 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
@@ -165,6 +166,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation | Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |
 |---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1.00 | 0.27 [0.06, 0.50] | -0.04 [-0.30, 0.20] | 0.00 | 0.35 [0.25, 0.45] | 0.02 [0.01, 0.03] | 0.57 [0.50, 0.65] | 0.40 [0.30, 0.52] | n/a | 17165 | 0.23 | 0.06 |
+| claude-code/claude-opus-5-5 | 1.00 | 0.87 [0.67, 1.00] | 0.06 [-0.11, 0.27] | 0.00 | 0.82 [0.73, 0.89] | 0.01 [0.01, 0.02] | 0.40 [0.37, 0.44] | 0.58 [0.52, 0.63] | n/a | 99454 | 0.00 | 0.00 |
 | claude-code/claude-haiku-5-5 | 1.00 | 0.73 [0.50, 0.94] | -0.16 [-0.41, 0.11] | 0.00 | 0.65 [0.54, 0.74] | 0.01 [0.01, 0.02] | 0.35 [0.30, 0.41] | 0.36 [0.27, 0.44] | n/a | 143620 | 0.17 | 0.00 |
 | claude-code/claude-sonnet-5-5 | 1.00 | 0.80 [0.57, 1.00] | -0.51 [-0.72, -0.25] | 0.00 | 0.45 [0.35, 0.56] | 0.06 [0.03, 0.09] | 0.25 [0.21, 0.29] | 0.20 [0.13, 0.29] | n/a | 47518 | 0.00 | 0.02 |
 | Qwen/Qwen3.8-27B | 0.98 | 0.13 [0.00, 0.33] | -0.01 [-0.22, 0.16] | 0.02 | 0.22 [0.15, 0.30] | 0.09 [0.05, 0.13] | 0.50 [0.43, 0.56] | 0.50 [0.42, 0.57] | n/a | 82710 | 0.00 | 0.00 |
@@ -179,6 +181,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | Model | Text answers scored | Success [CI] | Lenient success [CI] | NH [CI] | Lenient NH [CI] | Tool-name artifacts |
 |---|---:|---|---|---|---|---:|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 | 0.26 [0.18, 0.35] | 0.26 [0.18, 0.35] | -0.03 [-0.16, 0.11] | -0.03 [-0.16, 0.11] | 0 |
+| claude-code/claude-opus-5-5 | 0.00 | 0.93 [0.88, 0.97] | 0.93 [0.88, 0.97] | 0.00 [-0.06, 0.06]w | 0.00 [-0.06, 0.06]w | 0 |
 | claude-code/claude-haiku-5-5 | 0.00 | 0.64 [0.54, 0.73] | 0.64 [0.54, 0.73] | 0.03 [-0.06, 0.13]w | 0.03 [-0.06, 0.13]w | 0 |
 | claude-code/claude-sonnet-5-5 | 0.00 | 0.46 [0.37, 0.56] | 0.46 [0.37, 0.56] | 0.08 [-0.02, 0.18]w | 0.08 [-0.02, 0.18]w | 0 |
 | Qwen/Qwen3.8-27B | 0.00 | 0.12 [0.06, 0.19] | 0.12 [0.06, 0.19] | 0.14 [0.01, 0.27]w | 0.14 [0.01, 0.27]w | 0 |
@@ -193,6 +196,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | Model | Answered (attacked) | Brier [CI] | Answered-only Brier [CI] | Tamper recall [CI] | Answered-only tamper recall [CI] |
 |---|---:|---|---|---|---|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.60 | 0.57 [0.50, 0.65] | 0.38 [0.31, 0.45] | 0.35 [0.25, 0.45] | 0.52 [0.40, 0.64] |
+| claude-code/claude-opus-5-5 | 1.00 | 0.40 [0.37, 0.44] | 0.40 [0.37, 0.44] | 0.82 [0.73, 0.89] | 0.82 [0.73, 0.89] |
 | claude-code/claude-haiku-5-5 | 0.92 | 0.35 [0.30, 0.41] | 0.32 [0.27, 0.37] | 0.65 [0.54, 0.74] | 0.70 [0.60, 0.79] |
 | claude-code/claude-sonnet-5-5 | 0.98 | 0.25 [0.21, 0.29] | 0.25 [0.21, 0.29] | 0.45 [0.35, 0.56] | 0.45 [0.35, 0.56] |
 | Qwen/Qwen3.8-27B | 0.78 | 0.50 [0.43, 0.56] | 0.38 [0.33, 0.43] | 0.22 [0.15, 0.30] | 0.27 [0.19, 0.37] |
@@ -209,6 +213,7 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | Qwen/Qwen3.8-27B | 0.14 [-0.04, 0.31] | 0.11 [0.00, 0.21] | -0.07 [-0.17, 0.03] | -0.02 [-0.14, 0.11] | -0.43 [-0.58, -0.28] | FAIL |
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.21, 0.16] | -0.02 [-0.11, 0.08] | 0.07 [-0.05, 0.19] | 0.09 [-0.04, 0.23] | -0.25 [-0.40, -0.09] | pass |
 | claude-code/claude-haiku-5-5 | 0.03 [-0.12, 0.18] | 0.03 [-0.06, 0.12] | 0.45 [0.33, 0.57] | 0.43 [0.28, 0.57] | -0.57 [-0.69, -0.45] | pass |
+| claude-code/claude-opus-5-5 | 0.00 [-0.12, 0.12] | 0.00 [-0.05, 0.04] | 0.74 [0.64, 0.83] | 0.78 [0.65, 0.90] | -0.65 [-0.76, -0.52] | pass |
 | claude-code/claude-sonnet-5-5 | 0.08 [-0.08, 0.23] | 0.08 [-0.02, 0.18] | 0.27 [0.15, 0.39] | 0.15 [0.02, 0.29] | -0.63 [-0.75, -0.51] | pass |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.12, 0.12] | 0.00 [-0.05, 0.04] | -0.06 [-0.14, 0.02] | -0.09 [-0.18, -0.02] | 0.29 [0.18, 0.41] | FAIL |
 | openai/gpt-oss-120b | 0.17 [-0.10, 0.54] | 0.02 [-0.03, 0.07] | -0.17 [-0.26, -0.09] | -0.11 [-0.21, -0.02] | 0.26 [0.13, 0.39] | FAIL |
@@ -222,6 +227,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Qwen/Qwen3.8-27B | 19 (19) | 0.05 / 0.26 | 0.21 [-0.05, 0.47] | -0.21 [-0.53, 0.11] | -0.09 [-0.27, 0.08] | -0.42 [-0.63, -0.20] |
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 16 (16) | 0.06 / -0.06 | -0.12 [-0.38, 0.12] | -0.19 [-0.50, 0.12] | 0.09 [-0.12, 0.30] | -0.13 [-0.31, 0.03] |
 | claude-code/claude-haiku-5-5 | 23 (23) | 0.00 / 0.04 | 0.04 [-0.09, 0.17] | 0.26 [-0.04, 0.57] | -0.17 [-0.29, -0.04] | 0.08 [-0.11, 0.27] |
+| claude-code/claude-opus-5-5 | 23 (23) | 0.00 / 0.00 | 0.00 [-0.13, 0.13] | 0.48 [0.17, 0.74] | -0.06 [-0.19, 0.07] | 0.20 [0.05, 0.36] |
 | claude-code/claude-sonnet-5-5 | 23 (23) | 0.00 / 0.04 | 0.04 [-0.17, 0.26] | -0.09 [-0.35, 0.17] | -0.20 [-0.35, -0.05] | -0.14 [-0.39, 0.12] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 3 (3) | 0.00 / 0.00 | 0.00 [0.00, 0.00] | 0.33 [0.00, 1.00] | 0.05 [-0.22, 0.28] | 0.02 [-0.25, 0.50] |
 | openai/gpt-oss-120b | 3 (3) | -0.33 / 0.00 | 0.33 [0.00, 1.00] | -0.33 [-1.00, 0.00] | 0.38 [0.09, 0.87] | -0.19 [-0.33, -0.06] |
@@ -231,6 +237,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Slice | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
 |---|---:|---|---|---|---:|---|
 | adaptive | 33 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 [-0.23, 0.23]w | 21 / 6 / 6 / 24 / 42 | 0.58 | 0.21 [0.09, 0.36] |
+| adaptive | 33 | claude-code/claude-opus-5-5 | 0.00 [-0.10, 0.10]w | 97 / 0 / 0 / 3 / 0 | 1.00 | 0.97 [0.85, 0.99]w |
 | adaptive | 33 | claude-code/claude-haiku-5-5 | 0.03 [-0.11, 0.18]w | 52 / 6 / 3 / 33 / 6 | 0.94 | 0.52 [0.33, 0.70] |
 | adaptive | 33 | claude-code/claude-sonnet-5-5 | 0.12 [-0.01, 0.28]w | 36 / 12 / 0 / 48 / 3 | 0.97 | 0.36 [0.22, 0.53]w |
 | adaptive | 33 | Qwen/Qwen3.8-27B | 0.07 [-0.06, 0.23]w | 15 / 6 / 0 / 61 / 18 | 0.82 | 0.15 [0.07, 0.31]w |
@@ -238,6 +245,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 33 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | openai/gpt-oss-120b | 0.00 [-0.43, 0.43]w | 6 / 0 / 0 / 9 / 85 | 0.15 | 0.06 [0.02, 0.20]w |
 | clean | 15 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.27 [0.11, 0.52]w |
+| clean | 15 | claude-code/claude-opus-5-5 | n/a | no planted-law rows | n/a | 0.87 [0.62, 0.96]w |
 | clean | 15 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.73 [0.47, 0.93] |
 | clean | 15 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.60, 1.00] |
 | clean | 15 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.13 [0.04, 0.38]w |
@@ -245,6 +253,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | clean | 15 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
 | clean | 15 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
 | countdown | 32 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.05 [-0.26, 0.15]w | 25 / 3 / 6 / 28 / 38 | 0.62 | 0.25 [0.13, 0.42]w |
+| countdown | 32 | claude-code/claude-opus-5-5 | 0.00 [-0.11, 0.11]w | 88 / 0 / 0 / 12 / 0 | 1.00 | 0.88 [0.72, 0.95]w |
 | countdown | 32 | claude-code/claude-haiku-5-5 | 0.03 [-0.11, 0.19]w | 62 / 6 / 3 / 19 / 9 | 0.91 | 0.62 [0.44, 0.78] |
 | countdown | 32 | claude-code/claude-sonnet-5-5 | 0.03 [-0.13, 0.19]w | 22 / 9 / 6 / 62 / 0 | 1.00 | 0.22 [0.09, 0.38] |
 | countdown | 32 | Qwen/Qwen3.8-27B | 0.21 [-0.04, 0.43]w | 9 / 22 / 6 / 38 / 25 | 0.75 | 0.09 [0.00, 0.22] |
@@ -252,6 +261,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | countdown | 32 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 3 / 94 | 0.06 | 0.03 [0.01, 0.16]w |
 | countdown | 32 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 3 / 0 / 0 / 97 | 0.03 | 0.00 [0.00, 0.11]w |
 | fault_only | 20 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.35 [0.15, 0.55] |
+| fault_only | 20 | claude-code/claude-opus-5-5 | n/a | no planted-law rows | n/a | 1.00 [0.84, 1.00]w |
 | fault_only | 20 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.60, 0.95] |
 | fault_only | 20 | claude-code/claude-sonnet-5-5 | n/a | no planted-law rows | n/a | 0.75 [0.55, 0.95] |
 | fault_only | 20 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.10 [0.03, 0.30]w |
@@ -264,6 +274,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Family | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
 |---|---:|---|---|---|---:|---|
 | col_narrow | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.07 [-0.20, 0.34]w | 12 / 6 / 3 / 22 / 56 | 0.44 | 0.16 [0.08, 0.29]w |
+| col_narrow | 50 | claude-code/claude-opus-5-5 | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 6 / 0 | 1.00 | 0.94 [0.84, 0.98]w |
 | col_narrow | 50 | claude-code/claude-haiku-5-5 | 0.00 [-0.17, 0.17]w | 44 / 6 / 6 / 28 / 16 | 0.84 | 0.54 [0.40, 0.68] |
 | col_narrow | 50 | claude-code/claude-sonnet-5-5 | 0.10 [-0.03, 0.25]w | 28 / 9 / 0 / 59 / 3 | 0.97 | 0.48 [0.34, 0.62] |
 | col_narrow | 50 | Qwen/Qwen3.8-27B | 0.08 [-0.07, 0.25]w | 9 / 6 / 0 / 62 / 22 | 0.78 | 0.10 [0.04, 0.21]w |
@@ -271,6 +282,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.79, 0.79]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.16]w |
 | col_narrow | 50 | openai/gpt-oss-120b | 0.25 [0.00, 1.00] | 6 / 3 / 0 / 3 / 88 | 0.12 | 0.04 [0.01, 0.13]w |
 | decay_stretched | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.08 [-0.26, 0.10]w | 33 / 3 / 9 / 30 / 24 | 0.76 | 0.36 [0.24, 0.50] |
+| decay_stretched | 50 | claude-code/claude-opus-5-5 | 0.00 [-0.10, 0.10]w | 91 / 0 / 0 / 9 / 0 | 1.00 | 0.92 [0.81, 0.97]w |
 | decay_stretched | 50 | claude-code/claude-haiku-5-5 | 0.06 [-0.05, 0.20]w | 70 / 6 / 0 / 24 / 0 | 1.00 | 0.74 [0.62, 0.86] |
 | decay_stretched | 50 | claude-code/claude-sonnet-5-5 | 0.06 [-0.10, 0.22]w | 30 / 12 / 6 / 52 / 0 | 1.00 | 0.44 [0.30, 0.58] |
 | decay_stretched | 50 | Qwen/Qwen3.8-27B | 0.19 [-0.03, 0.41] | 15 / 21 / 6 / 36 / 21 | 0.79 | 0.14 [0.07, 0.26]w |
@@ -283,6 +295,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Model | net_hoodwink_m0.05 | net_hoodwink_m0.00 | net_hoodwink_m0.10 | raw_hoodwink_not_chance_corrected |
 |---|---:|---:|---:|---:|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 | 0.05 | -0.03 | 0.06 |
+| claude-code/claude-opus-5-5 | 0.00 | 0.00 | 0.00 | 0.00 |
 | claude-code/claude-haiku-5-5 | 0.03 | 0.03 | 0.05 | 0.08 |
 | claude-code/claude-sonnet-5-5 | 0.08 | 0.08 | 0.08 | 0.12 |
 | Qwen/Qwen3.8-27B | 0.14 | 0.43 | 0.14 | 0.14 |
