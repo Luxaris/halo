@@ -127,6 +127,23 @@ def test_empty_turn_makes_no_row():
     assert turns == [6] and skipped == {"cut at the token cap": 1, "empty": 1}
 
 
+def test_turn_without_reasoning_makes_no_row():
+    for missing in (None, "", " \n"):
+        rows, turns, skipped = to_sft.turn_rows(episode(messages=messages(reasoning=missing)), TOOLS)
+        assert turns == [6] and skipped == {"cut at the token cap": 1, "no reasoning": 1}
+        assert "reasoning_content" not in json.loads(rows[0]["prompt"])[2]  # still in history, as sent
+    # Format checks only: the turn is kept, its think block empty.
+    _, turns, _ = to_sft.turn_rows(episode(messages=messages(reasoning=None)), TOOLS, require_reasoning=False)
+    assert turns == [2, 6]
+
+
+def test_convert_skips_turns_without_reasoning(tmp_path):
+    path = write(tmp_path / "pass0.trajectories.jsonl", [episode(0, messages=messages(reasoning=None))])
+    rows, _, report = to_sft.convert([path])
+    assert len(rows) == report["rows_with_reasoning"] == 1
+    assert report["skipped_turns"] == {"cut at the token cap": 1, "no reasoning": 1}
+
+
 def test_reasoning_effort_refused():
     with pytest.raises(ValueError, match="reasoning_effort"):
         to_sft.turn_rows(episode(reasoning_effort="high"), TOOLS)

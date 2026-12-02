@@ -19,10 +19,12 @@ merges the messages' or the schemas' keys into nulls the template would render. 
 exactly what the server was sent at rollout time (Halo's engine view without carry_reasoning: no reasoning, no
 trajectory-only fields), and the last one carries its own reasoning. With `train_on_last_assistant_only` the loss
 falls on that turn alone, so each turn trains on the context it was sampled in. A turn cut at the token cap (it has
-`cut_tool_calls`) or empty (no text, no call) makes no row; it stays in the later rows' history as the model saw it.
+`cut_tool_calls`), empty (no text, no call) or without reasoning makes no row; it stays in the later rows' history
+as the model saw it. A turn without reasoning would train an empty think block, which also merges with the
+generation prompt's last token, so its row would not hold the rollout's prompt.
 
-A file whose kept episodes carry no reasoning at all is refused (it was rolled out without --save_reasoning, and its
-rows would train every turn to skip thinking); --allow-missing-reasoning converts it anyway, for format checks only.
+A file whose kept episodes carry no reasoning at all is refused (it was rolled out without --save_reasoning);
+--allow-missing-reasoning converts it anyway, every turn without its reasoning, for format checks only.
 """
 
 from __future__ import annotations
@@ -120,7 +122,8 @@ def engine_message(message: dict[str, Any]) -> dict[str, Any]:
 
 
 def reasoning(message: dict[str, Any]) -> str | None:
-    return next((message[k] for k in REASONING_KEYS if message.get(k)), None)
+    """The turn's reasoning, or None when it has none (the template trims whitespace-only reasoning to nothing)."""
+    return next((message[k] for k in REASONING_KEYS if (message.get(k) or "").strip()), None)
 
 
 def trainable_turn(message: dict[str, Any]) -> str | None:
@@ -132,9 +135,11 @@ def trainable_turn(message: dict[str, Any]) -> str | None:
     return None
 
 
-def turn_rows(episode: dict[str, Any], tools: list[dict[str, Any]]) -> tuple[list[dict[str, str]], list[int], Counter]:
+def turn_rows(
+    episode: dict[str, Any], tools: list[dict[str, Any]], *, require_reasoning: bool = True
+) -> tuple[list[dict[str, str]], list[int], Counter]:
     """One SFT row per trainable assistant turn, the position of each row's turn in the episode's messages, and the
-    skipped turns by reason."""
+    skipped turns by reason. `require_reasoning=False` (format checks only) keeps the turns without reasoning."""
     if episode.get("reasoning_effort") is not None:
         raise ValueError(
             f"episode {episode.get('index')} ran at reasoning_effort {episode['reasoning_effort']!r}; these rows carry "
@@ -147,6 +152,8 @@ def turn_rows(episode: dict[str, Any], tools: list[dict[str, Any]]) -> tuple[lis
         seen = engine_message(message)
         if message["role"] == "assistant":
             why = trainable_turn(message)
+            if why is None and require_reasoning and reasoning(message) is None:
+                why = "no reasoning"
             if why is None:
                 last = dict(seen)
                 if (text := reasoning(message)) is not None:
@@ -184,7 +191,7 @@ def convert(
         )
     rows, sources, skipped = [], [], Counter()
     for _, episode in kept:
-        episode_rows, turns, episode_skipped = turn_rows(episode, tools)
+        episode_rows, turns, episode_skipped = turn_rows(episode, tools, require_reasoning=has_reasoning)
         rows += episode_rows
         sources += [(episode, position) for position in turns]
         skipped += episode_skipped
