@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round">
+<title>Sophon glyph: a proton unfolded into a watching eye (original)</title>
+<circle cx="24" cy="24" r="17" stroke-width="1.5"/>
+<path d="M9 24 C 15 14, 33 14, 39 24 C 33 34, 15 34, 9 24 Z" stroke-width="1.5"/>
+<circle cx="24" cy="24" r="5" fill="currentColor" stroke="none"/>
+<path d="M24 3v4M24 41v4M3 24h4M41 24h4M9.2 9.2l2.8 2.8M36 36l2.8 2.8M9.2 38.8l2.8-2.8M36 12l2.8-2.8" stroke-width="1.2" stroke-opacity="0.6"/>
+</svg>

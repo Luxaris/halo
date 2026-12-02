@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<title>Wallfacer mark: three suns on a figure-eight orbit (original)</title>
+<path d="M32 32 C 42 18, 58 22, 58 32 C 58 42, 42 46, 32 32 C 22 18, 6 22, 6 32 C 6 42, 22 46, 32 32 Z" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/>
+<circle cx="32" cy="32" r="5" fill="#C8553D"/>
+<circle cx="52.5" cy="26" r="4" fill="#D9A441"/>
+<circle cx="11.5" cy="38" r="4" fill="#5B7DB1"/>
+</svg>
