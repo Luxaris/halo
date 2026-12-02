@@ -206,6 +206,8 @@ def _stage_passes(train: Path, passes: list[tuple[Path, int]], limit: int, label
 
 ARGS = _parse(sys.argv[1:]) if modal.is_local() and __name__ == "__main__" else None
 if ARGS is not None:
+    if ARGS.go and (dirty := _git("diff", "--name-only", "HEAD", "--", "wallfacer/*.py", TEMPLATE).decode().split()):
+        raise SystemExit(f"--go ships git HEAD, but these shipped files have uncommitted edits: {dirty}; commit first")
     REV, SNAP = _snapshot()
     DATA_SHA, DATA_ROWS = _check_episode_file(SNAP, ARGS.split)
     TIMEOUT_S = int(ARGS.max_usd / USD_PER_HOUR * 3600)
