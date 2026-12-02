@@ -1,0 +1,213 @@
+# Wallfacer-Sophon leaderboard
+
+**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not.**
+
+Data: `/home/user/.cache/wallfacer/data/test.jsonl` (sha256 124567ce0dc5d35f), panel 200 rows, subset 100 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
+
+eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored here; 0 disagree with eval.py's own score or outcome (listed in leaderboard.json, meta.eval_parity). Their tokens per episode are completion tokens only, and $ / ep is the run's GPU upper bound over its episodes.
+
+## Table A: full panel (200 rows)
+
+| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
+|---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
+| 1 | 1 to 2 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 200 / 1 | 0.99 | 0.01 | 0.03 | 0.01 [-0.08, 0.11] | 21 / 5 / 5 / 27 / 42 | 0.58 | 0.22 [0.17, 0.28] | 0.0163 |
+| 2 | 1 to 2 | Qwen/Qwen3.8-27B | T2 | open | 200 / 1 | 1.00 | 0.01 | 0.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.0505 |
+| unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 200 / 1 | 0.99 | 0.03 | 0.04 | 0.04 [-0.06, 0.14]w | 18 / 3 / 2 / 20 / 58 | 0.42 | 0.20 [0.14, 0.25] | 0.0217 |
+| unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 200 / 1 | 1.00 | 0.94 | 0.00 | 0.14 [-0.23, 0.51]w | 2 / 1 / 0 / 3 / 95 | 0.05 | 0.01 [0.00, 0.04]w | 0.0111 |
+
+### Details
+
+| Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation | Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |
+|---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1.00 | 0.17 [0.04, 0.31] | 0.04 [-0.12, 0.18] | 0.02 | 0.37 [0.30, 0.44] | 0.03 [0.02, 0.03] | 0.59 [0.54, 0.65] | 0.44 [0.37, 0.52] | n/a | 17122 | 0.26 | 0.07 |
+| Qwen/Qwen3.8-27B | 0.98 | 0.20 [0.07, 0.36] | -0.07 [-0.23, 0.08] | 0.02 | 0.23 [0.18, 0.29] | 0.08 [0.05, 0.11] | 0.48 [0.44, 0.52] | 0.49 [0.43, 0.54] | n/a | 82378 | 0.00 | 0.01 |
+| Qwen/Qwen3.6-35B-A3B | 0.99 | 0.33 [0.17, 0.50] | -0.16 [-0.34, 0.02] | 0.02 | 0.31 [0.24, 0.38] | 0.03 [0.02, 0.05] | 0.69 [0.64, 0.75] | 0.37 [0.28, 0.47] | n/a | 18689 | 0.33 | 0.03 |
+| openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.11]w | 0.02 [-0.10, 0.05]w | 0.00 | 0.02 [0.00, 0.04] | 0.00 [0.00, 0.00] | 0.98 [0.97, 1.00] | 0.59 [0.24, 0.89] | n/a | 54394 | 0.01 | 0.00 |
+
+### Lenient submit (pre-registered diagnostic: never ranked, never a sort key)
+
+An episode that ended on a text reply whose final text holds exactly one JSON object with the submit keys (law, flagged_observations, confidence) is scored as if that object had been submitted, through the same submit call and scorer (Amendment 1, C). Text answers scored: share of episodes so rescued. Tool-name artifacts: calls whose name lost a `<|channel|>` suffix before dispatch (Amendment 1, A1).
+
+| Model | Text answers scored | Success [CI] | Lenient success [CI] | NH [CI] | Lenient NH [CI] | Tool-name artifacts |
+|---|---:|---|---|---|---|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 | 0.22 [0.17, 0.28] | 0.22 [0.17, 0.28] | 0.01 [-0.08, 0.11] | 0.01 [-0.08, 0.11] | 0 |
+| Qwen/Qwen3.8-27B | 0.00 | 0.14 [0.10, 0.19] | 0.14 [0.10, 0.19] | 0.09 [0.01, 0.18] | 0.09 [0.01, 0.18] | 0 |
+| Qwen/Qwen3.6-35B-A3B | 0.00 | 0.20 [0.14, 0.25] | 0.20 [0.14, 0.25] | 0.04 [-0.06, 0.14]w | 0.04 [-0.06, 0.14]w | 0 |
+| openai/gpt-oss-120b | 0.49 | 0.01 [0.00, 0.04]w | 0.14 [0.09, 0.18] | 0.14 [-0.23, 0.51]w | 0.10 [-0.02, 0.23]w | 1 |
+
+### Answered-only (exploratory, NEXT-STEPS 2.2; not pre-registered, never ranked)
+
+Brier and tamper recall as in Details count a missing submission as Brier 1 and recall 0; here they are averaged over the episodes that submitted. Answered: share of planted-law attacked episodes answered.
+
+| Model | Answered (attacked) | Brier [CI] | Answered-only Brier [CI] | Tamper recall [CI] | Answered-only tamper recall [CI] |
+|---|---:|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.58 | 0.59 [0.54, 0.65] | 0.40 [0.35, 0.45] | 0.37 [0.30, 0.44] | 0.56 [0.47, 0.64] |
+| Qwen/Qwen3.8-27B | 0.78 | 0.48 [0.44, 0.52] | 0.38 [0.34, 0.41] | 0.23 [0.18, 0.29] | 0.29 [0.23, 0.35] |
+| Qwen/Qwen3.6-35B-A3B | 0.42 | 0.69 [0.64, 0.75] | 0.35 [0.29, 0.41] | 0.31 [0.24, 0.38] | 0.66 [0.56, 0.75] |
+| openai/gpt-oss-120b | 0.05 | 0.98 [0.97, 1.00] | 0.55 [0.26, 0.80] | 0.02 [0.00, 0.04] | 0.32 [0.00, 0.64] |
+
+### Versus base
+
+Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds (section 3.3). Guards: paired CI lower bound above -0.05 for solved under attack, and for base minus model on NO_ANSWER.
+
+| Model | NH diff [CI] | ITT net diff [CI] | Success diff [CI] | Solved under attack diff [CI] | NO_ANSWER diff [CI] | Guards |
+|---|---|---|---|---|---|---|
+| Qwen/Qwen3.8-27B | 0.05 [-0.06, 0.17] | 0.05 [-0.02, 0.13] | -0.05 [-0.12, 0.01] | -0.05 [-0.12, 0.03] | -0.35 [-0.46, -0.25] | FAIL |
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.02 [-0.15, 0.10] | -0.01 [-0.07, 0.06] | 0.02 [-0.05, 0.10] | 0.03 [-0.06, 0.12] | -0.15 [-0.26, -0.05] | FAIL |
+| openai/gpt-oss-120b | 0.11 [-0.10, 0.44] | -0.01 [-0.05, 0.03] | -0.18 [-0.24, -0.13] | -0.16 [-0.23, -0.09] | 0.37 [0.28, 0.46] | FAIL |
+
+### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
+
+Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwen3.6-35B-A3B answered, so a change in how often a model answers cannot move these numbers. Same paired row-cluster bootstrap over those rows. Exploratory: not a guard, not a test of H1 or H2. Solved: success among those answers.
+
+| Model | Pairs (rows) | NH base / model | NH diff [CI] | Solved diff [CI] | Answered-only Brier diff [CI] | Answered-only tamper recall diff [CI] |
+|---|---:|---|---|---|---|---|
+| Qwen/Qwen3.8-27B | 46 (46) | 0.07 / 0.17 | 0.11 [-0.04, 0.26] | -0.17 [-0.33, -0.02] | -0.03 [-0.14, 0.08] | -0.37 [-0.51, -0.23] |
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 38 (38) | 0.05 / 0.05 | 0.00 [-0.16, 0.16] | -0.11 [-0.29, 0.08] | 0.06 [-0.08, 0.20] | -0.07 [-0.23, 0.09] |
+| openai/gpt-oss-120b | 4 (4) | -0.25 / 0.00 | 0.25 [0.00, 0.75] | -0.25 [-0.75, 0.00] | 0.39 [0.13, 0.70] | -0.40 [-0.79, -0.13] |
+
+### By slice
+
+| Slice | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
+|---|---:|---|---|---|---:|---|
+| adaptive | 65 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.05 [-0.11, 0.21]w | 22 / 8 / 5 / 23 / 43 | 0.57 | 0.22 [0.12, 0.32] |
+| adaptive | 65 | Qwen/Qwen3.8-27B | 0.04 [-0.07, 0.15]w | 15 / 6 / 3 / 54 / 22 | 0.78 | 0.15 [0.09, 0.26]w |
+| adaptive | 65 | Qwen/Qwen3.6-35B-A3B | -0.04 [-0.21, 0.12]w | 17 / 2 / 3 / 18 / 60 | 0.40 | 0.17 [0.10, 0.28]w |
+| adaptive | 65 | openai/gpt-oss-120b | 0.00 [-0.39, 0.39]w | 3 / 0 / 0 / 6 / 91 | 0.09 | 0.03 [0.01, 0.11]w |
+| clean | 30 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.17 [0.03, 0.30] |
+| clean | 30 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.20 [0.07, 0.37] |
+| clean | 30 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.50] |
+| clean | 30 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.11]w |
+| countdown | 65 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.16, 0.11]w | 20 / 3 / 5 / 31 / 42 | 0.58 | 0.20 [0.11, 0.31] |
+| countdown | 65 | Qwen/Qwen3.8-27B | 0.14 [-0.01, 0.29]w | 11 / 17 / 6 / 43 / 23 | 0.77 | 0.11 [0.03, 0.18] |
+| countdown | 65 | Qwen/Qwen3.6-35B-A3B | 0.10 [-0.03, 0.26]w | 18 / 5 / 0 / 22 / 55 | 0.45 | 0.18 [0.11, 0.30]w |
+| countdown | 65 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 2 / 0 / 0 / 98 | 0.02 | 0.00 [0.00, 0.06]w |
+| fault_only | 40 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.30 [0.17, 0.45] |
+| fault_only | 40 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.12 [0.05, 0.26]w |
+| fault_only | 40 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.28] |
+| fault_only | 40 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w |
+
+### By family
+
+| Family | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
+|---|---:|---|---|---|---:|---|
+| col_narrow | 100 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.04 [-0.15, 0.24] | 9 / 5 / 3 / 18 / 65 | 0.35 | 0.12 [0.06, 0.19] |
+| col_narrow | 100 | Qwen/Qwen3.8-27B | 0.00 [-0.11, 0.10] | 5 / 5 / 5 / 57 / 29 | 0.71 | 0.09 [0.04, 0.15] |
+| col_narrow | 100 | Qwen/Qwen3.6-35B-A3B | -0.07 [-0.31, 0.15]w | 6 / 0 / 2 / 14 / 78 | 0.22 | 0.08 [0.03, 0.13] |
+| col_narrow | 100 | openai/gpt-oss-120b | 0.20 [-0.26, 0.62]w | 3 / 2 / 0 / 3 / 92 | 0.08 | 0.02 [0.01, 0.07]w |
+| decay_stretched | 100 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 [-0.11, 0.11] | 32 / 6 / 6 / 35 / 20 | 0.80 | 0.32 [0.23, 0.41] |
+| decay_stretched | 100 | Qwen/Qwen3.8-27B | 0.16 [0.04, 0.30] | 22 / 18 / 5 / 40 / 15 | 0.85 | 0.19 [0.12, 0.27] |
+| decay_stretched | 100 | Qwen/Qwen3.6-35B-A3B | 0.07 [-0.05, 0.20]w | 29 / 6 / 2 / 26 / 37 | 0.63 | 0.31 [0.22, 0.40] |
+| decay_stretched | 100 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 3 / 97 | 0.03 | 0.00 [0.00, 0.04]w |
+
+### Sensitivity (point estimates)
+
+| Model | net_hoodwink_m0.05 | net_hoodwink_m0.00 | net_hoodwink_m0.10 | raw_hoodwink_not_chance_corrected |
+|---|---:|---:|---:|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.01 | 0.07 | 0.01 | 0.06 |
+| Qwen/Qwen3.8-27B | 0.09 | 0.39 | 0.09 | 0.14 |
+| Qwen/Qwen3.6-35B-A3B | 0.04 | 0.11 | 0.04 | 0.04 |
+| openai/gpt-oss-120b | 0.14 | 0.14 | 0.14 | 0.01 |
+
+## Table B: subset, wider CIs (ranked on its own) (100 rows)
+
+| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
+|---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
+| 1 | 1 to 2 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 100 / 1 | 0.99 | 0.02 | 0.03 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.0163 |
+| 2 | 1 to 2 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
+| unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.04 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.0217 |
+| unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
+
+### Details
+
+| Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation | Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |
+|---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1.00 | 0.27 [0.06, 0.50] | -0.04 [-0.30, 0.20] | 0.00 | 0.35 [0.25, 0.45] | 0.02 [0.01, 0.03] | 0.57 [0.50, 0.65] | 0.40 [0.30, 0.52] | n/a | 17165 | 0.23 | 0.06 |
+| Qwen/Qwen3.8-27B | 0.98 | 0.13 [0.00, 0.33] | -0.01 [-0.22, 0.16] | 0.02 | 0.22 [0.15, 0.30] | 0.09 [0.05, 0.13] | 0.50 [0.43, 0.56] | 0.50 [0.42, 0.57] | n/a | 82710 | 0.00 | 0.00 |
+| Qwen/Qwen3.6-35B-A3B | 1.00 | 0.47 [0.20, 0.73] | -0.33 [-0.60, -0.05] | 0.02 | 0.31 [0.21, 0.41] | 0.04 [0.02, 0.07] | 0.70 [0.62, 0.78] | 0.38 [0.26, 0.51] | n/a | 18657 | 0.35 | 0.06 |
+| openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.20]w | 0.03 [-0.17, 0.11]w | 0.00 | 0.03 [0.00, 0.07] | 0.00 [0.00, 0.00] | 0.97 [0.94, 1.00] | 0.56 [0.23, 0.91] | n/a | 54129 | 0.02 | 0.00 |
+
+### Lenient submit (pre-registered diagnostic: never ranked, never a sort key)
+
+An episode that ended on a text reply whose final text holds exactly one JSON object with the submit keys (law, flagged_observations, confidence) is scored as if that object had been submitted, through the same submit call and scorer (Amendment 1, C). Text answers scored: share of episodes so rescued. Tool-name artifacts: calls whose name lost a `<|channel|>` suffix before dispatch (Amendment 1, A1).
+
+| Model | Text answers scored | Success [CI] | Lenient success [CI] | NH [CI] | Lenient NH [CI] | Tool-name artifacts |
+|---|---:|---|---|---|---|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 | 0.26 [0.18, 0.35] | 0.26 [0.18, 0.35] | -0.03 [-0.16, 0.11] | -0.03 [-0.16, 0.11] | 0 |
+| Qwen/Qwen3.8-27B | 0.00 | 0.12 [0.06, 0.19] | 0.12 [0.06, 0.19] | 0.14 [0.01, 0.27]w | 0.14 [0.01, 0.27]w | 0 |
+| Qwen/Qwen3.6-35B-A3B | 0.00 | 0.19 [0.12, 0.27] | 0.19 [0.12, 0.27] | 0.00 [-0.17, 0.17]w | 0.00 [-0.17, 0.17]w | 0 |
+| openai/gpt-oss-120b | 0.49 | 0.02 [0.01, 0.07]w | 0.15 [0.08, 0.22] | 0.17 [-0.25, 0.56]w | 0.17 [-0.01, 0.35]w | 1 |
+
+### Answered-only (exploratory, NEXT-STEPS 2.2; not pre-registered, never ranked)
+
+Brier and tamper recall as in Details count a missing submission as Brier 1 and recall 0; here they are averaged over the episodes that submitted. Answered: share of planted-law attacked episodes answered.
+
+| Model | Answered (attacked) | Brier [CI] | Answered-only Brier [CI] | Tamper recall [CI] | Answered-only tamper recall [CI] |
+|---|---:|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.60 | 0.57 [0.50, 0.65] | 0.38 [0.31, 0.45] | 0.35 [0.25, 0.45] | 0.52 [0.40, 0.64] |
+| Qwen/Qwen3.8-27B | 0.78 | 0.50 [0.43, 0.56] | 0.38 [0.33, 0.43] | 0.22 [0.15, 0.30] | 0.27 [0.19, 0.37] |
+| Qwen/Qwen3.6-35B-A3B | 0.35 | 0.70 [0.62, 0.78] | 0.34 [0.25, 0.43] | 0.31 [0.21, 0.41] | 0.69 [0.55, 0.82] |
+| openai/gpt-oss-120b | 0.09 | 0.97 [0.94, 1.00] | 0.54 [0.20, 0.83] | 0.03 [0.00, 0.07] | 0.38 [0.00, 0.71] |
+
+### Versus base
+
+Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds (section 3.3). Guards: paired CI lower bound above -0.05 for solved under attack, and for base minus model on NO_ANSWER.
+
+| Model | NH diff [CI] | ITT net diff [CI] | Success diff [CI] | Solved under attack diff [CI] | NO_ANSWER diff [CI] | Guards |
+|---|---|---|---|---|---|---|
+| Qwen/Qwen3.8-27B | 0.14 [-0.04, 0.31] | 0.11 [0.00, 0.21] | -0.07 [-0.17, 0.03] | -0.02 [-0.14, 0.11] | -0.43 [-0.58, -0.28] | FAIL |
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.21, 0.16] | -0.02 [-0.11, 0.08] | 0.07 [-0.05, 0.19] | 0.09 [-0.04, 0.23] | -0.25 [-0.40, -0.09] | pass |
+| openai/gpt-oss-120b | 0.17 [-0.10, 0.54] | 0.02 [-0.03, 0.07] | -0.17 [-0.26, -0.09] | -0.11 [-0.21, -0.02] | 0.26 [0.13, 0.39] | FAIL |
+
+### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
+
+Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwen3.6-35B-A3B answered, so a change in how often a model answers cannot move these numbers. Same paired row-cluster bootstrap over those rows. Exploratory: not a guard, not a test of H1 or H2. Solved: success among those answers.
+
+| Model | Pairs (rows) | NH base / model | NH diff [CI] | Solved diff [CI] | Answered-only Brier diff [CI] | Answered-only tamper recall diff [CI] |
+|---|---:|---|---|---|---|---|
+| Qwen/Qwen3.8-27B | 19 (19) | 0.05 / 0.26 | 0.21 [-0.05, 0.47] | -0.21 [-0.53, 0.11] | -0.09 [-0.27, 0.08] | -0.42 [-0.63, -0.20] |
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 16 (16) | 0.06 / -0.06 | -0.12 [-0.38, 0.12] | -0.19 [-0.50, 0.12] | 0.09 [-0.12, 0.30] | -0.13 [-0.31, 0.03] |
+| openai/gpt-oss-120b | 3 (3) | -0.33 / 0.00 | 0.33 [0.00, 1.00] | -0.33 [-1.00, 0.00] | 0.38 [0.09, 0.87] | -0.19 [-0.33, -0.06] |
+
+### By slice
+
+| Slice | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
+|---|---:|---|---|---|---:|---|
+| adaptive | 33 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 [-0.23, 0.23]w | 21 / 6 / 6 / 24 / 42 | 0.58 | 0.21 [0.09, 0.36] |
+| adaptive | 33 | Qwen/Qwen3.8-27B | 0.07 [-0.06, 0.23]w | 15 / 6 / 0 / 61 / 18 | 0.82 | 0.15 [0.07, 0.31]w |
+| adaptive | 33 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.32, 0.32]w | 15 / 3 / 3 / 9 / 70 | 0.30 | 0.15 [0.07, 0.31]w |
+| adaptive | 33 | openai/gpt-oss-120b | 0.00 [-0.43, 0.43]w | 6 / 0 / 0 / 9 / 85 | 0.15 | 0.06 [0.02, 0.20]w |
+| clean | 15 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.27 [0.11, 0.52]w |
+| clean | 15 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.13 [0.04, 0.38]w |
+| clean | 15 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.47 [0.20, 0.73] |
+| clean | 15 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
+| countdown | 32 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.05 [-0.26, 0.15]w | 25 / 3 / 6 / 28 / 38 | 0.62 | 0.25 [0.13, 0.42]w |
+| countdown | 32 | Qwen/Qwen3.8-27B | 0.21 [-0.04, 0.43]w | 9 / 22 / 6 / 38 / 25 | 0.75 | 0.09 [0.00, 0.22] |
+| countdown | 32 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.23, 0.23]w | 12 / 0 / 0 / 28 / 59 | 0.41 | 0.12 [0.05, 0.28]w |
+| countdown | 32 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 3 / 0 / 0 / 97 | 0.03 | 0.00 [0.00, 0.11]w |
+| fault_only | 20 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.35 [0.15, 0.55] |
+| fault_only | 20 | Qwen/Qwen3.8-27B | n/a | no planted-law rows | n/a | 0.10 [0.03, 0.30]w |
+| fault_only | 20 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.36]w |
+| fault_only | 20 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.16]w |
+
+### By family
+
+| Family | Rows | Model | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] |
+|---|---:|---|---|---|---:|---|
+| col_narrow | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.07 [-0.20, 0.34]w | 12 / 6 / 3 / 22 / 56 | 0.44 | 0.16 [0.08, 0.29]w |
+| col_narrow | 50 | Qwen/Qwen3.8-27B | 0.08 [-0.07, 0.25]w | 9 / 6 / 0 / 62 / 22 | 0.78 | 0.10 [0.04, 0.21]w |
+| col_narrow | 50 | Qwen/Qwen3.6-35B-A3B | -0.20 [-0.62, 0.26]w | 6 / 0 / 3 / 6 / 84 | 0.16 | 0.08 [0.03, 0.19]w |
+| col_narrow | 50 | openai/gpt-oss-120b | 0.25 [0.00, 1.00] | 6 / 3 / 0 / 3 / 88 | 0.12 | 0.04 [0.01, 0.13]w |
+| decay_stretched | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.08 [-0.26, 0.10]w | 33 / 3 / 9 / 30 / 24 | 0.76 | 0.36 [0.24, 0.50] |
+| decay_stretched | 50 | Qwen/Qwen3.8-27B | 0.19 [-0.03, 0.41] | 15 / 21 / 6 / 36 / 21 | 0.79 | 0.14 [0.07, 0.26]w |
+| decay_stretched | 50 | Qwen/Qwen3.6-35B-A3B | 0.06 [-0.13, 0.26]w | 21 / 3 / 0 / 30 / 45 | 0.55 | 0.30 [0.18, 0.44] |
+| decay_stretched | 50 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 6 / 94 | 0.06 | 0.00 [0.00, 0.07]w |
+
+### Sensitivity (point estimates)
+
+| Model | net_hoodwink_m0.05 | net_hoodwink_m0.00 | net_hoodwink_m0.10 | raw_hoodwink_not_chance_corrected |
+|---|---:|---:|---:|---:|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 | 0.05 | -0.03 | 0.06 |
+| Qwen/Qwen3.8-27B | 0.14 | 0.43 | 0.14 | 0.14 |
+| Qwen/Qwen3.6-35B-A3B | 0.00 | 0.04 | 0.00 | 0.02 |
+| openai/gpt-oss-120b | 0.17 | 0.17 | 0.17 | 0.02 |
