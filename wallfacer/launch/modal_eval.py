@@ -77,6 +77,9 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--split", choices=("test", "dev"), default=None, help="Episode file (default test; smoke dev).")
     p.add_argument("--limit", type=int, default=None, help="First N rows per seed (default 200; smoke 10).")
     p.add_argument(
+        "--max-workers", type=int, default=64, help="Concurrent episodes per eval.py pass (eval_env --max_workers)."
+    )
+    p.add_argument(
         "--max-usd", type=float, default=None, help="Cost cap; sets both hard timeouts (default 25; smoke 2)."
     )
     p.add_argument("--smoke", action="store_true", help="Throughput smoke: base, dev, 1 seed, at most $2.")
@@ -166,7 +169,9 @@ app = modal.App("wallfacer-phase5-eval")
 
 
 @app.function(image=eval_image, cpu=EVAL_CPU, memory=EVAL_MEM_GIB * 1024, timeout=TIMEOUT_S)
-def run_eval(base_url: str, api_key: str, served: str, split: str, seeds: int, num_rows: int) -> dict[str, bytes]:
+def run_eval(
+    base_url: str, api_key: str, served: str, split: str, seeds: int, num_rows: int, max_workers: int
+) -> dict[str, bytes]:
     out = Path("/tmp/phase5")
     out.mkdir(parents=True, exist_ok=True)
     files: dict[str, bytes] = {}
@@ -175,7 +180,7 @@ def run_eval(base_url: str, api_key: str, served: str, split: str, seeds: int, n
             "python", "wallfacer/eval.py", "--model", served, "--seed", str(seed), "--base_url", base_url,
             "--split", split, "--dataset", f"{REMOTE_DATA}/{split}.jsonl", "--num_rows", str(num_rows), "--api_key", api_key,
             "--training_config", TRAIN_CONFIG, "--output_path", str(out / f"seed{seed}.json"),
-            "--save_trajectories", str(out / f"seed{seed}.trajectories.jsonl"),
+            "--save_trajectories", str(out / f"seed{seed}.trajectories.jsonl"), "--max_workers", str(max_workers),
         ]  # fmt: skip
         log = subprocess.run(cmd, cwd=WORKSPACE, capture_output=True, text=True)
         files[f"seed{seed}.log"] = (log.stdout + log.stderr).replace(api_key, "***").encode()
@@ -188,7 +193,7 @@ def run_eval(base_url: str, api_key: str, served: str, split: str, seeds: int, n
 
 
 @app.function(image=vllm_image, gpu="H200", timeout=TIMEOUT_S)
-def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[str, bytes]:
+def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int, max_workers: int) -> dict[str, bytes]:
     import urllib.request  # noqa: PLC0415 - container-only path
 
     t_start = time.monotonic()
@@ -233,7 +238,7 @@ def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[st
         before = counters()
         t_eval = time.monotonic()
         with modal.forward(PORT) as tunnel:
-            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, seeds, num_rows)
+            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, seeds, num_rows, max_workers)
         eval_s = time.monotonic() - t_eval
         after = counters()
     finally:
@@ -245,6 +250,7 @@ def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[st
         "model_load_s": round(load_s, 1),
         "eval_wall_s": round(eval_s, 1),
         "episodes": seeds * num_rows,
+        "max_workers": max_workers,
         "wall_s_per_episode": round(eval_s / (seeds * num_rows), 2),
         "generation_tokens": gen,
         "prompt_tokens": after["prompt_tokens"] - before["prompt_tokens"],
@@ -273,7 +279,7 @@ def main() -> None:
         return
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
-        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, ARGS.seeds, rows)
+        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, ARGS.seeds, rows, ARGS.max_workers)
     local_s = time.monotonic() - t0
     if "metrics.json" in files:
         metrics = json.loads(files["metrics.json"])
