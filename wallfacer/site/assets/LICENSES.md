@@ -3,7 +3,7 @@
 Every file in `wallfacer/site/assets/` is listed here with its source and license. Total size about 0.3 MB; the
 largest file is 94 KB. Nothing here comes from Netflix, Tencent, Tor, or any poster, still, logo or title design of
 *3 Body Problem* or *Remembrance of Earth's Past*: the show and book references on the site are original motifs,
-naming, and short attributed quotes.
+and naming, with no quoted text.
 
 ## Fonts (SIL Open Font License 1.1)
 
@@ -45,6 +45,19 @@ credit "Wallfacer project". The orbit files are real numerical integrations, reg
 | `motifs/og-card.png` | the same card rasterized for X and other link previews | headless Chrome screenshot of `og-card.svg` |
 | `motifs/make_orbits.py` | generator for the three computed motifs | original code |
 
+## NASA imagery (public domain), in the site's `public/textures/`
+
+Used by the explainer's Earth and as the cloud layer on Trisolaris (`components/motion/explainer/globe.ts`). These
+two files live in the site repo, not in this folder.
+
+| File | Source | License | Credit |
+|---|---|---|---|
+| `textures/earth-day.jpg` | NASA Visible Earth, "Blue Marble: Land Surface, Shallow Water, and Shaded Topography" (record 57752, `land_shallow_topo_2048.jpg`), via https://archive.org/details/VE-IMG-2433; re-encoded at JPEG quality 86 | public domain, US government work (Wikimedia Commons: `{{PD-USGov-NASA}}`, https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) | NASA Goddard Space Flight Center, Reto Stöckli (land surface, shallow water, clouds) and Robert Simmon (enhancements) |
+| `textures/clouds.jpg` | NASA Visible Earth, "Blue Marble: Clouds" (record 57747, `cloud_combined_2048.jpg`), via https://archive.org/details/VE-IMG-2432; greyscale, JPEG quality 82 | public domain, US government work; NASA asks to be credited (https://science.nasa.gov/earth/faq/) | as above |
+
+The site credits them in the footer ("Earth imagery: NASA Visible Earth (Blue Marble) ...") and in the third-party
+table.
+
 ## Dependencies the builder will add (not files here)
 
 | Package | License | Note |
@@ -53,11 +66,9 @@ credit "Wallfacer project". The orbit files are real numerical integrations, reg
 | `d3-scale`, `d3-shape`, `d3-array` (chart math only) | ISC | permissive |
 | shadcn/ui components (copied into the template by Lovable) | MIT | permissive |
 
-## Quoted text (fair use, short, attributed on the page)
+## Quoted text
 
-| Text | Source | Use |
-|---|---|---|
-| "Physics has never existed, and will never exist." | Yang Dong's note in Liu Cixin, *The Three-Body Problem*, trans. Ken Liu (Tor Books, 2014) | one pull quote, attributed in place. Check the wording against a printed copy before publishing; if it cannot be checked, paraphrase without quote marks |
+None. The site quotes no book or show text; the story is retold in our own words.
 
 ## Third-party names
 
