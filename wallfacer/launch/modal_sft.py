@@ -3,12 +3,13 @@ with Halo's SFT trainer on 1 H200 in Halo's hopper image.
 
     MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_sft.py \
         --trajectories wallfacer/results/rft/stageA-<rev>-<time>/pass0.trajectories.jsonl [... pass1 ...] \
-        [--epochs N] [--max-usd 7] [--go]
+        [--rows ROWS.jsonl ...] [--epochs N] [--max-usd 7] [--go]
 
 - Rows: the trajectory files are converted here with wallfacer/rft/to_sft.py (the 8.6 filter, one row per assistant
-  turn) into $WALLFACER_SFT_STAGE/<run>/rows.jsonl (default ~/.cache/wallfacer/rft-sft). Every file must be a
-  train-split rollout of the base model (its meta line says so); a dev or test file is refused, so the dev smoke
-  trajectories can never be trained on.
+  turn) into $WALLFACER_SFT_STAGE/<run>/rows.jsonl (default ~/.cache/wallfacer/rft-sft). --rows names the Stage A
+  row files they were rolled out on, whose `sophon` field is each episode's stratum (default: to_sft's
+  stageA-decay.jsonl and stageA-collider.jsonl). Every file must be a train-split rollout of the base model (its
+  meta line says so); a dev or test file is refused, so the dev smoke trajectories can never be trained on.
 - Image: Halo's hopper image with the rows, wallfacer/configs/wallfacer-qwen36-rft-sft.yaml and the Qwen3.6 chat
   template added (add_local_file). No Modal Volume: the base weights download from the Hub inside the container
   (the repo is not gated) and the adapter comes back as bytes.
@@ -70,8 +71,11 @@ ADAPTER_FILES = (
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
+    from wallfacer.rft.to_sft import STAGE_A_ROWS  # noqa: PLC0415 - local side only
+
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--trajectories", type=Path, nargs="+", required=True, help="Stage A pass<i>.trajectories.jsonl.")
+    p.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="The Stage A row files (strata).")
     p.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs (2).")
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="Cost cap; sets the hard timeout.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
@@ -97,11 +101,11 @@ def check_train_rollouts(paths: list[Path]) -> None:
             raise SystemExit(f"{path}: rolled out by {meta.get('model')!r}, not {BASE_MODEL}")
 
 
-def stage_rows(paths: list[Path], label: str) -> tuple[Path, dict]:
+def stage_rows(paths: list[Path], row_paths: list[Path], label: str) -> tuple[Path, dict]:
     """Convert to STAGE_ROOT/<label>/rows.jsonl; returns (rows file, conversion report)."""
     from wallfacer.rft.to_sft import convert, write_rows  # noqa: PLC0415 - local side only
 
-    rows, _, report = convert(paths)
+    rows, _, report = convert(paths, row_paths)
     if not rows:
         raise SystemExit("the filter kept no turn rows")
     out = STAGE_ROOT / label / "rows.jsonl"
@@ -117,7 +121,7 @@ if ARGS is not None:
     REV = _git("rev-parse", "--short=12", "HEAD").strip()
     LABEL = f"sft-{REV}-{time.strftime('%m%d-%H%M', time.gmtime())}"
     check_train_rollouts(ARGS.trajectories)
-    ROWS, REPORT = stage_rows(ARGS.trajectories, LABEL)
+    ROWS, REPORT = stage_rows(ARGS.trajectories, ARGS.rows, LABEL)
     TIMEOUT_S = int(ARGS.max_usd / USD_PER_HOUR * 3600)
 else:  # inside a container (or imported): the definitions below only have to name the same functions
     REV, LABEL, ROWS, REPORT, TIMEOUT_S = "", "", None, {}, 3600

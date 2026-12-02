@@ -49,8 +49,12 @@ def launch(tmp_path, *args):
 
 
 def test_dry_run_plans_and_stages_rows(tmp_path):
-    out = launch(tmp_path, "--trajectories", str(trajectory(tmp_path / "t.jsonl", "train")), "--max-usd", "3")
+    strata = tmp_path / "stageA.jsonl"
+    strata.write_text(json.dumps({"prompt": "task", "domain": "decay", "sophon": "fault_only"}) + "\n")
+    traj = trajectory(tmp_path / "t.jsonl", "train")
+    out = launch(tmp_path, "--trajectories", str(traj), "--rows", str(strata), "--max-usd", "3")
     assert out.returncode == 0, out.stderr
+    assert "1 kept {'decay/fault_only': 1}" in out.stdout
     assert "1 turn rows (1 with reasoning)" in out.stdout
     assert "cost bound:" in out.stdout and "= $3.00" in out.stdout
     assert out.stdout.rstrip().endswith("dry run: pass --go to run on Modal")

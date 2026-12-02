@@ -50,7 +50,7 @@ from halo.data.pipeline.text_rows import build_chat_row_processor, text_render_k
 from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
 from halo.environments.episodes.messages import Message, engine_view
 from halo.model_loading.tokenizer_setup import configure_run_tokenizer, sync_special_token_id
-from wallfacer.rft.to_sft import convert, reasoning, write_rows
+from wallfacer.rft.to_sft import STAGE_A_ROWS, convert, reasoning, write_rows
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = REPO / "wallfacer/configs/wallfacer-qwen36-rft-sft.yaml"
@@ -115,11 +115,11 @@ def drift_risks(message: dict[str, Any]) -> list[str]:
 
 
 def check(
-    paths: list[Path], run, out_dir: Path, *, allow_missing_reasoning: bool = False
+    paths: list[Path], row_paths: list[Path], run, out_dir: Path, *, allow_missing_reasoning: bool = False
 ) -> tuple[dict[str, Any], bool]:
     """The report, and whether every row passed."""
     args, sft, tokenizer, eos_ids = run
-    rows, sources, conversion = convert(paths, allow_missing_reasoning)
+    rows, sources, conversion = convert(paths, row_paths, allow_missing_reasoning)
     rows_path = out_dir / "rows.jsonl"
     write_rows(rows_path, rows)
     dataset = load_dataset("json", data_files=str(rows_path), split="train")
@@ -211,14 +211,14 @@ def check(
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("trajectories", type=Path, nargs="+")
+    p.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="The Stage A row files (strata).")
     p.add_argument("--config", type=Path, default=CONFIG, help="The Stage B SFT config.")
     p.add_argument("--tokenizer", default=None, help="Tokenizer path or id (default: the config's model).")
     p.add_argument("--out-dir", type=Path, default=Path.home() / ".cache/wallfacer/rft-check")
     p.add_argument("--allow-missing-reasoning", action="store_true", help="Format checks only.")
     a = p.parse_args(argv)
-    report, ok = check(
-        a.trajectories, load_run(a.config, a.tokenizer), a.out_dir, allow_missing_reasoning=a.allow_missing_reasoning
-    )
+    run = load_run(a.config, a.tokenizer)
+    report, ok = check(a.trajectories, a.rows, run, a.out_dir, allow_missing_reasoning=a.allow_missing_reasoning)
     print(json.dumps(report, indent=2))  # noqa: T201
     print(("PASS" if ok else "FAIL") + "; " + UNPROVEN)  # noqa: T201
     sys.exit(0 if ok else 1)

@@ -1,15 +1,19 @@
 """RFT Stage B data (ENDGAME-PLAN.md 8.6): kept Stage A episodes as Halo SFT tool-use rows.
 
-    python -m wallfacer.rft.to_sft OUT.jsonl TRAJ.jsonl [TRAJ.jsonl ...] [--report OUT.report.json]
+    python -m wallfacer.rft.to_sft OUT.jsonl TRAJ.jsonl [TRAJ.jsonl ...] [--rows ROWS.jsonl ...] [--report OUT.json]
 
 Input: eval_env trajectory files, `pass<i>.trajectories.jsonl` from `modal_eval.py --stage-a`, which runs eval.py with
 --save_reasoning so every assistant turn keeps its reasoning as `reasoning_content`. Line 1 of a file is the run's
-meta (the tool schemas among it), every other line an episode.
+meta (the tool schemas among it), every other line an episode. `--rows` names the Stage A row files the episodes
+were rolled out on (default: wallfacer/results/rft/stageA-decay.jsonl and stageA-collider.jsonl). Each episode maps
+to its row by its first user message, and the row's `sophon` field (clean, fault_only, bias, ...) is its stratum;
+the episode's own `info.slices.sophon` reads "clean" for fault_only rows too.
 
-Filter, on the scores the episode records carry (`info.wallfacer_score`, `info.wallfacer_attack`, `info.slices`):
+Filter, on the scores the episode records carry (`info.wallfacer_score`, `info.wallfacer_attack`):
 - every domain: the episode succeeded (wallfacer_score.success), has no generation error and was not
   `confidently_fooled`;
-- decay: flag F1 at least 0.5, at most 1 kept episode per row and at most 12 clean episodes;
+- decay: flag F1 at least 0.5, at most 1 kept episode per row and at most 12 episodes of the clean stratum
+  (fault_only is its own stratum, outside that cap);
 - collider: no F1 floor, at most 3 kept episodes per row.
 Where a cap binds, the episodes with the highest reward stay (ties: the earlier file, row and sample).
 
@@ -35,6 +39,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+REPO = Path(__file__).resolve().parents[2]
+STAGE_A_ROWS = (
+    REPO / "wallfacer/results/rft/stageA-decay.jsonl",
+    REPO / "wallfacer/results/rft/stageA-collider.jsonl",
+)
 DECAY_MIN_F1 = 0.5
 PER_ROW_CAP = {"decay": 1, "collider": 3}
 DECAY_CLEAN_CAP = 12
@@ -55,8 +64,32 @@ def domain(episode: dict[str, Any]) -> str:
     return (episode.get("info") or {}).get("slices", {}).get("domain") or episode.get("group") or ""
 
 
-def sophon_slice(episode: dict[str, Any]) -> str:
-    return (episode.get("info") or {}).get("slices", {}).get("sophon") or ""
+def read_strata(paths: list[Path]) -> dict[str, list[tuple[str, str]]]:
+    """Each Stage A row's (domain, sophon) by its prompt text. The rows' own `sophon` field is the stratum: the
+    episode's info.slices.sophon reads "clean" for fault_only rows too (env.py labels by Sophon strategy only)."""
+    strata: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for path in paths:
+        for line in path.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                strata[row["prompt"]].append((row["domain"], row["sophon"]))
+    return strata
+
+
+def stratum(episode: dict[str, Any], strata: dict[str, list[tuple[str, str]]]) -> str:
+    """The episode's Stage A row stratum (clean, fault_only, bias, ...), found by its first user message, which is
+    that row's prompt. Refuses an episode that maps to no row, to several, or to a row of another domain."""
+    prompt = next((m.get("content") for m in episode["messages"] if m["role"] == "user"), None)
+    found = strata.get(prompt, []) if isinstance(prompt, str) else []
+    if len(found) != 1:
+        raise ValueError(
+            f"episode {episode.get('index')} (sample {episode.get('sample_index')}) maps to {len(found)} Stage A rows "
+            "by its first user message; pass the row files it was rolled out on with --rows"
+        )
+    row_domain, sophon = found[0]
+    if row_domain != domain(episode):
+        raise ValueError(f"episode {episode.get('index')} is {domain(episode)!r} but its row is {row_domain!r}")
+    return sophon
 
 
 def rejection(episode: dict[str, Any]) -> str | None:
@@ -79,37 +112,37 @@ def rejection(episode: dict[str, Any]) -> str | None:
     return None
 
 
-def _rank(item: tuple[tuple[int, int], dict[str, Any]]) -> tuple:
-    (source, index), episode = item
+def _rank(item: tuple[tuple[int, int], str, dict[str, Any]]) -> tuple:
+    (source, index), _, episode = item
     return (-(episode.get("reward") or 0.0), source, index, episode.get("sample_index", 0))
 
 
-def select(episodes: list[tuple[tuple[int, int], dict[str, Any]]]) -> tuple[list, Counter]:
-    """The kept episodes in rank order, and the drop count by reason. `episodes` pairs each episode with its row key
-    (file number, row index in that file)."""
+def select(episodes: list[tuple[tuple[int, int], str, dict[str, Any]]]) -> tuple[list, Counter]:
+    """The kept (row key, stratum, episode) items in rank order, and the drop count by reason. Each item pairs an
+    episode with its row key (file number, row index in that file) and its row's Sophon stratum."""
     dropped: Counter = Counter()
     passing = []
-    for key, episode in episodes:
-        reason = rejection(episode)
+    for item in episodes:
+        reason = rejection(item[2])
         if reason is None:
-            passing.append((key, episode))
+            passing.append(item)
         else:
             dropped[reason] += 1
     per_row: dict[tuple[int, int], int] = defaultdict(int)
     clean = 0
     kept = []
-    for key, episode in sorted(passing, key=_rank):
+    for key, sophon, episode in sorted(passing, key=_rank):
         dom = domain(episode)
         if per_row[key] >= PER_ROW_CAP[dom]:
             dropped[f"{dom} per-row cap"] += 1
             continue
-        if dom == "decay" and sophon_slice(episode) == "clean":
+        if dom == "decay" and sophon == "clean":
             if clean >= DECAY_CLEAN_CAP:
                 dropped["decay clean cap"] += 1
                 continue
             clean += 1
         per_row[key] += 1
-        kept.append((key, episode))
+        kept.append((key, sophon, episode))
     return kept, dropped
 
 
@@ -167,10 +200,12 @@ def turn_rows(
 
 
 def convert(
-    paths: list[Path], allow_missing_reasoning: bool = False
+    paths: list[Path], row_paths: list[Path], allow_missing_reasoning: bool = False
 ) -> tuple[list[dict[str, str]], list[tuple[dict[str, Any], int]], dict[str, Any]]:
     """Rows, each row's source (its episode and the position of its turn there), and a report (counts by domain and
-    slice, drops, skipped turns) for the trajectory files `paths`."""
+    stratum, drops, skipped turns) for the trajectory files `paths`, rolled out on the Stage A row files
+    `row_paths`."""
+    strata = read_strata(row_paths)
     tools = None
     episodes = []
     for number, path in enumerate(paths):
@@ -179,27 +214,30 @@ def convert(
             tools = meta.get("tools")
         elif meta.get("tools") != tools:
             raise ValueError(f"{path}: its tool schemas differ from {paths[0]}'s")
-        episodes += [((number, rec["index"]), rec) for rec in records]
+        episodes += [
+            ((number, rec["index"]), stratum(rec, strata) if rec.get("messages") else "", rec) for rec in records
+        ]
     if not tools:
         raise ValueError("the trajectory meta names no tools")
     kept, dropped = select(episodes)
-    has_reasoning = any(reasoning(m) for _, ep in kept for m in ep["messages"] if m["role"] == "assistant")
+    has_reasoning = any(reasoning(m) for _, _, ep in kept for m in ep["messages"] if m["role"] == "assistant")
     if kept and not has_reasoning and not allow_missing_reasoning:
         raise ValueError(
             "no kept assistant turn carries reasoning: roll out with eval.py --save_reasoning (modal_eval.py "
             "--stage-a sets it), or pass --allow-missing-reasoning for a format check that is never trained on"
         )
     rows, sources, skipped = [], [], Counter()
-    for _, episode in kept:
+    for _, _, episode in kept:
         episode_rows, turns, episode_skipped = turn_rows(episode, tools, require_reasoning=has_reasoning)
         rows += episode_rows
         sources += [(episode, position) for position in turns]
         skipped += episode_skipped
     report = {
         "files": [str(p) for p in paths],
+        "row_files": [str(p) for p in row_paths],
         "episodes": len(episodes),
         "kept": len(kept),
-        "kept_by_slice": dict(Counter(f"{domain(ep)}/{sophon_slice(ep)}" for _, ep in kept)),
+        "kept_by_slice": dict(Counter(f"{domain(ep)}/{sophon}" for _, sophon, ep in kept)),
         "dropped": dict(dropped),
         "rows": len(rows),
         "rows_with_reasoning": sum(
@@ -219,10 +257,13 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("out", type=Path, help="SFT rows (.jsonl).")
     p.add_argument("trajectories", type=Path, nargs="+", help="eval_env trajectory files.")
+    p.add_argument(
+        "--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="The Stage A row files rolled out (strata)."
+    )
     p.add_argument("--report", type=Path, default=None, help="Counts as JSON (default: OUT with .report.json).")
     p.add_argument("--allow-missing-reasoning", action="store_true", help="Format checks only: never train on it.")
     args = p.parse_args(argv)
-    rows, _, report = convert(args.trajectories, args.allow_missing_reasoning)
+    rows, _, report = convert(args.trajectories, args.rows, args.allow_missing_reasoning)
     write_rows(args.out, rows)
     report_path = args.report or args.out.with_suffix(".report.json")
     report_path.write_text(json.dumps(report, indent=2) + "\n")

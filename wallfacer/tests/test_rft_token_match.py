@@ -43,7 +43,8 @@ def _tokenizer_dir():
 
 
 def _trajectory(tmp_path, reasoning):
-    """Two kept dev smoke episodes, with synthetic reasoning on every assistant turn when `reasoning` is set."""
+    """Two kept dev smoke episodes, with synthetic reasoning on every assistant turn when `reasoning` is set, and a
+    Stage A row file naming their rows."""
     meta, episodes = to_sft.read_trajectories(SMOKE)
     kept = [ep for ep in episodes if to_sft.rejection(ep) is None][:2]
     if reasoning:
@@ -53,7 +54,17 @@ def _trajectory(tmp_path, reasoning):
                     m["reasoning_content"] = "The data look exponential.\nFit A*exp(-k*t), then check residuals.\n"
     path = tmp_path / "traj.jsonl"
     path.write_text("".join(json.dumps(r) + "\n" for r in [meta, *kept]))
-    return path
+    strata = tmp_path / "stageA.jsonl"
+    rows = {
+        ep["messages"][1]["content"]: {
+            "prompt": ep["messages"][1]["content"],
+            "domain": to_sft.domain(ep),
+            "sophon": ep["info"]["slices"]["sophon"],
+        }
+        for ep in kept
+    }
+    strata.write_text("".join(json.dumps(r) + "\n" for r in rows.values()))
+    return path, strata
 
 
 @pytest.fixture(scope="module")
@@ -79,8 +90,8 @@ def test_missing_reasoning_fails(tmp_path, run):
 
 
 def check_report(tmp_path, run, *, reasoning):
-    path = _trajectory(tmp_path, reasoning)
-    return check([path], run, tmp_path / "out", allow_missing_reasoning=not reasoning)
+    path, strata = _trajectory(tmp_path, reasoning)
+    return check([path], [strata], run, tmp_path / "out", allow_missing_reasoning=not reasoning)
 
 
 def test_config_parses_with_the_settings_8_6_names(run):
