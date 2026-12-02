@@ -1,6 +1,7 @@
 """The Claude Code harness (wallfacer/claude_runner.py, wallfacer/mcp_env.py), offline: no model is called."""
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 
@@ -378,6 +379,8 @@ def test_fatal_endings_stop_the_run(tmp_path):
     assert reason == "error" and error.startswith(claude_runner.FATAL_ERRORS[1])
     guarded = claude_runner.end_reason_of(stream(tmp_path), submitted=True, stop=("guard", "a system block"))
     assert guarded == ("error", "guard: a system block")
+    budget = claude_runner.end_reason_of(stream(tmp_path), submitted=False, stop=("output_budget", ""))
+    assert budget == ("output_budget", None)
 
 
 def test_stream_messages_use_gate0s_format(tmp_path):
@@ -422,6 +425,38 @@ def test_out_must_be_under_the_closed_dir():
         claude_runner._parse(["--model", "haiku", "--out", str(Path.home() / "train.jsonl")])
     args = claude_runner._parse(["--model", "haiku"])
     assert claude_runner.CLOSED_DIR.resolve() in args.out.parents
+    assert (args.temperature, args.max_episode_tokens, args.answer_tokens) == (1.0, 24000, 1024)
+
+
+def test_rows_check_the_frozen_hash_and_draw_leaderboards_subset(monkeypatch, tmp_path):
+    pytest.importorskip("mcp")
+    rows = [{"split": "test", "sophon": s, "family": f, "prompt": "p"} for s in ("clean", "adaptive") for f in "ab"]
+    data = tmp_path / "test.jsonl"
+    data.write_text("".join(json.dumps(r) + "\n" for r in rows * 5))
+    sums = tmp_path / "SHA256SUMS"
+    monkeypatch.setattr(claude_runner, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(claude_runner, "SHA256SUMS", sums)
+    sums.write_text(f"{'0' * 64}  test.jsonl\n")
+    with pytest.raises(SystemExit, match="frozen"):
+        claude_runner._load_rows(claude_runner._parse(["--model", "haiku", "--split", "test", "--data", str(data)]))
+    sums.write_text(f"{hashlib.sha256(data.read_bytes()).hexdigest()}  test.jsonl\n")
+    args = claude_runner._parse(["--model", "haiku", "--split", "test", "--data", str(data), "--subset", "8"])
+    picked = claude_runner._load_rows(args)
+    from wallfacer.leaderboard import stratified_subset  # noqa: PLC0415
+
+    info = {i: (r["sophon"], r["family"]) for i, r in enumerate(rows * 5)}
+    assert [r["_index"] for r in picked] == stratified_subset(sorted(info), info, 8, 0)
+    assert args.out.name == "claude-code_haiku_test_subset8.jsonl"
+    with pytest.raises(SystemExit, match="dev"):
+        claude_runner._load_rows(claude_runner._parse(["--model", "haiku", "--split", "dev", "--data", str(data)]))
+
+
+def test_usage_reads_headers_and_rate_limit_events():
+    rec = {"harness": {"rate_limit_headers": {"anthropic-ratelimit-unified-5h-utilization": "0.42",
+                                              "anthropic-ratelimit-unified-status": "allowed"},
+                       "rate_limit": {"unifiedWindows": {"seven_day": {"utilization": 0.06}}}}}  # fmt: skip
+    assert claude_runner.usage_of(rec) == 0.42
+    assert claude_runner.usage_of({"harness": {}}) is None
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -531,6 +566,32 @@ def test_proxy_nudges_cut_turns_as_gate0_and_ends_at_the_cap(tmp_path):
         api.server.shutdown()
 
 
+def test_proxy_replaces_a_continuation_sent_later_as_string_content(tmp_path):
+    """Claude Code sends its continuation as a text block right after the cut and as plain string content in later
+    requests; both reach the model as the nudge."""
+    api = FakeApi(
+        [reply(tool_start(1, "compute"), stop="max_tokens", msg_id="msg_0"), reply(tool_start(1, "compute"))]
+    )
+    stops = []
+    proxy = api.proxy(tmp_path, stops)
+    resume = "Output token limit hit. Resume directly."
+    nudge = agent_io.unproductive_turn_nudge(True, True, False)
+    body = request("brief")
+    partial = {"role": "assistant", "content": [{"type": "text", "text": "plan"}]}
+    try:
+        assert post(proxy, body)[0] == 200
+        cont = {"role": "user", "content": [{"type": "text", "text": resume}]}
+        assert post(proxy, {**body, "messages": [*body["messages"], partial, cont]})[0] == 200
+        call = {"role": "assistant", "content": [{"type": "tool_use", "id": "t9", "name": TOOLS[1], "input": {}}]}
+        res = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t9", "content": "1"}]}
+        later = [*body["messages"], partial, {"role": "user", "content": resume}, call, res]
+        assert post(proxy, {**body, "messages": later})[0] == 200 and stops == []
+        assert api.seen[2]["messages"][-3]["content"] == nudge and resume not in json.dumps(api.seen[2])
+    finally:
+        proxy.close()
+        api.server.shutdown()
+
+
 def test_proxy_refuses_a_retried_cut_turn(tmp_path):
     api = FakeApi([reply(stop="max_tokens")])
     stops = []
@@ -538,6 +599,24 @@ def test_proxy_refuses_a_retried_cut_turn(tmp_path):
     try:
         assert post(proxy, request("brief"))[0] == 200
         assert post(proxy, request("brief"))[0] == 400 and stops == ["guard"] and len(api.seen) == 1
+    finally:
+        proxy.close()
+        api.server.shutdown()
+
+
+def test_proxy_spends_the_episode_output_budget_as_halo(tmp_path):
+    """Each reply samples 4096 tokens: with a 10000 budget the second turn may sample 4096, the third only 1808, and
+    the fourth request (sampled 12288, nothing left) is refused as output_budget. Temperature is sent as set."""
+    api = FakeApi([reply(tool_start(1, "compute"), msg_id=f"msg_{i}") for i in range(3)])
+    stops = []
+    proxy = api.proxy(tmp_path, stops)
+    proxy.episode_tokens, proxy.temperature = 10000, 1.0
+    try:
+        for _ in range(3):
+            assert post(proxy, request("brief"))[0] == 200
+        assert [s["max_tokens"] for s in api.seen] == [4096, 4096, 1808]
+        assert {s["temperature"] for s in api.seen} == {1.0} and proxy.generated == 3 * 4096
+        assert post(proxy, request("brief"))[0] == 400 and stops == ["output_budget"] and len(api.seen) == 3
     finally:
         proxy.close()
         api.server.shutdown()

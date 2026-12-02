@@ -17,6 +17,10 @@ length-cut turns with their cap. The rules the runner enforces itself, closing g
 - Output tokens. The proxy sets max_tokens to --max-tokens (4096, gate0's default and the primary table's compute
   match) on every request, and tells Claude Code the same cap (CLAUDE_CODE_MAX_OUTPUT_TOKENS). A thinking budget
   (budget_tokens) is clamped below the cap; adaptive thinking has none and is left as Claude Code sends it.
+- The episode output budget. As eval.py (Halo, rollout_max_episode_tokens 24000 with rollout_max_answer_tokens
+  1024), a turn may sample at most what is left of --max-episode-tokens (output tokens, thinking included, as the API
+  counts them), and the request after the budget leaves less than --answer-tokens is refused (output_budget).
+- Temperature. Claude Code sends none; the proxy sets --temperature (1.0, our rule) on every request.
 - The per-turn call cap and length cuts. From the first tool call on, the proxy holds a response back until its stop
   reason arrives. A turn cut at max_tokens loses all its calls, so none runs, as in gate0; any other turn loses the
   calls after the 5th, which are neither run nor answered and drop out of the history, as gate0 drops them.
@@ -35,11 +39,11 @@ length-cut turns with their cap. The rules the runner enforces itself, closing g
 The gaps that remain:
 - Claude Code adds its own system blocks before ours (an SDK identity line and a billing header); the proxy allows
   only the blocks in ALLOWED_SYSTEM_BLOCKS and records them under harness.system_blocks.
-- Sampling. Claude Code exposes no temperature and sends none, so the API default, 1.0, applies, which is our rule;
-  adaptive thinking requires it anyway. The proxy records each run's settings as sent to the model under
-  harness.request, with Claude Code's own max_tokens as cli_max_tokens (Claude Code 2.1.322 sends thinking
-  {"type": "adaptive", "display": "updates"}, output_config {"effort": <model default>}, and context_management
-  that keeps all thinking).
+- Sampling. The proxy records each run's settings as sent to the model under harness.request, with Claude Code's
+  own max_tokens as cli_max_tokens (Claude Code 2.1.322 sends thinking {"type": "adaptive", "display": "updates"},
+  output_config {"effort": <model default>}, and context_management that keeps all thinking). Halo also caps the
+  reasoning inside a turn (rollout_max_answer_tokens leaves 1024 tokens for the answer); adaptive thinking has no
+  such cap, so only the turn total is enforced.
 - Reasoning. Claude Code picks the thinking mode: adaptive thinking at its default effort for the model (medium for
   haiku); --effort passes Claude Code's --effort through. Thinking counts against the 4096 tokens, as reasoning does
   in gate0. With display "updates" the stream carries thinking summaries, so reasoning_chars is not comparable with
@@ -52,8 +56,9 @@ The gaps that remain:
 - Calls in one turn run in order, one at a time (the tools carry no read-only hint, so Claude Code does not run
   them in parallel), as in gate0. A call before a submit in the same turn gets the turns note, which gate0 leaves
   off; the model never reads replies of its last turn, so it sees no difference.
-- API errors. gate0 retries a failed episode up to 3 times; Claude Code retries the API call itself and this runner
-  does not rerun an episode. A rate limit or usage limit ends the run (exit code 2).
+- API errors. Claude Code retries the API call itself. As gate0, an episode that ends in an error is rerun as a new
+  episode up to 3 times; each failed attempt goes to <out>.attempts.jsonl. A rate limit or usage limit, or a window
+  at --stop-usage, ends the run (exit code 2); a rerun of the same command resumes, skipping episodes in --out.
 - usd_notional is Claude Code's own cost estimate; it is null when Claude Code is stopped before it reports one.
 
 Isolation. Each episode runs in a fresh empty working directory, with no built-in tools (--tools ""), only the
@@ -67,7 +72,8 @@ system block, user text or tool definition that is not ours (CLAUDE.md text, a h
 changed tool description).
 
     uv run --no-project --with mcp==2.3.0 --with openai --with numpy --with scipy --with sympy --with scikit-learn \\
-        python -m wallfacer.claude_runner --model haiku --n 3 --samples 1
+        python -m wallfacer.claude_runner --model haiku --split dev --n 3 --samples 1
+    (--split test runs the frozen Panel T; --subset 100 runs leaderboard.py's fixed stratified subset.)
 """
 
 from __future__ import annotations
@@ -100,7 +106,7 @@ logger = logging.getLogger("wallfacer.claude_runner")
 REPO = Path(__file__).resolve().parents[1]
 CLOSED_DIR = Path.home() / ".cache" / "wallfacer" / "leaderboard" / "closed"
 RUNS_DIR = Path.home() / ".cache" / "wallfacer" / "claude-runs"
-DEFAULT_DATA = Path.home() / ".cache" / "wallfacer" / "data" / "dev.jsonl"
+DATA_DIR = Path.home() / ".cache" / "wallfacer" / "data"
 UPSTREAM = "api.anthropic.com"
 TOOL_PREFIX = f"mcp__{mcp_env.SERVER_NAME}__"
 EXPECTED_TOOLS = tuple(TOOL_PREFIX + t["name"] for t in mcp_env.mcp_tools())
@@ -126,8 +132,14 @@ AUTH_FAILURE = re.compile(r"failed to authenticate|auth login|/login|oauth", re.
 # Errors that end the run: no later episode can do better until a person acts.
 FATAL_ERRORS = ("rate limit: ", "login: ")
 EPISODE_TIMEOUT_S = 1800.0
-# Output tokens per turn: the primary table is compute matched at gate0's default (BENCHMARK-DESIGN.md, 8.1).
+# eval.py's decoding (PREREGISTRATION sections 7 and 13): output tokens per turn (the primary table is compute
+# matched at 4096, BENCHMARK-DESIGN.md 8.1), temperature, and the configs' episode output budget
+# (rollout_max_episode_tokens) with the answer room a turn needs (rollout_max_answer_tokens).
 MAX_TOKENS = 4096
+TEMPERATURE = 1.0
+EPISODE_TOKENS = 24000
+ANSWER_TOKENS = 1024
+SHA256SUMS = REPO / "wallfacer" / "data" / "SHA256SUMS"
 
 
 class RunStopped(RuntimeError):
@@ -280,10 +292,13 @@ def cli_tool_name(name: str) -> str:
     return TOOL_PREFIX + bare if bare in OUR_NAMES else name
 
 
-def to_model_request(body: dict[str, Any], max_tokens: int) -> dict[str, Any]:
-    """The request as the model gets it: tool names without the MCP prefix, in the definitions and the history, and
-    gate0's output cap. A thinking budget is clamped under the cap; adaptive thinking has none and is left as is."""
+def to_model_request(body: dict[str, Any], max_tokens: int, temperature: float | None = None) -> dict[str, Any]:
+    """The request as the model gets it: tool names without the MCP prefix, in the definitions and the history,
+    gate0's output cap and, when given, gate0's temperature. A thinking budget is clamped under the cap; adaptive
+    thinking has none and is left as is."""
     out = {**body, "max_tokens": max_tokens}
+    if temperature is not None:
+        out["temperature"] = temperature
     if "tools" in body:
         out["tools"] = [{**t, "name": model_tool_name(t.get("name", ""))} for t in body["tools"]]
     choice = body.get("tool_choice")
@@ -447,13 +462,20 @@ class EpisodeProxy:
     """A local HTTP proxy to api.anthropic.com for one episode (Claude Code reaches it through ANTHROPIC_BASE_URL).
     Logs every main request body as sent to the model (never a header) to `log_path`, writes the turn count to
     `turn_file`, counts unproductive turns as gate0 does, and calls `on_stop(cause, message)` once when the episode
-    must end: "submitted", "unproductive_cap", "turn_limit", "guard" or "rate_limit"."""
+    must end: "submitted", "unproductive_cap", "turn_limit", "output_budget", "guard" or "rate_limit".
+
+    The output budget is Halo's (eval.py): a turn may sample min(max_tokens, episode_tokens - sampled so far), and
+    the episode ends (output_budget) once that leaves less than answer_tokens."""
 
     def __init__(self, prompt: str, system_prompt: str, max_turns: int, turn_file: Path, record_file: Path,
-                 log_path: Path, on_stop, max_tokens: int = MAX_TOKENS):  # fmt: skip
+                 log_path: Path, on_stop, max_tokens: int = MAX_TOKENS, temperature: float | None = None,
+                 episode_tokens: int | None = None, answer_tokens: int = ANSWER_TOKENS):  # fmt: skip
         self.prompt, self.system_prompt, self.max_turns = prompt, system_prompt, max_turns
         self.turn_file, self.record_file, self.log_path, self.on_stop = turn_file, record_file, log_path, on_stop
-        self.max_tokens = max_tokens
+        self.max_tokens, self.temperature = max_tokens, temperature
+        self.episode_tokens, self.answer_tokens = episode_tokens, answer_tokens
+        self.generated = 0  # output tokens sampled so far, thinking included
+        self.rate_headers: dict[str, str] = {}  # the latest anthropic-ratelimit-* response headers
         self.unproductive = 0
         self.pending_cut: Response | None = None  # a cut turn whose nudge is not yet in a request
         self.cut_nudges: list[str] = []  # the nudge standing in for each of Claude Code's continuation messages
@@ -561,21 +583,32 @@ class EpisodeProxy:
             if self.turns >= self.max_turns:
                 self.stop("turn_limit", "")
                 return self._refuse(h, "wallfacer: the episode is over (turn limit)")
+            turn_cap = self.max_tokens
+            if self.episode_tokens is not None:
+                turn_cap = min(turn_cap, self.episode_tokens - self.generated)
+                if turn_cap < self.answer_tokens:
+                    self.stop("output_budget", "")
+                    return self._refuse(h, "wallfacer: the episode is over (output budget)")
+            cli_body = body
             with self.lock:
                 body, violation = self._replace_continuations(body)
                 allowed = set(self.allowed_user_texts)
             if violation is None:
                 violation, extra = guard_request(body, self.prompt, self.system_prompt, allowed)
             if violation:
+                with open(self.log_path, "a") as f:  # Claude Code's request (sanitized), for the diagnosis
+                    f.write(json.dumps({"t": time.time(), "path": h.path, "main": True, "refused": violation,
+                                        "body": cli_body}) + "\n")  # fmt: skip
                 self.stop("guard", violation)
                 return self._refuse(h, f"wallfacer guard: {violation}")
             cli_max_tokens = body.get("max_tokens")
-            body = to_model_request(body, self.max_tokens)
+            body = to_model_request(body, turn_cap, self.temperature)
             raw = json.dumps(body).encode()
             if self.request_settings is None:
                 self.system_blocks = extra
                 keep = ("model", "max_tokens", "temperature", "top_p", "top_k", "thinking", "output_config")
                 self.request_settings = {k: body.get(k) for k in keep if k in body}
+                self.request_settings["max_tokens"] = self.max_tokens
                 self.request_settings["cli_max_tokens"] = cli_max_tokens
         else:
             self.side_requests += 1
@@ -594,11 +627,13 @@ class EpisodeProxy:
         messages = []
         for i, m in enumerate(body.get("messages") or []):
             content = m.get("content")
-            if i == 0 or m.get("role") != "user" or not isinstance(content, list):
+            if i == 0 or m.get("role") != "user" or not isinstance(content, list | str):
                 messages.append(m)
                 continue
+            # Claude Code sends a continuation as a text block, then as plain string content in later requests.
+            blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
             new = []
-            for b in content:
+            for b in blocks:
                 if b.get("type") == "text" and b.get("text") not in self.allowed_user_texts:
                     if k == len(self.cut_nudges) and self.pending_cut is not None:
                         cut = self.pending_cut
@@ -614,7 +649,7 @@ class EpisodeProxy:
                 elif b.get("type") == "text" and i == len(body["messages"]) - 1:
                     last_has_ours = True
                 new.append(b)
-            messages.append({**m, "content": new})
+            messages.append({**m, "content": new[0]["text"] if isinstance(content, str) else new})
         if self.pending_cut is not None:
             if not last_has_ours:
                 return (
@@ -638,6 +673,9 @@ class EpisodeProxy:
             h.send_error(502)
             return
         ok = resp.status == 200
+        limits = {k.lower(): v for k, v in resp.getheaders() if k.lower().startswith("anthropic-ratelimit")}
+        if limits:
+            self.rate_headers = limits
         if not ok:
             payload = resp.read()
             text = payload[:1000].decode(errors="replace")
@@ -653,28 +691,43 @@ class EpisodeProxy:
                 self._write_turn()
         streamed = "text/event-stream" in (resp.getheader("content-type") or "")
         if filt is not None and not streamed:
-            data = json.loads(resp.read())
-            self._send(h, resp, [json.dumps(filt.whole(data)).encode()])
+            data = json.dumps(filt.whole(json.loads(resp.read()))).encode()
+            if filt.response.complete:
+                self._book(filt.response)
+            self._send(h, resp, [data])
         else:
             self._send(h, resp, self._chunks(resp, filt))
-        if filt is not None:
+        if filt is not None and not filt.response.complete:  # a broken stream: Claude Code retries it as the same turn
             with self.lock:
-                if filt.response.complete:
-                    self.responses.append(filt.response)
-                    if filt.response.kind() in ("cut", "empty"):
-                        self.unproductive += 1
-                    if filt.response.cut:
-                        self.pending_cut = filt.response
-                else:  # a broken stream: Claude Code retries it as the same turn
-                    self.turns -= 1
-                    self._write_turn()
+                self.turns -= 1
+                self._write_turn()
 
-    @staticmethod
-    def _chunks(resp, filt: ResponseFilter | None):
+    def _book(self, response: Response) -> None:
+        """Count a complete response. Runs before its last bytes reach Claude Code, so its next request sees it."""
+        with self.lock:
+            self.responses.append(response)
+            self.generated += response.usage.get("output_tokens", 0)
+            if response.kind() in ("cut", "empty"):
+                self.unproductive += 1
+            if response.cut:
+                self.pending_cut = response
+
+    def _chunks(self, resp, filt: ResponseFilter | None):
+        booked = False
         while chunk := resp.read1(65536):
-            yield filt.feed(chunk) if filt is not None else chunk
+            if filt is None:
+                yield chunk
+                continue
+            out = filt.feed(chunk)
+            if filt.response.complete and not booked:
+                self._book(filt.response)
+                booked = True
+            yield out
         if filt is not None and filt.buffer:
-            yield filt.feed(b"\n\n")
+            out = filt.feed(b"\n\n")
+            if filt.response.complete and not booked:
+                self._book(filt.response)
+            yield out
 
     @staticmethod
     def _send(h: BaseHTTPRequestHandler, resp, chunks) -> None:
@@ -833,6 +886,8 @@ def end_reason_of(
         return "unproductive_cap", None
     if cause == "turn_limit" or any(r.get("subtype") == "error_max_turns" for r in state.results):
         return "turn_limit", None
+    if cause == "output_budget":
+        return "output_budget", None
     last = state.results[-1] if state.results else None
     if last is None:
         return "error", exit_error or "Claude Code ended without a result event"
@@ -922,8 +977,10 @@ async def run_episode(args: argparse.Namespace, row: dict[str, Any], sample: int
     """One sampled episode end to end; the merged record. Raises RunStopped, carrying the record, when a rate
     limit or a lost login ended it."""
     ep_dir = run_dir / f"{row['_index']}-{sample}"
-    if ep_dir.exists():
-        shutil.rmtree(ep_dir)
+    attempt = 1
+    while ep_dir.exists():  # a rerun of an episode keeps the failed attempt's logs
+        ep_dir = run_dir / f"{row['_index']}-{sample}-a{attempt}"
+        attempt += 1
     scratch = ep_dir / "cwd"
     scratch.mkdir(parents=True)
     record_file, turn_file = ep_dir / "record.json", ep_dir / "turn.json"
@@ -936,7 +993,8 @@ async def run_episode(args: argparse.Namespace, row: dict[str, Any], sample: int
     system_prompt = agent_io.system_prompt(args.max_turns)
     proxy = EpisodeProxy(row["prompt"], system_prompt, args.max_turns, turn_file, record_file,
                          ep_dir / "requests.jsonl", lambda cause, msg: loop.call_soon_threadsafe(stop_event.set),
-                         max_tokens=args.max_tokens)  # fmt: skip
+                         max_tokens=args.max_tokens, temperature=args.temperature,
+                         episode_tokens=args.max_episode_tokens or None, answer_tokens=args.answer_tokens)  # fmt: skip
     state = StreamState()
     guard_error = exit_error = None
     start = time.monotonic()
@@ -1054,11 +1112,13 @@ async def run_episode(args: argparse.Namespace, row: dict[str, Any], sample: int
                 "requested_model": args.model,
                 "effort": args.effort,
                 "max_tokens": args.max_tokens,
+                "output_tokens": proxy.generated,
                 "request": proxy.request_settings,
                 "system_blocks": proxy.system_blocks,
                 "cli_messages": proxy.cli_messages,
                 "stripped": sorted(proxy.stripped),
                 "rate_limit": state.rate_limits[-1] if state.rate_limits else None,
+                "rate_limit_headers": proxy.rate_headers,
                 "side_requests": proxy.side_requests,
                 "upstream_errors": proxy.upstream_errors[:5],
                 "results": results,
@@ -1079,24 +1139,38 @@ async def run_episode(args: argparse.Namespace, row: dict[str, Any], sample: int
 def _parse(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, help="Claude Code --model: an alias (haiku, sonnet, opus, fable) or id.")
-    p.add_argument("--data", default=str(DEFAULT_DATA), help="Episode rows (.jsonl); dev rows only.")
-    p.add_argument("--split", default="dev", choices=("dev",), help="Closed models run on dev only.")
-    p.add_argument("--n", type=int, default=100, help="Episodes (N rows from --start).")
+    p.add_argument("--split", default="dev", choices=("dev", "test"), help="test = Panel T (PREREGISTRATION 13).")
+    p.add_argument("--data", default=None, help="Episode rows (.jsonl); default: <split>.jsonl in the data dir.")
+    p.add_argument("--n", type=int, default=None, help="Episodes: N rows from --start (default: all).")
     p.add_argument("--start", type=int, default=0, help="The first row.")
+    p.add_argument("--subset", type=int, default=None,
+                   help="Run leaderboard.py's fixed stratified subset of this many rows of the file (Table B).")  # fmt: skip
+    p.add_argument("--subset-seed", type=int, default=0, help="The subset's seed (leaderboard.py --subset-seed).")
     p.add_argument("--samples", type=int, default=1, help="Samples per episode.")
     p.add_argument("--concurrency", type=int, default=1)
     p.add_argument("--max-turns", type=int, default=agent_io.DEFAULT_MAX_TURNS)
     p.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="Output tokens per turn, as gate0's flag.")
+    p.add_argument("--temperature", type=float, default=TEMPERATURE, help="Sent on every request; < 0: none.")
+    p.add_argument("--max-episode-tokens", type=int, default=EPISODE_TOKENS,
+                   help="Output tokens per episode, as eval.py's rollout_max_episode_tokens; 0: no budget.")  # fmt: skip
+    p.add_argument("--answer-tokens", type=int, default=ANSWER_TOKENS,
+                   help="A turn needs this much of the episode budget left (rollout_max_answer_tokens).")  # fmt: skip
     p.add_argument(
         "--effort", default=None, help="Claude Code --effort (low, medium, high, xhigh, max); default: its own."
     )
+    p.add_argument("--stop-usage", type=float, default=0.8,
+                   help="Start no new episode once a subscription window reports this utilization (0 to 1).")  # fmt: skip
     p.add_argument("--python-backend", choices=("docker", "modal", "local"), default="docker")
     p.add_argument("--episode-timeout", type=float, default=EPISODE_TIMEOUT_S, help="Wall seconds per episode.")
     p.add_argument("--claude", default=shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude"))
     p.add_argument("--out", default=None, help=f"JSONL of records, under {CLOSED_DIR} (default: named by model).")
     args = p.parse_args(argv)
+    if args.temperature < 0:
+        args.temperature = None
+    args.data = str(Path(args.data or DATA_DIR / f"{args.split}.jsonl").expanduser().resolve())
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", args.model)
-    args.out = Path(args.out or CLOSED_DIR / f"claude-code_{safe}_{args.split}.jsonl").expanduser().resolve()
+    name = f"claude-code_{safe}_{args.split}" + (f"_subset{args.subset}" if args.subset else "")
+    args.out = Path(args.out or CLOSED_DIR / f"{name}.jsonl").expanduser().resolve()
     if CLOSED_DIR.resolve() not in args.out.parents:
         p.error(f"--out must lie under {CLOSED_DIR}: closed-model records are eval only")
     if importlib.util.find_spec("mcp") is None:
@@ -1104,54 +1178,124 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     return args
 
 
+def frozen_sha256(path: Path) -> str | None:
+    """The sha256 wallfacer/data/SHA256SUMS lists for a data file (by its path under the data dir), or None."""
+    try:
+        name = str(path.relative_to(DATA_DIR.resolve()))
+    except ValueError:
+        name = path.name
+    for line in SHA256SUMS.read_text().splitlines():
+        digest, _, listed = line.partition("  ")
+        if listed.strip() == name:
+            return digest
+    return None
+
+
 def _load_rows(args: argparse.Namespace) -> list[dict[str, Any]]:
-    with open(args.data) as f:
-        rows = [json.loads(line) for line in f if line.strip()][args.start : args.start + args.n]
+    """The rows to run, each with its index in the file. A frozen file must match its SHA256SUMS hash; test rows
+    run only from the frozen Panel T."""
+    path = Path(args.data)
+    want = frozen_sha256(path)
+    have = gate0.data_sha256(argparse.Namespace(data=str(path)), [])
+    if want is not None and have != want:
+        raise SystemExit(f"{path}: sha256 {have} is not the frozen {want} (wallfacer/data/SHA256SUMS)")
+    if args.split == "test" and want is None:
+        raise SystemExit(f"{path} is not a frozen panel: test runs read the file SHA256SUMS lists")
+    with open(path) as f:
+        rows = [{**json.loads(line), "_index": i} for i, line in enumerate(f) if line.strip()]
     wrong = sorted({str(r.get("split")) for r in rows} - {args.split})
     if wrong:
-        raise SystemExit(f"{args.data} holds {wrong} rows: closed models run on {args.split} only")
-    return [{**row, "_index": args.start + i} for i, row in enumerate(rows)]
+        raise SystemExit(f"{path} holds {wrong} rows, not {args.split}")
+    if args.subset:
+        from wallfacer.leaderboard import stratified_subset  # noqa: PLC0415  (numpy; only for a subset run)
+
+        info = {r["_index"]: (str(r.get("sophon") or "clean"), str(r.get("family"))) for r in rows}
+        keep = set(stratified_subset(sorted(info), info, args.subset, args.subset_seed))
+        return [r for r in rows if r["_index"] in keep]
+    return rows[args.start : None if args.n is None else args.start + args.n]
 
 
-async def _run(args: argparse.Namespace, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
+def usage_of(rec: dict[str, Any]) -> float | None:
+    """The highest subscription-window utilization (0 to 1) the episode's last response or rate-limit event
+    reported, or None."""
+    h = rec.get("harness") or {}
+    values = []
+    for k, v in (h.get("rate_limit_headers") or {}).items():
+        if k.endswith("utilization"):
+            with contextlib.suppress(ValueError):
+                values.append(float(v))
+    for window in ((h.get("rate_limit") or {}).get("unifiedWindows") or {}).values():
+        if isinstance(window, dict) and isinstance(window.get("utilization"), int | float):
+            values.append(float(window["utilization"]))
+    return max(values, default=None)
+
+
+def read_records(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+async def _run(args: argparse.Namespace, rows: list[dict[str, Any]]) -> str | None:
+    """Runs every (row, sample) not yet in --out (so a rerun of the same command resumes). An episode that ends in
+    an error is rerun as a new episode up to gate0.MAX_EPISODE_RETRIES times (PREREGISTRATION section 8); every
+    failed attempt goes to <out>.attempts.jsonl and the last one stands. Returns why the run stopped early, if it
+    did: a rate or usage limit, a lost login, or --stop-usage."""
     run_dir = RUNS_DIR / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.getpid()}"
     run_dir.mkdir(parents=True)
     harness = {"git_commit": gate0.git_commit(), "data_sha256": gate0.data_sha256(args, rows),
+               "temperature": args.temperature, "max_tokens": args.max_tokens,
+               "max_episode_tokens": args.max_episode_tokens or None, "answer_tokens": args.answer_tokens,
                "reasoning_effort": args.effort, "extra_body": None}  # fmt: skip
-    total = len(rows) * args.samples
+    done = {(r["row"], r["sample"]) for r in read_records(args.out)}
+    todo = [(row, s) for row in rows for s in range(args.samples) if (row["_index"], s) not in done]
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    meta = {"model": f"claude-code/{args.model}", "total": total, "started": time.time(), "pid": os.getpid(),
-            "base_url": "claude-code", "split": args.split, "data": args.data, "run_dir": str(run_dir)}  # fmt: skip
+    meta = {"model": f"claude-code/{args.model}", "total": len(rows) * args.samples, "done_before": len(done),
+            "rows": [r["_index"] for r in rows], "started": time.time(), "pid": os.getpid(), "base_url": "claude-code",
+            "split": args.split, "data": args.data, "run_dir": str(run_dir), "harness": harness}  # fmt: skip
     Path(f"{args.out}.meta.json").write_text(json.dumps(meta))
+    logger.info("%d of %d episodes to run (%d already in %s)", len(todo), meta["total"], len(done), args.out)
     sem = asyncio.Semaphore(args.concurrency)
     task = asyncio.current_task()
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # cancel, so every episode stops its Claude Code
         asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
-    results: list[dict[str, Any]] = []
     stopped: str | None = None
-    with open(args.out, "a") as out:
+    with open(args.out, "a") as out, open(f"{args.out}.attempts.jsonl", "a") as attempts:
 
         async def one(row: dict[str, Any], sample: int) -> None:
             nonlocal stopped
             async with sem:
-                if stopped:
-                    return
-                try:
-                    rec = await run_episode(args, row, sample, run_dir, harness)
-                except RunStopped as e:
-                    rec = e.args[0]
-                    stopped = stopped or rec["error"]
+                rec = None
+                for attempt in range(gate0.MAX_EPISODE_RETRIES + 1):
+                    if stopped:
+                        return
+                    try:
+                        rec = await run_episode(args, row, sample, run_dir, harness)
+                    except RunStopped as e:  # not recorded as final: a resumed run reruns it
+                        stopped = stopped or e.args[0]["error"]
+                        attempts.write(json.dumps({**e.args[0], "retries": attempt}) + "\n")
+                        attempts.flush()
+                        return
+                    rec["retries"] = attempt
+                    usage = usage_of(rec)
+                    if usage is not None and usage >= args.stop_usage and not stopped:
+                        stopped = f"subscription usage {usage:.2f} reached --stop-usage {args.stop_usage:g}"
+                    if rec["error"] is None:
+                        break
+                    attempts.write(json.dumps(rec) + "\n")
+                    attempts.flush()
+                    logger.warning("row %s sample %d attempt %d: %s", row["_index"], sample, attempt + 1, rec["error"])
                 out.write(json.dumps(rec) + "\n")
                 out.flush()
-                results.append(rec)
                 logger.info(
-                    "row %s sample %d: %s, %d turns, %d+%d tokens, %.0fs%s", row["_index"], sample, rec["end_reason"],
-                    rec["turns"], rec["prompt_tokens"], rec["completion_tokens"], rec["wall_s"],
-                    f" ({rec['error']})" if rec["error"] else "",
+                    "row %s sample %d: %s, %d turns, %d+%d tokens, %.0fs, usage %s%s", row["_index"], sample,
+                    rec["end_reason"], rec["turns"], rec["prompt_tokens"], rec["completion_tokens"], rec["wall_s"],
+                    usage_of(rec), f" ({rec['error']})" if rec["error"] else "",
                 )  # fmt: skip
 
-        await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
-    return results, stopped
+        await asyncio.gather(*(one(row, s) for row, s in todo))
+    return stopped
 
 
 def main(argv: list[str] | None = None) -> dict[str, Any]:
@@ -1163,16 +1307,24 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 "%s is set here; it is removed from Claude Code's environment (the subscription is used)", var
             )
     try:
-        results, stopped = asyncio.run(_run(args, rows))
+        stopped = asyncio.run(_run(args, rows))
     except asyncio.CancelledError:
-        raise SystemExit("interrupted: the running episodes were stopped and not recorded") from None
+        raise SystemExit("interrupted: the running episodes were stopped and not recorded; rerun to resume") from None
+    keys = {(r["_index"], s) for r in rows for s in range(args.samples)}
+    results = [r for r in read_records(args.out) if (r["row"], r["sample"]) in keys]
     summary = gate0.summarise(results, args.split, args.samples)
     summary.update(
-        {"success_threshold": SUCCESS_THRESHOLD, "model": f"claude-code/{args.model}", "out": str(args.out)}
+        {
+            "success_threshold": SUCCESS_THRESHOLD,
+            "model": f"claude-code/{args.model}",
+            "out": str(args.out),
+            "episodes": len(results),
+            "of": len(keys),
+        }  # fmt: skip
     )
     sys.stdout.write(json.dumps(summary, indent=2) + "\n")
     if stopped:
-        sys.stderr.write(f"stopped, no new episodes started: {stopped}\n")
+        sys.stderr.write(f"stopped, no new episodes started: {stopped}; rerun the same command to resume\n")
         raise SystemExit(2)
     return summary
 

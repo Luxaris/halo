@@ -706,6 +706,15 @@ def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_p
     assert len(tight_pool) == 6  # the $0.75 left in the pool
     ledger = [json.loads(line) for line in (tmp_path / "nebius.jsonl").read_text().splitlines()]
     assert sum(e["usd"] for e in ledger) == 1.0
+    # --resume keeps what --out holds (a line cut mid-write dropped), runs the rest, and caps the whole run.
+    out = tmp_path / "run.jsonl"
+    first = asyncio.run(gate0._run(gate0._parse([*flags, "--out", str(out), "--max-usd", "0.375"]), rows, None))
+    out.write_text(out.read_text() + '{"row": 3, "sam')
+    resume = [*flags, "--out", str(out), "--resume", "--max-usd"]
+    more = asyncio.run(gate0._run(gate0._parse([*resume, "0.75"]), rows, None))
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert (len(first), len(more), len(lines)) == (3, 6, 6)
+    assert len({(r["row"], r["sample"]) for r in lines}) == 6 and lines[:3] == first
 
 
 def test_watcher_stops_on_lost_signal_and_eval_plateau_only():
