@@ -1,7 +1,8 @@
 """Tests for wallfacer.generate: held-out splits, determinism, mix, leak check and spec round-trip.
 
 Modules that do not exist yet are replaced by small stubs before wallfacer.generate is imported. The oracle
-(baseline.oracle_recovers) is always replaced by a cheap deterministic rule so the tests run in seconds.
+(baseline.oracle_recovers) and the baseline (baseline.play) are always replaced by cheap deterministic rules so the
+tests run in seconds.
 """
 
 import importlib
@@ -98,14 +99,21 @@ STUBBED = _stub_modules()
 generate = importlib.import_module("wallfacer.generate")
 
 
-def _oracle(spec):
-    """Cheap deterministic stand-in for the oracle: rejects about one spec in seven."""
-    return spec.seed % 7 != 3
+def _oracle(spec, budget=None):
+    """Cheap deterministic stand-in for the oracle: rejects about one spec in seven, and at the agent's budget
+    (budget given) about one more in five."""
+    return spec.seed % 7 != 3 and (budget is None or spec.seed % 5 != 2)
+
+
+def _play(spec, budget=None):
+    law = (spec.seed % 10) / 10
+    return types.SimpleNamespace(score=lambda: types.SimpleNamespace(law=law, success=law >= 0.8))
 
 
 @pytest.fixture(autouse=True)
 def cheap_oracle(monkeypatch):
     monkeypatch.setattr(generate.baseline, "oracle_recovers", _oracle)
+    monkeypatch.setattr(generate.baseline, "play", _play)
 
 
 def _specs(rows):
@@ -183,20 +191,65 @@ def test_dev_and_test_rows_use_disjoint_families_and_seed_streams():
 
 
 def test_mix_proportions():
+    """Train follows the explicit slice, family and fault weights with exact counts; every slice stays present."""
     specs = _specs(_rows("train"))
     n = len(specs)
-    clean = [s for s in specs if s.sophon.strategy is None and not s.faults]
-    assert abs(len(clean) / n - 0.25) <= 0.03
-    assert abs(sum(bool(s.faults) for s in specs) / n - 0.30) <= 0.03
+    slices = Counter(generate.sophon_label(s) for s in specs)
+    assert slices == generate._apportion(generate.SLICE_WEIGHTS["train"], n)
+    assert set(slices) == set(generate.SLICE_WEIGHTS["train"]) and min(slices.values()) >= 1
+    assert Counter(s.family for s in specs) == generate._apportion(generate.FAMILY_WEIGHTS["train"], n)
+    faulted = Counter(generate.sophon_label(s) for s in specs if s.faults)
+    assert faulted == {"fault_only": slices["fault_only"], "blockade": round(0.5 * slices["blockade"])}
     feature = sum(s.real_feature is not None for s in specs) / n
     assert 0.20 <= feature <= 0.30
     assert {s.domain for s in specs} == set(generate.HOLDOUT["train"]["family"])
     for domain in {s.domain for s in specs}:
         counts = Counter(s.sophon.strategy for s in specs if s.domain == domain and s.sophon.strategy is not None)
         assert set(counts) == set(generate.domain_strategies("train", domain)), (domain, counts)
-        assert max(counts.values()) - min(counts.values()) <= 2, (domain, counts)
     assert generate.domain_strategies("train", "decay") == ("noise", "bias", "decoy", "mole")
     assert "blockade" in generate.domain_strategies("train", "collider")
+
+
+def test_train_weights_are_explicit_and_sum_to_one():
+    for weights in (generate.SLICE_WEIGHTS["train"], generate.FAMILY_WEIGHTS["train"]):
+        assert abs(sum(weights.values()) - 1.0) < 1e-9 and min(weights.values()) > 0
+    w = generate.SLICE_WEIGHTS["train"]
+    assert (w["mole"], w["blockade"]) == (0.07, 0.04)
+    f = generate.FAMILY_WEIGHTS["train"]
+    assert (f["col_double"], f["decay_powerlaw"]) == (0.07, 0.06)
+    for domain, fams in generate.HOLDOUT["train"]["family"].items():
+        assert abs(sum(f[k] for k in fams) - 0.5) < 1e-9, domain
+    table = generate.mix_table("train")
+    assert "mole=7.00%" in table and "col_double=7.00%" in table and "blockade=50.00%" in table
+    assert "even fill" in generate.mix_table("dev")
+
+
+def test_apportion_is_exact_and_keeps_every_key():
+    w = generate.SLICE_WEIGHTS["train"]
+    for n in (7, 12, 40, 2000):
+        counts = generate._apportion(w, n)
+        assert sum(counts.values()) == n and min(counts.values()) >= 1
+    assert generate._apportion(w, 2000) == {k: round(v * 2000) for k, v in w.items()}
+    big = generate._design("train", 2000, 1)
+    by_domain = Counter((d["domain"], d["strategy"]) for d in big if d["strategy"] in ("bias", "mole"))
+    assert all(
+        abs(by_domain["collider", s] - by_domain["decay", s]) <= 0.1 * by_domain["decay", s] for s in ("bias", "mole")
+    )
+
+
+def test_eval_designs_keep_the_even_fill():
+    """Dev and flicker do not use weights, so their rows do not change with the train or test weights."""
+    for split in ("dev", "flicker"):
+        assert split not in generate.SLICE_WEIGHTS
+        assert all("family" not in d for d in generate._design(split, 20, 1))
+
+
+def test_panel_t_weights_attack_130_of_200_rows():
+    design = generate._design("test", 200, 1)
+    label = Counter(d["strategy"] or ("fault_only" if d["fault"] else "clean") for d in design)
+    assert label == {"clean": 30, "fault_only": 40, "adaptive": 65, "countdown": 65}
+    assert Counter(d["family"] for d in design) == {f: 100 for f in generate.FAMILY_WEIGHTS["test"]}
+    assert sum(d["fault"] for d in design) == 40
 
 
 def test_value_corruption_on_fewer_than_half_the_instruments():
@@ -228,15 +281,28 @@ def test_value_corruption_on_fewer_than_half_the_instruments():
         fault_kind="calibration",
     )
     assert spec.faults and spec.sophon.strategy == "blockade"
+    with pytest.raises(ValueError, match="instruments"):
+        generate.sample_spec(
+            domain,
+            h["family"][domain][0],
+            "train",
+            np.random.default_rng(0),
+            strategy="mole",
+            fault_kind="calibration",
+        )
     with pytest.raises(ValueError, match="domain"):
         generate.sample_spec("decay", h["family"]["decay"][0], "train", np.random.default_rng(0), strategy="blockade")
 
 
 def test_oracle_drops_outside_flicker_only(monkeypatch):
     for s in _specs(_rows("test")):
-        assert _oracle(s)
+        assert _oracle(s) and _oracle(s, budget=s.experiment_budget)
+    rows, rejected = generate._build_rows_logged("train", 12, 5)
+    assert rows == generate.build_rows("train", 12, 5)
+    reasons = Counter(r["reason"] for rej in rejected for r in rej)
+    assert reasons["oracle_at_budget"] > 0 and set(reasons) <= {"feature", "oracle_at_budget", "oracle_dense"}
 
-    def boom(spec):
+    def boom(spec, budget=None):
         raise AssertionError("flicker must not call the oracle")
 
     monkeypatch.setattr(generate.baseline, "oracle_recovers", boom)
@@ -285,3 +351,69 @@ def test_cli_writes_jsonl_and_stats(tmp_path):
     assert len(rows) == 6
     table = generate.stats(rows)
     assert "[dev] n=6" in table and "countdown" in table
+
+
+def test_build_all_writes_checked_splits_canary_metadata_and_reserve(tmp_path):
+    sizes = {"train": 12, "dev": 6, "test": 6}
+    sums = tmp_path / "repo" / "SHA256SUMS"
+    report = generate.build_all(tmp_path, sizes, 1, reserve=4, reserve_seed=7, sums_out=sums)
+    assert report["passed"], report
+    assert report["holdout_hash"] == generate.holdout_hash() and len(report["holdout_hash"]) == 64
+    assert "reserve_seed" not in json.dumps(report) and report["seed"] == 1
+    assert json.loads((tmp_path / "build-report.json").read_text())["files"]["train"]["rows"] == 12
+    files = {**{s: tmp_path / f"{s}.jsonl" for s in sizes}, "reserve": tmp_path / "reserve" / "test_reserve.jsonl"}
+    for split, path in files.items():
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        n = sizes.get(split, 4)
+        assert len(rows) == n and report["oracle"][split] == {"rows": n, "at_budget": n, "dense": n}
+        if split == "train":
+            assert all(set(r) == {"prompt", "answer", "domain", "family", "sophon", "split"} for r in rows)
+        else:
+            assert all(r["canary"] == generate.CANARY and r["oracle_at_budget"] is True for r in rows)
+            assert all(0 <= r["baseline_law"] <= 1 and "baseline" not in r["prompt"] for r in rows)
+        assert report["redraws"][split]["rows"] == n
+    assert generate.read_sums(sums) == generate.read_sums(tmp_path / "SHA256SUMS")
+    assert set(generate.read_sums(sums)) == {"train.jsonl", "dev.jsonl", "test.jsonl", "reserve/test_reserve.jsonl"}
+    assert generate.check_frozen(files["test"], sums=sums) == report["files"]["test"]["sha256"]
+    files["dev"].write_text(files["dev"].read_text() + "\n")
+    with pytest.raises(ValueError, match="sha256"):
+        generate.check_frozen(files["dev"], sums=sums)
+    with pytest.raises(ValueError, match="not a frozen file"):
+        generate.check_frozen(files["dev"], "other.jsonl", sums=sums)
+    assert set(report["prompt_gate"]) == {"train-dev", "train-test", "train-reserve"}
+    assert {"train-reserve", "dev-reserve", "test-reserve"} <= set(report["leak_check"])
+    assert "leaked_prompts" not in report["leak_gated"]["test-reserve"]
+    assert generate.build_rows("dev", 6, 1) == [
+        {k: v for k, v in json.loads(line).items() if k in ("prompt", "answer", "domain", "family", "sophon", "split")}
+        for line in files["dev"].read_text().splitlines()
+        if line
+    ]
+    with pytest.raises(ValueError, match="secret seed"):
+        generate.build_all(tmp_path / "x", {"test": 2}, 1, reserve=2, reserve_seed=1)
+
+
+def test_cli_build_command(tmp_path):
+    seed_file = tmp_path / "seed"
+    seed_file.write_text("12345\n")
+    seed_file.chmod(0o600)
+    out = tmp_path / "data"
+    args = ["build", "--out-dir", str(out), "--train", "8", "--dev", "4", "--test", "0", "--reserve", "3"]
+    args += ["--reserve-seed-file", str(seed_file), "--sums-out", str(tmp_path / "SUMS")]
+    assert generate.main(args) == 0
+    names = ["SHA256SUMS", "build-report.json", "dev.jsonl", "reserve", "train.jsonl"]
+    assert sorted(p.name for p in out.iterdir()) == names
+    assert "12345" not in (out / "build-report.json").read_text()
+    seed_file.chmod(0o644)
+    with pytest.raises(SystemExit, match="chmod 600"):
+        generate.main(args)
+
+
+def test_train_avoids_prompts_near_eval_prompts():
+    """build_rows(avoid=...) redraws a train row whose prompt is too close to an eval prompt, as the gate measures it."""
+    train, dev = _rows("train")[:6], _rows("dev")[:6]
+    a, b = generate._grams(train[0]["prompt"]), generate._grams(dev[0]["prompt"])
+    assert generate.cross_split_gate(train[:1], dev[:1])["max_jaccard"] == round(len(a & b) / len(a | b), 4)
+    plain = generate.build_rows("train", 6, 1)
+    avoided = generate.build_rows("train", 6, 1, avoid=[plain[2]["prompt"]], max_jaccard=0.9)
+    assert avoided[2] != plain[2] and avoided[:2] + avoided[3:] == plain[:2] + plain[3:]
+    assert generate.build_rows("train", 6, 1) == plain  # the avoid list does not leak into later calls
