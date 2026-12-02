@@ -210,6 +210,34 @@ def test_versus_base_guards_catch_a_model_that_abstains_more():
     assert not vs["abstainer"]["guard_no_answer"]
 
 
+def test_answered_only_columns_and_the_coverage_matched_cut_leave_out_missing_answers():
+    def tampered(model, row, outcome, brier, flagged):
+        return dataclasses.replace(ep(model, row, outcome=outcome), brier=brier, n_tampered=2, n_tampered_flagged=flagged)  # fmt: skip
+
+    # Base answers rows 0-4 (solved, half the tampering flagged) and abstains on 5-9; the model answers every row.
+    eps = [tampered("base", r, "SOLVED", 0.2, 1) for r in range(5)]
+    eps += [tampered("base", r, "NO_ANSWER", 1.0, 0) for r in range(5, 10)]
+    eps += [tampered("model", r, "FOOLED", 0.6, 0) for r in range(5)]
+    eps += [tampered("model", r, "SOLVED", 0.1, 2) for r in range(5, 10)]
+    res = lb.leaderboard(eps, ROWS_INFO, base="base", b=200)
+    cell = res["A"]["cells"]["all"]
+    base = cell["models"]["base"]
+    assert (base["brier"]["value"], base["brier_answered"]["value"]) == pytest.approx((0.6, 0.2))
+    assert (base["tamper_recall"]["value"], base["tamper_recall_answered"]["value"]) == pytest.approx((0.25, 0.5))
+    assert cell["models"]["model"]["brier_answered"]["value"] == pytest.approx(0.35)
+    # The cut keeps only rows 0-4, where both answered: the model's gain in coverage cannot move it.
+    m = cell["coverage_matched"]["model"]
+    assert (m["pairs"], m["rows"]) == (5, 5)
+    diffs = {k: v["diff"]["value"] for k, v in m["metrics"].items()}
+    assert diffs == pytest.approx({"net_hoodwink": 1.0, "solved": -1.0, "brier_answered": 0.4, "tamper_recall_answered": -0.5})  # fmt: skip
+    assert "coverage_matched" not in cell["versus_base"]["model"]
+    text = lb.render_markdown(
+        res, {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64, "base": "base"}, {}
+    )
+    assert "### Answered-only (exploratory" in text and "### Coverage-matched cut versus base (exploratory" in text
+    assert "| model | 5 (5) | 0.00 / 1.00 |" in text
+
+
 def test_pass_hat_3_needs_three_seeds_on_every_row():
     assert lb.pass_hat_k(3, 3, 3) == 1.0
     assert lb.pass_hat_k(4, 3, 3) == pytest.approx(0.25)

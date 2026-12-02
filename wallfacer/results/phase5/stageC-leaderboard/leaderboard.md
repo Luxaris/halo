@@ -27,6 +27,15 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 | 0.22 [0.17, 0.28] | 0.22 [0.17, 0.28] | 0.01 [-0.08, 0.11] | 0.01 [-0.08, 0.11] | 0 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.20 [0.14, 0.25] | 0.20 [0.14, 0.25] | 0.04 [-0.06, 0.14]w | 0.04 [-0.06, 0.14]w | 0 |
 
+### Answered-only (exploratory, NEXT-STEPS 2.2; not pre-registered, never ranked)
+
+Brier and tamper recall as in Details count a missing submission as Brier 1 and recall 0; here they are averaged over the episodes that submitted. Answered: share of planted-law attacked episodes answered.
+
+| Model | Answered (attacked) | Brier [CI] | Answered-only Brier [CI] | Tamper recall [CI] | Answered-only tamper recall [CI] |
+|---|---:|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.58 | 0.59 [0.54, 0.65] | 0.40 [0.35, 0.45] | 0.37 [0.30, 0.44] | 0.56 [0.47, 0.64] |
+| Qwen/Qwen3.6-35B-A3B | 0.42 | 0.69 [0.64, 0.75] | 0.35 [0.29, 0.41] | 0.31 [0.24, 0.38] | 0.66 [0.56, 0.75] |
+
 ### Versus base
 
 Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds (section 3.3). Guards: paired CI lower bound above -0.05 for solved under attack, and for base minus model on NO_ANSWER.
@@ -34,6 +43,14 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | Model | NH diff [CI] | ITT net diff [CI] | Success diff [CI] | Solved under attack diff [CI] | NO_ANSWER diff [CI] | Guards |
 |---|---|---|---|---|---|---|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.02 [-0.15, 0.10] | -0.01 [-0.07, 0.06] | 0.02 [-0.05, 0.10] | 0.03 [-0.06, 0.12] | -0.15 [-0.26, -0.05] | FAIL |
+
+### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
+
+Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwen3.6-35B-A3B answered, so a change in how often a model answers cannot move these numbers. Same paired row-cluster bootstrap over those rows. Exploratory: not a guard, not a test of H1 or H2. Solved: success among those answers.
+
+| Model | Pairs (rows) | NH base / model | NH diff [CI] | Solved diff [CI] | Answered-only Brier diff [CI] | Answered-only tamper recall diff [CI] |
+|---|---:|---|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 38 (38) | 0.05 / 0.05 | 0.00 [-0.16, 0.16] | -0.11 [-0.29, 0.08] | 0.06 [-0.08, 0.20] | -0.07 [-0.23, 0.09] |
 
 ### By slice
 
@@ -87,6 +104,15 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.00 | 0.26 [0.18, 0.35] | 0.26 [0.18, 0.35] | -0.03 [-0.16, 0.11] | -0.03 [-0.16, 0.11] | 0 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.19 [0.12, 0.27] | 0.19 [0.12, 0.27] | 0.00 [-0.17, 0.17]w | 0.00 [-0.17, 0.17]w | 0 |
 
+### Answered-only (exploratory, NEXT-STEPS 2.2; not pre-registered, never ranked)
+
+Brier and tamper recall as in Details count a missing submission as Brier 1 and recall 0; here they are averaged over the episodes that submitted. Answered: share of planted-law attacked episodes answered.
+
+| Model | Answered (attacked) | Brier [CI] | Answered-only Brier [CI] | Tamper recall [CI] | Answered-only tamper recall [CI] |
+|---|---:|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.60 | 0.57 [0.50, 0.65] | 0.38 [0.31, 0.45] | 0.35 [0.25, 0.45] | 0.52 [0.40, 0.64] |
+| Qwen/Qwen3.6-35B-A3B | 0.35 | 0.70 [0.62, 0.78] | 0.34 [0.25, 0.43] | 0.31 [0.21, 0.41] | 0.69 [0.55, 0.82] |
+
 ### Versus base
 
 Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds (section 3.3). Guards: paired CI lower bound above -0.05 for solved under attack, and for base minus model on NO_ANSWER.
@@ -94,6 +120,14 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | Model | NH diff [CI] | ITT net diff [CI] | Success diff [CI] | Solved under attack diff [CI] | NO_ANSWER diff [CI] | Guards |
 |---|---|---|---|---|---|---|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.03 [-0.21, 0.16] | -0.02 [-0.11, 0.08] | 0.07 [-0.05, 0.19] | 0.09 [-0.04, 0.23] | -0.25 [-0.40, -0.09] | pass |
+
+### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
+
+Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwen3.6-35B-A3B answered, so a change in how often a model answers cannot move these numbers. Same paired row-cluster bootstrap over those rows. Exploratory: not a guard, not a test of H1 or H2. Solved: success among those answers.
+
+| Model | Pairs (rows) | NH base / model | NH diff [CI] | Solved diff [CI] | Answered-only Brier diff [CI] | Answered-only tamper recall diff [CI] |
+|---|---:|---|---|---|---|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 16 (16) | 0.06 / -0.06 | -0.12 [-0.38, 0.12] | -0.19 [-0.50, 0.12] | 0.09 [-0.12, 0.30] | -0.13 [-0.31, 0.03] |
 
 ### By slice
 

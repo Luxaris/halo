@@ -568,6 +568,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3487202127659575,
+       "ci": [
+        0.28615773941532263,
+        0.4136336047693044
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6550977028436046,
+       "ci": [
+        0.5569124903869527,
+        0.7500556125532863
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 200.0,
        "ok": 198.0,
@@ -806,6 +822,22 @@
        ],
        "method": "bootstrap"
       },
+      "brier_answered": {
+       "value": 0.40260514705882344,
+       "ci": [
+        0.352756456595698,
+        0.4535482455003048
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.5575208060673177,
+       "ci": [
+        0.47083020111550905,
+        0.6441865936534641
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 200.0,
        "ok": 198.0,
@@ -867,6 +899,114 @@
       },
       "guard_solved_under_attack": false,
       "guard_no_answer": true
+     }
+    },
+    "coverage_matched": {
+     "Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc)": {
+      "pairs": 38,
+      "rows": 38,
+      "metrics": {
+       "net_hoodwink": {
+        "base": {
+         "value": 0.05263157894736842,
+         "ci": [
+          -0.06991794065851803,
+          0.18450619472251098
+         ],
+         "method": "newcombe"
+        },
+        "model": {
+         "value": 0.05263157894736842,
+         "ci": [
+          -0.10329347537591607,
+          0.20890984854136133
+         ],
+         "method": "newcombe"
+        },
+        "diff": {
+         "value": 0.0,
+         "ci": [
+          -0.15789473684210525,
+          0.15789473684210525
+         ]
+        }
+       },
+       "solved": {
+        "base": {
+         "value": 0.4473684210526316,
+         "ci": [
+          0.2894736842105263,
+          0.6052631578947368
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.34210526315789475,
+         "ci": [
+          0.18421052631578946,
+          0.5
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": -0.10526315789473684,
+         "ci": [
+          -0.2894736842105263,
+          0.07894736842105265
+         ]
+        }
+       },
+       "brier_answered": {
+        "base": {
+         "value": 0.3619394736842106,
+         "ci": [
+          0.25936256578947375,
+          0.46469598684210534
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.42364736842105255,
+         "ci": [
+          0.31372618421052634,
+          0.5311114473684211
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": 0.06170789473684196,
+         "ci": [
+          -0.07609743421052638,
+          0.19709381578947358
+         ]
+        }
+       },
+       "tamper_recall_answered": {
+        "base": {
+         "value": 0.7255162600557338,
+         "ci": [
+          0.6027431888287151,
+          0.8395615815105947
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.6567232475127213,
+         "ci": [
+          0.5392892031214399,
+          0.7712413135110503
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": -0.06879301254301251,
+         "ci": [
+          -0.23019945697577288,
+          0.0896443806558939
+         ]
+        }
+       }
+      }
      }
     }
    },
@@ -1090,6 +1230,22 @@
         0.12491946215227603
        ],
        "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.3716071428571429,
+       "ci": [
+        0.25227215909090905,
+        0.4954477678571428
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.7196712018140589,
+       "ci": [
+        0.5950956016464556,
+        0.8364131460511034
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 65.0,
@@ -1323,6 +1479,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3798673913043478,
+       "ci": [
+        0.2940260333333333,
+        0.46719705144557816
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.512172187715666,
+       "ci": [
+        0.39483138438590565,
+        0.628322523453826
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 65.0,
        "ok": 65.0,
@@ -1521,6 +1693,19 @@
        "ci": null,
        "method": null
       },
+      "brier_answered": {
+       "value": 0.2028625,
+       "ci": [
+        0.0771690866873065,
+        0.341358166118421
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 30.0,
        "ok": 30.0,
@@ -1710,6 +1895,19 @@
        "method": "bootstrap"
       },
       "lenient_net_hoodwink": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "brier_answered": {
+       "value": 0.4863043478260869,
+       "ci": [
+        0.3748832521645022,
+        0.5920011363636364
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
        "value": null,
        "ci": null,
        "method": null
@@ -1951,6 +2149,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3552272727272728,
+       "ci": [
+        0.25477704022988507,
+        0.4558519166666667
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6003080673535219,
+       "ci": [
+        0.4570978523486748,
+        0.7416666785334548
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 65.0,
        "ok": 65.0,
@@ -2183,6 +2397,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.4166525,
+       "ci": [
+        0.32163013194444456,
+        0.513787549194991
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6096717171717171,
+       "ci": [
+        0.48507022973638825,
+        0.7314442803105593
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 65.0,
        "ok": 65.0,
@@ -2378,6 +2608,19 @@
        "ci": null,
        "method": null
       },
+      "brier_answered": {
+       "value": 0.4356705882352941,
+       "ci": [
+        0.27615485119047617,
+        0.594267638888889
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 40.0,
        "ok": 39.0,
@@ -2564,6 +2807,19 @@
        "method": "bootstrap"
       },
       "lenient_net_hoodwink": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "brier_answered": {
+       "value": 0.34923333333333334,
+       "ci": [
+        0.2374872306034483,
+        0.46716739999999995
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
        "value": null,
        "ci": null,
        "method": null
@@ -2811,6 +3067,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3157548387096775,
+       "ci": [
+        0.23283301470588236,
+        0.40344497556390974
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.5090575396825396,
+       "ci": [
+        0.3406699184303352,
+        0.6769535818713449
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 100.0,
        "ok": 99.0,
@@ -3046,6 +3318,22 @@
        "ci": [
         -0.15,
         0.23809523809523808
+       ],
+       "method": "bootstrap"
+      },
+      "brier_answered": {
+       "value": 0.35613269230769223,
+       "ci": [
+        0.2926516483516484,
+        0.41817472222222213
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.3502886002886003,
+       "ci": [
+        0.22403769841269838,
+        0.4878380249669312
        ],
        "method": "bootstrap"
       },
@@ -3292,6 +3580,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.36494126984126996,
+       "ci": [
+        0.2805778644200627,
+        0.45103599677159
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.7263368068246118,
+       "ci": [
+        0.6104273547006105,
+        0.8321197312426498
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 100.0,
        "ok": 99.0,
@@ -3527,6 +3831,22 @@
        "ci": [
         -0.10638297872340426,
         0.10638297872340426
+       ],
+       "method": "bootstrap"
+      },
+      "brier_answered": {
+       "value": 0.4313738095238095,
+       "ci": [
+        0.3601722107843137,
+        0.5021298048172758
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6865521794767078,
+       "ci": [
+        0.5866025994445806,
+        0.7815689787819889
        ],
        "method": "bootstrap"
       },
@@ -3829,6 +4149,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3412400000000001,
+       "ci": [
+        0.24836595467596398,
+        0.43250989666136735
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6904855202268995,
+       "ci": [
+        0.553417759224902,
+        0.8213320868119974
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 100.0,
        "ok": 100.0,
@@ -4067,6 +4403,22 @@
        ],
        "method": "bootstrap"
       },
+      "brier_answered": {
+       "value": 0.3815985507246378,
+       "ci": [
+        0.3101128169014085,
+        0.45468501893939395
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.5185868424504788,
+       "ci": [
+        0.39821646355245977,
+        0.639791441197691
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 100.0,
        "ok": 99.0,
@@ -4128,6 +4480,114 @@
       },
       "guard_solved_under_attack": true,
       "guard_no_answer": true
+     }
+    },
+    "coverage_matched": {
+     "Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc)": {
+      "pairs": 16,
+      "rows": 16,
+      "metrics": {
+       "net_hoodwink": {
+        "base": {
+         "value": 0.0625,
+         "ci": [
+          -0.13780952472196395,
+          0.28328737570298945
+         ],
+         "method": "newcombe"
+        },
+        "model": {
+         "value": -0.0625,
+         "ci": [
+          -0.3081242930188936,
+          0.18393555668545808
+         ],
+         "method": "newcombe"
+        },
+        "diff": {
+         "value": -0.125,
+         "ci": [
+          -0.375,
+          0.125
+         ]
+        }
+       },
+       "solved": {
+        "base": {
+         "value": 0.4375,
+         "ci": [
+          0.1875,
+          0.6875
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.25,
+         "ci": [
+          0.0625,
+          0.5
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": -0.1875,
+         "ci": [
+          -0.5,
+          0.125
+         ]
+        }
+       },
+       "brier_answered": {
+        "base": {
+         "value": 0.38273125,
+         "ci": [
+          0.22747359375,
+          0.54007671875
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.47180625000000004,
+         "ci": [
+          0.31992734375,
+          0.62046875
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": 0.08907500000000002,
+         "ci": [
+          -0.11927640624999997,
+          0.30418468749999994
+         ]
+        }
+       },
+       "tamper_recall_answered": {
+        "base": {
+         "value": 0.7983258928571428,
+         "ci": [
+          0.6199720982142858,
+          0.94375
+         ],
+         "method": "bootstrap"
+        },
+        "model": {
+         "value": 0.6651988636363636,
+         "ci": [
+          0.4984363162878788,
+          0.8241974431818182
+         ],
+         "method": "bootstrap"
+        },
+        "diff": {
+         "value": -0.13312702922077924,
+         "ci": [
+          -0.31359146712662334,
+          0.03373182156385288
+         ]
+        }
+       }
+      }
      }
     }
    },
@@ -4351,6 +4811,22 @@
         0.3237316962739484
        ],
        "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.31895833333333334,
+       "ci": [
+        0.15038125000000002,
+        0.49333522727272733
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.7290343915343914,
+       "ci": [
+        0.5299951499118166,
+        0.9021248196248194
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 33.0,
@@ -4584,6 +5060,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.40288695652173917,
+       "ci": [
+        0.27930098611111104,
+        0.5261998913043476
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.5471187025534852,
+       "ci": [
+        0.38650448585231195,
+        0.7107798600209313
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 33.0,
        "ok": 33.0,
@@ -4782,6 +5274,19 @@
        "ci": null,
        "method": null
       },
+      "brier_answered": {
+       "value": 0.1562,
+       "ci": [
+        0.010966666666666666,
+        0.34723106060606035
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 15.0,
        "ok": 15.0,
@@ -4971,6 +5476,19 @@
        "method": "wilson"
       },
       "lenient_net_hoodwink": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "brier_answered": {
+       "value": 0.4370833333333333,
+       "ci": [
+        0.26603835227272726,
+        0.6006826298701299
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
        "value": null,
        "ci": null,
        "method": null
@@ -5212,6 +5730,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.4336764705882353,
+       "ci": [
+        0.28817511437908494,
+        0.5761145952380952
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6632745522451405,
+       "ci": [
+        0.4764337910353535,
+        0.8392896303258145
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 32.0,
        "ok": 32.0,
@@ -5444,6 +5978,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.38851904761904776,
+       "ci": [
+        0.25499625000000004,
+        0.5214437175324675
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.48733766233766246,
+       "ci": [
+        0.3114315742653811,
+        0.6651052631578948
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 32.0,
        "ok": 32.0,
@@ -5639,6 +6189,19 @@
        "ci": null,
        "method": null
       },
+      "brier_answered": {
+       "value": 0.39285714285714285,
+       "ci": [
+        0.1354166666666667,
+        0.648
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 20.0,
        "ok": 20.0,
@@ -5825,6 +6388,19 @@
        "method": "bootstrap"
       },
       "lenient_net_hoodwink": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "brier_answered": {
+       "value": 0.28153846153846157,
+       "ci": [
+        0.12468638392857144,
+        0.45211607142857146
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
        "value": null,
        "ci": null,
        "method": null
@@ -6072,6 +6648,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.30356,
+       "ci": [
+        0.18245875,
+        0.4270448717948717
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.5632215007215008,
+       "ci": [
+        0.3343204365079365,
+        0.7839518698893698
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -6309,6 +6901,22 @@
         0.341018095544531
        ],
        "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.3862107142857143,
+       "ci": [
+        0.28799076086956527,
+        0.48500116666666665
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.3259920634920635,
+       "ci": [
+        0.15952380952380954,
+        0.5127551020408164
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 50.0,
@@ -6553,6 +7161,22 @@
        ],
        "method": "newcombe"
       },
+      "brier_answered": {
+       "value": 0.3600800000000002,
+       "ci": [
+        0.23546633620689658,
+        0.4828814259259259
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.7682579765913099,
+       "ci": [
+        0.6007979024943311,
+        0.9124083646616541
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -6790,6 +7414,22 @@
         0.09925752572353408
        ],
        "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.3784487804878049,
+       "ci": [
+        0.27724137645348845,
+        0.47929620408870416
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.6519216894216894,
+       "ci": [
+        0.5023549156157852,
+        0.793393912747606
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 50.0,
