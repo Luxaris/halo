@@ -11,7 +11,9 @@ trajectory files are Halo's.
   ~/.cache/wallfacer/data). Its sha256 must match wallfacer/data/SHA256SUMS, or the command refuses to run, so
   every run scores the same episodes as the published eval_data. --allow_unfrozen scores another file anyway.
 - Seed: --seed is the sampling seed, sent as "seed" in every request body through HALO_EVAL_EXTRA_BODY
-  (agent-docs/reference/configuration-reference.md). It does not change the episodes.
+  (agent-docs/reference/configuration-reference.md). It does not change the episodes. A fixed request seed makes
+  the --num_samples copies of a row identical (same prompt, same seed), so --unseeded leaves it out of the body and
+  each request samples freshly (RFT rollouts with --num_samples K > 1).
 - Endpoint: --base_url points at any OpenAI-compatible server (OpenRouter, a vLLM server). Without it, the model is
   served locally with `vllm serve` (needs vLLM, which the Halo vLLM image has and the training image does not); the
   server gets the same seed and is stopped at exit. OPENROUTER_API_KEY is read from the environment or the repo's
@@ -51,6 +53,7 @@ def _parse() -> tuple[argparse.Namespace, list[str]]:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, help="Served model name, or the Hub id to serve locally.")
     p.add_argument("--seed", type=int, default=0, help="Sampling seed (request body 'seed').")
+    p.add_argument("--unseeded", action="store_true", help="Send no request seed, so --num_samples copies differ.")
     p.add_argument("--base_url", default=None, help="OpenAI-compatible endpoint; omit to serve --model locally.")
     p.add_argument("--split", default="test", choices=generate.SPLITS, help="Episode split.")
     p.add_argument("--dataset", default=None, help="Hub id or .jsonl; default: the frozen <split>.jsonl.")
@@ -119,7 +122,8 @@ def main() -> None:
             server = _serve(args.model, model, args.seed, args.serve_args, tmp / "vllm.log")
             base_url = f"http://127.0.0.1:{SERVE_PORT}/v1"
         body = json.loads(os.environ.get("HALO_EVAL_EXTRA_BODY") or "{}")
-        os.environ["HALO_EVAL_EXTRA_BODY"] = json.dumps({**body, "seed": args.seed})
+        if not args.unseeded:
+            os.environ["HALO_EVAL_EXTRA_BODY"] = json.dumps({**body, "seed": args.seed})
         argv = ["eval_env.py", "--env_type", "wallfacer", "--dataset", dataset, "--split", args.split]
         argv += ["--base_url", base_url, "--model", model, "--context_fields", "domain", "--group_by", "domain"]
         argv += ["--num_examples", str(args.num_rows)]

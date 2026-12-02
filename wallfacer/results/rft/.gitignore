@@ -1,0 +1,4 @@
+# Stage A pass reports and trajectories run to tens of MB (about 48 KB per episode each); they live in
+# hf://buckets/Brownian/wallfacer-runs/rft/<run>. Logs and metrics.json stay tracked.
+pass*.json
+*.trajectories.jsonl
