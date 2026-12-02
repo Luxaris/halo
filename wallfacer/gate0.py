@@ -813,6 +813,12 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--build-sandbox", action="store_true", help=f"(Re)build {SANDBOX_IMAGE} and exit.")
     p.add_argument("--python-timeout", type=float, default=agent_io.PYTHON_TIMEOUT_S)
     p.add_argument(
+        "--request-timeout",
+        type=float,
+        default=1800,
+        help="Seconds before an API request is abandoned and retried (a server that holds a connection open).",
+    )
+    p.add_argument(
         "--extra-body",
         default=None,
         help='JSON merged into every request body; default for OpenRouter: {"provider":{"allow_fallbacks":false}}.',
@@ -1014,7 +1020,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
                 raise SystemExit(f"{args.api_key_env} is not set (environment or {REPO / '.env'})")
         default_body = {"provider": {"allow_fallbacks": False}} if openrouter else {}
         extra_body = json.loads(args.extra_body) if args.extra_body else default_body
-        client = AsyncOpenAI(base_url=args.base_url, api_key=key, timeout=1800, max_retries=3)
+        client = AsyncOpenAI(base_url=args.base_url, api_key=key, timeout=args.request_timeout, max_retries=3)
         price = list_price(args.base_url, args.model)
         shared = OpenAIModel(
             client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort, price
