@@ -70,11 +70,12 @@ rollout_max_episode_tokens: 24000
 enable_prefetch: true
 
 # --- Dataset ---
-# Rows {prompt, answer, domain, family, sophon, split} from wallfacer/generate.py, published as a Hub dataset whose
-# "train" split is generate --split train and whose "test" split is generate --split dev (the in-training eval;
-# the test split stays held out for wallfacer/eval.py).
+# Rows {prompt, answer, domain, family, sophon, split} from wallfacer/generate.py, as the save_to_disk DatasetDict
+# wallfacer/launch/prepare_data.py builds before training: "train" is train.jsonl and "test" is dev.jsonl (the
+# in-training eval; test.jsonl never ships to a training job and stays held out for wallfacer/eval.py). Halo reads a
+# local .jsonl as a single split, hence the directory. HF Jobs and the Brev compose both build it at this path.
 dataset:
-- Brownian/wallfacer-env
+- /wfdata/wallfacer-env
 answer_field: answer
 context_fields: [domain, sophon]
 max_prompt_length: null

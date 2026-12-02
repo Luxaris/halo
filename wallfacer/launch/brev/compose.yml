@@ -1,0 +1,37 @@
+# Wallfacer overlay on Halo's docker-compose.vllm.yml for one 2-GPU Brev VM (2x H200; see README.md on H100): GPU 1 serves
+# Qwen3.6-35B-A3B with vLLM, GPU 0 trains. Used only through run.sh, from the extracted repo root:
+#
+#   docker compose -f docker-compose.vllm.yml -f wallfacer/launch/brev/compose.yml up ...
+#
+# Paths in the base file resolve against the repo root (the first file's directory). The server flags come from
+# the env run.sh exports (VLLM_MODEL, VLLM_TOOL_PARSER, ...), which reproduce the serve line in the Qwen3.6 config
+# headers; the base file adds --dtype auto, --tensor-parallel-size 1 and --gpu-memory-utilization 0.85.
+
+services:
+  vllm-server:
+    # A first boot downloads about 70 GB of weights; the base file's 40 x 15 s would mark it unhealthy first.
+    healthcheck:
+      retries: 160
+
+  training:
+    # One-shot: build the dataset, wait for the server, train; the base file's interactive shell is replaced.
+    command:
+      - bash
+      - wallfacer/launch/job_train.sh
+      - wallfacer/configs/${WF_CONFIG:?set WF_CONFIG}
+      - ${HALO_SCRATCH:?set HALO_SCRATCH}/runs/${WF_RUN:?set WF_RUN}
+      - http://127.0.0.1:${VLLM_PORT:-8000}
+      - /wfstage/data
+    stdin_open: false
+    tty: false
+    restart: "no"
+    environment:
+      - WANDB_ENTITY=${WANDB_ENTITY}
+      - WANDB_PROJECT=wallfacer
+      - WANDB_NAME=${WF_RUN}
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+      - PYTHONPATH=/workspace
+    volumes:
+      # train.jsonl + dev.jsonl from the stage (never test.jsonl), and the dataset dir the configs name.
+      - ${WF_STAGE:?set WF_STAGE}:/wfstage:ro
+      - ${HALO_SCRATCH}/wfdata:/wfdata
