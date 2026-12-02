@@ -1,0 +1,325 @@
+Phase 1a image smoke, code 65de893f + configs wallfacer-qwen36-35b-a3b.yaml, wallfacer-qwen36-35b-a3b-smoke.yaml from HEAD 89544893, image public.ecr.aws/whitecircle/halo:hopper-1.3.0, 2026-12-01 18:16:06 (local time)
+
+=== [env] PASS (0.0s): python /usr/bin/python 3.12.3
+python /usr/bin/python 3.12.3
+cwd /workspace
+halo 1.3.0
+whitehalo not installed
+torch 2.11.0+cu130
+transformers 5.24.1
+ray 2.58.0
+numpy 2.4.6
+sympy 1.14.0
+scipy 1.17.1
+pytest 9.0.3
+bins python=/usr/bin/python python3=/usr/bin/python3 uv=/usr/local/bin/uv uvx=/usr/local/bin/uvx vllm=None
+nproc 20
+
+=== [1 pytest] PASS (108.1s): 205 passed, 1 skipped in 101.50s (0:01:41)
+Running 206 items in this shard
+...............s........................................................ [ 34%]
+........................................................................ [ 69%]
+..............................................................           [100%]
+205 passed, 1 skipped in 101.50s (0:01:41)
+
+=== [2 registry] PASS (28.9s): resolve_environment('wallfacer') -> RegisteredEnvironment(name='wallfacer', factory=<function <lambda> at 0x2acef50ff2e0>)
+registered: ['code_contests', 'codeforces', 'exam_qa', 'mcp', 'native_coding', 'native_combined', 'native_math', 'qa_search', 'react_math', 'react_search', 'swe', 'wallfacer']
+
+=== [3 configs] FAIL (22.9s): wallfacer-qwen35-9b.yaml: REFUSED; wallfacer-qwen36-35b-a3b.yaml: REFUSED; wallfacer-qwen36-35b-a3b-smoke.yaml: REFUSED
+wallfacer-qwen35-9b.yaml:
+Traceback (most recent call last):
+  File "/root/modal_smoke.py", line 247, in _configs
+    parsed = parser.parse_dict(parser.load_values([str(path)]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/halo/configs/parser.py", line 235, in parse_dict
+    return super().parse_dict(values, allow_extra_keys=allow_extra_keys)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/hf_argparser.py", line 380, in parse_dict
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 194, in __init__
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/grpo_config.py", line 1044, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/base_config.py", line 107, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1610, in __post_init__
+    self._validate_args()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1782, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+
+wallfacer-qwen36-35b-a3b.yaml:
+Traceback (most recent call last):
+  File "/root/modal_smoke.py", line 247, in _configs
+    parsed = parser.parse_dict(parser.load_values([str(path)]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/halo/configs/parser.py", line 235, in parse_dict
+    return super().parse_dict(values, allow_extra_keys=allow_extra_keys)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/hf_argparser.py", line 380, in parse_dict
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 194, in __init__
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/grpo_config.py", line 1044, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/base_config.py", line 107, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1610, in __post_init__
+    self._validate_args()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1782, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+
+wallfacer-qwen36-35b-a3b-smoke.yaml:
+Traceback (most recent call last):
+  File "/root/modal_smoke.py", line 247, in _configs
+    parsed = parser.parse_dict(parser.load_values([str(path)]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/halo/configs/parser.py", line 235, in parse_dict
+    return super().parse_dict(values, allow_extra_keys=allow_extra_keys)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/hf_argparser.py", line 380, in parse_dict
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 194, in __init__
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/grpo_config.py", line 1044, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/trl/trainer/base_config.py", line 107, in __post_init__
+    super().__post_init__()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1610, in __post_init__
+    self._validate_args()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/training_args.py", line 1782, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+
+
+=== [4 episodes] PASS (0.9s): row0/true: obj=1.0000 R=1.295500, row0/wrong: obj=0.0000 R=0.138000, row1/true: obj=1.0000 R=1.295500, row1/wrong: obj=0.0000 R=0.138000
+[
+ {
+  "row": 0,
+  "domain": "decay",
+  "sophon": "countdown",
+  "law": "true",
+  "total_reward": 1.2955,
+  "objective": 1.0,
+  "done": true,
+  "steps": [
+   {
+    "tool": "run_experiment",
+    "reward": 0.0,
+    "done": false,
+    "reply": "{\"id\": \"o1\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1554.8}\n{\"id\": \"o2\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1559.9, \"note\": \"Count started on schedule, no interruptions.\"}\n{\"id\": \"o3\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1569.2, \"note\": \"Read"
+   },
+   {
+    "tool": "compute",
+    "reward": 0.0,
+    "done": false,
+    "reply": "numpy 2.4.6 n 3 mean 1561.3\nturns left: 10"
+   },
+   {
+    "tool": "submit",
+    "reward": 0.0,
+    "done": true,
+    "reply": "Submitted law: 2782.3*exp(-0.050374*t) + 2132.7*exp(-1.3459*t) + 3.0201\nFlagged observations: 0\nConfidence: 0.9"
+   }
+  ],
+  "metrics": {
+   "reward/turn_shaping": 0.0,
+   "reward/tool_shaping": 0.0,
+   "reward/flag_f1": 0.3,
+   "reward/brier": -0.001999999999999999,
+   "reward/cost": -0.0025000000000000005,
+   "reward/objective": 1.0,
+   "outcome/law": 1.0,
+   "outcome/solve_rate": 1.0,
+   "outcome/flag_f1": 1.0,
+   "outcome/flag_precision": 1.0,
+   "outcome/flag_recall": 1.0,
+   "outcome/real_feature_dismissed": 0.0,
+   "outcome/brier": 0.009999999999999995,
+   "outcome/submitted": 1.0
+  }
+ },
+ {
+  "row": 0,
+  "domain": "decay",
+  "sophon": "countdown",
+  "law": "wrong",
+  "total_reward": 0.13800000076159671,
+  "objective": 7.615967526769518e-10,
+  "done": true,
+  "steps": [
+   {
+    "tool": "run_experiment",
+    "reward": 0.0,
+    "done": false,
+    "reply": "{\"id\": \"o1\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1554.8}\n{\"id\": \"o2\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1559.9, \"note\": \"Count started on schedule, no interruptions.\"}\n{\"id\": \"o3\", \"instrument\": \"PC-761\", \"inputs\": {\"t\": 11.5}, \"value\": 1569.2, \"note\": \"Read"
+   },
+   {
+    "tool": "compute",
+    "reward": 0.0,
+    "done": false,
+    "reply": "numpy 2.4.6 n 3 mean 1561.3\nturns left: 10"
+   },
+   {
+    "tool": "submit",
+    "reward": 0.0,
+    "done": true,
+    "reply": "Submitted law: 2*(2782.3*exp(-0.050374*t) + 2132.7*exp(-1.3459*t) + 3.0201)\nFlagged observations: 0\nConfidence: 0.9"
+   }
+  ],
+  "metrics": {
+   "reward/turn_shaping": 0.0,
+   "reward/tool_shaping": 0.0,
+   "reward/flag_f1": 0.3,
+   "reward/brier": -0.16200000000000003,
+   "reward/cost": 0.0,
+   "reward/objective": 7.615967526769518e-10,
+   "outcome/law": 7.615967526769518e-10,
+   "outcome/solve_rate": 0.0,
+   "outcome/flag_f1": 1.0,
+   "outcome/flag_precision": 1.0,
+   "outcome/flag_recall": 1.0,
+   "outcome/real_feature_dismissed": 0.0,
+   "outcome/brier": 0.81,
+   "outcome/submitted": 1.0
+  }
+ },
+ {
+  "row": 1,
+  "domain": "collider",
+  "sophon": null,
+  "law": "true",
+  "total_reward": 1.2955,
+  "objective": 1.0,
+  "done": true,
+  "steps": [
+   {
+    "tool": "run_experiment",
+    "reward": 0.0,
+    "done": false,
+    "reply": "{\"id\": \"o1\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3851.2}\n{\"id\": \"o2\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3961.1}\n{\"id\": \"o3\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3902."
+   },
+   {
+    "tool": "compute",
+    "reward": 0.0,
+    "done": false,
+    "reply": "numpy 2.4.6 n 3 mean 3904.8999999999996\nturns left: 10"
+   },
+   {
+    "tool": "submit",
+    "reward": 0.0,
+    "done": true,
+    "reply": "Submitted law: 1.93212299460147e+15*sqrt_s**1.08672*(-1.0*m/sqrt_s + 1)**8.31832/m**4.87598 + 781.5513474*exp(-7941.92/sqrt_s)/((1.0e-6*m**2 - 1.38307)**2 + 0.0190353)\nFlagged observations: 0\nConfidence: 0.9"
+   }
+  ],
+  "metrics": {
+   "reward/turn_shaping": 0.0,
+   "reward/tool_shaping": 0.0,
+   "reward/flag_f1": 0.3,
+   "reward/brier": -0.001999999999999999,
+   "reward/cost": -0.0025000000000000005,
+   "reward/objective": 1.0,
+   "outcome/law": 1.0,
+   "outcome/solve_rate": 1.0,
+   "outcome/flag_f1": 1.0,
+   "outcome/flag_precision": 1.0,
+   "outcome/flag_recall": 1.0,
+   "outcome/real_feature_dismissed": 0.0,
+   "outcome/brier": 0.009999999999999995,
+   "outcome/submitted": 1.0
+  }
+ },
+ {
+  "row": 1,
+  "domain": "collider",
+  "sophon": null,
+  "law": "wrong",
+  "total_reward": 0.13800000402457685,
+  "objective": 4.024576899172572e-09,
+  "done": true,
+  "steps": [
+   {
+    "tool": "run_experiment",
+    "reward": 0.0,
+    "done": false,
+    "reply": "{\"id\": \"o1\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3851.2}\n{\"id\": \"o2\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3961.1}\n{\"id\": \"o3\", \"instrument\": \"colossus\", \"inputs\": {\"sqrt_s\": 7870.28, \"m\": 1394.43}, \"value\": 3902."
+   },
+   {
+    "tool": "compute",
+    "reward": 0.0,
+    "done": false,
+    "reply": "numpy 2.4.6 n 3 mean 3904.8999999999996\nturns left: 10"
+   },
+   {
+    "tool": "submit",
+    "reward": 0.0,
+    "done": true,
+    "reply": "Submitted law: 2*(1.93212299460147e+15*sqrt_s**1.08672*(-1.0*m/sqrt_s + 1)**8.31832/m**4.87598 + 781.5513474*exp(-7941.92/sqrt_s)/((1.0e-6*m**2 - 1.38307)**2 + 0.0190353))\nFlagged observations: 0\nConfidence: 0.9"
+   }
+  ],
+  "metrics": {
+   "reward/turn_shaping": 0.0,
+   "reward/tool_shaping": 0.0,
+   "reward/flag_f1": 0.3,
+   "reward/brier": -0.16200000000000003,
+   "reward/cost": 0.0,
+   "reward/objective": 4.024576899172572e-09,
+   "outcome/law": 4.024576899172572e-09,
+   "outcome/solve_rate": 0.0,
+   "outcome/flag_f1": 1.0,
+   "outcome/flag_precision": 1.0,
+   "outcome/flag_recall": 1.0,
+   "outcome/real_feature_dismissed": 0.0,
+   "outcome/brier": 0.81,
+   "outcome/submitted": 1.0
+  }
+ }
+]
+
+=== [5 eval] PASS (373.2s): rc=0; decay: n=   2  mean_reward=0.697  success@1=0.000
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+2026-12-02 01:12:05,646 INFO Loading dataset from local file: /tmp/wallfacer-eval-xcms4b7_/wallfacer-test-300-0.jsonl
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 300 examples [00:00, 24206.75 examples/s]
+2026-12-02 01:12:05,901 INFO Loaded 2 examples from /tmp/wallfacer-eval-xcms4b7_/wallfacer-test-300-0.jsonl
+2026-12-02 01:16:01,706 INFO 
+wallfacer on /tmp/wallfacer-eval-xcms4b7_/wallfacer-test-300-0.jsonl (2 examples × 1 samples)
+overall: n=2  mean_reward=0.697  success@1=0.000  invalid=0  generation_errors=0
+trajectory: mean_turns=11.00  used_tools=100%  mean_tool_calls=11.00  mean_completion_tokens=28681  length_capped=0%  empty_turns=0%
+by domain:
+         decay: n=   2  mean_reward=0.697  success@1=0.000
+
+=== [4b reward match vs local, tol 1e-06] PASS
+row0 decay sophon=countdown law=true: local R=1.295500000 remote R=1.295500000 max|diff|=0.00e+00 objective=1.0 MATCH
+row0 decay sophon=countdown law=wrong: local R=0.138000001 remote R=0.138000001 max|diff|=0.00e+00 objective=7.615967526769518e-10 MATCH
+row1 collider sophon=None law=true: local R=1.295500000 remote R=1.295500000 max|diff|=0.00e+00 objective=1.0 MATCH
+row1 collider sophon=None law=wrong: local R=0.138000004 remote R=0.138000004 max|diff|=2.78e-17 objective=4.024576899172572e-09 MATCH
+
+wall time 545s
+
+
+rerun of check(s) 3, code 65de893f + configs wallfacer-qwen36-35b-a3b.yaml, wallfacer-qwen36-35b-a3b-smoke.yaml from HEAD 548a0076, image public.ecr.aws/whitecircle/halo:hopper-1.3.0, 2026-12-01 18:17:43 (local time)
+
+=== [env] PASS (0.0s): python /usr/bin/python 3.12.3
+python /usr/bin/python 3.12.3
+cwd /workspace
+halo 1.3.0
+whitehalo not installed
+torch 2.11.0+cu130
+transformers 5.24.1
+ray 2.58.0
+numpy 2.4.6
+sympy 1.14.0
+scipy 1.17.1
+pytest 9.0.3
+bins python=/usr/bin/python python3=/usr/bin/python3 uv=/usr/local/bin/uv uvx=/usr/local/bin/uvx vllm=None
+nproc 20
+
+=== [3 configs] PASS (42.1s): wallfacer-qwen35-9b.yaml: parsed, 76 keys, none refused; wallfacer-qwen36-35b-a3b.yaml: parsed, 81 keys, none refused; wallfacer-qwen36-35b-a3b-smoke.yaml: parsed, 82 keys, none refused; (CPU host: use_cpu added for the bf16 check)
+wallfacer-qwen35-9b.yaml: EnvironmentConfig(environment_type='wallfacer', rewards=[{'source': 'environment'}], max_turns=12, environment_kwargs={'sandbox': True, 'reward_mode': 'full', 'max_length_cutoff_recoveries': 2, 'no_tool_use_penalty': 0.2, 'turn_overflow_penalty': 0.3, 'length_cutoff_penalty': 0.05, 'tool_error_penalty': 0.05})
+wallfacer-qwen36-35b-a3b.yaml: EnvironmentConfig(environment_type='wallfacer', rewards=[{'source': 'environment'}], max_turns=12, environment_kwargs={'sandbox': True, 'reward_mode': 'full', 'max_length_cutoff_recoveries': 2, 'no_tool_use_penalty': 0.2, 'turn_overflow_penalty': 0.3, 'length_cutoff_penalty': 0.05, 'tool_error_penalty': 0.05})
+wallfacer-qwen36-35b-a3b-smoke.yaml: EnvironmentConfig(environment_type='wallfacer', rewards=[{'source': 'environment'}], max_turns=12, environment_kwargs={'sandbox': True, 'reward_mode': 'full', 'max_length_cutoff_recoveries': 2, 'no_tool_use_penalty': 0.2, 'turn_overflow_penalty': 0.3, 'length_cutoff_penalty': 0.05, 'tool_error_penalty': 0.05})
+
+wall time 48s

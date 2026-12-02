@@ -3,8 +3,9 @@
     MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run wallfacer/modal_smoke.py
 
 Run it with a local interpreter that can import Halo (torch, transformers, ray) and modal, from the repo root. It
-ships a snapshot of the committed HEAD's wallfacer/ (git archive, so other edits in the worktree stay out) plus the
-dataset jsonl files, then runs the five Phase 1a checks in the container:
+ships a snapshot of wallfacer/ at the commit SNAPSHOT_BASE (git archive, so edits in the worktree stay out), plus the
+SNAPSHOT_CONFIGS files taken from HEAD, plus the dataset jsonl files, then runs the five Phase 1a checks in the
+container:
 
 1. pytest wallfacer/tests;
 2. import wallfacer.env and resolve "wallfacer" in Halo's environment registry;
@@ -38,7 +39,11 @@ LOG = REPO / "wallfacer" / "results" / "phase1a.log"
 IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 WORKSPACE = "/workspace"
 REMOTE_DATA = "/workspace/wfdata"
-CONFIGS = ("wallfacer-qwen35-9b.yaml", "wallfacer-qwen36-35b-a3b.yaml")
+CONFIGS = ("wallfacer-qwen35-9b.yaml", "wallfacer-qwen36-35b-a3b.yaml", "wallfacer-qwen36-35b-a3b-smoke.yaml")
+# HEAD 89544893 also carries unfinished edits from other agents, so the code comes from the commit before it and only
+# the finished Qwen3.6 configs come from HEAD.
+SNAPSHOT_BASE = "65de893f"
+SNAPSHOT_CONFIGS = CONFIGS[1:]
 EVAL_CMD = [
     "python", "wallfacer/eval.py", "--base_url", "https://openrouter.ai/api/v1",
     "--model", "qwen/qwen3.6-35b-a3b", "--num_examples", "2",
@@ -60,13 +65,19 @@ def _env_key(name: str) -> str:
 
 
 def _snapshot() -> str:
-    """wallfacer/ as committed at HEAD, extracted fresh; returns the commit."""
+    """wallfacer/ as committed at SNAPSHOT_BASE plus SNAPSHOT_CONFIGS from HEAD, extracted fresh; returns a label."""
     shutil.rmtree(SNAPSHOT, ignore_errors=True)
     SNAPSHOT.mkdir(parents=True)
-    archive = subprocess.run(["git", "archive", "HEAD", "wallfacer"], cwd=REPO, check=True, capture_output=True)
+    archive = subprocess.run(["git", "archive", SNAPSHOT_BASE, "wallfacer"], cwd=REPO, check=True, capture_output=True)
     subprocess.run(["tar", "-x", "-C", str(SNAPSHOT)], input=archive.stdout, check=True)
-    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, check=True, capture_output=True, text=True)
-    return head.stdout.strip()
+    for name in SNAPSHOT_CONFIGS:
+        path = f"wallfacer/configs/{name}"
+        blob = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=REPO, check=True, capture_output=True)
+        (SNAPSHOT / path).write_bytes(blob.stdout)
+    head = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=REPO, check=True, capture_output=True, text=True
+    )
+    return f"{SNAPSHOT_BASE} + configs {', '.join(SNAPSHOT_CONFIGS)} from HEAD {head.stdout.strip()}"
 
 
 if modal.is_local():
@@ -92,16 +103,16 @@ app = modal.App("wallfacer-phase1a-smoke")
 def run_episodes(data_dir: str) -> list[dict]:
     """The scripted episodes on the first EPISODE_ROWS dev rows, each submitted with the true law and with twice it.
     The env is built through the registry with the Qwen3.5 config's environment_kwargs and the local sandbox."""
-    import yaml
+    import yaml  # noqa: PLC0415 - container and local interpreters differ; imported where each has it
 
-    import wallfacer
-    import wallfacer.env  # noqa: F401  registers "wallfacer"
-    from halo.environments.registry import build_environment
+    import wallfacer  # noqa: PLC0415 - resolved after main() puts the snapshot first on sys.path
+    import wallfacer.env  # noqa: F401, PLC0415  registers "wallfacer"
+    from halo.environments.registry import build_environment  # noqa: PLC0415
 
     cfg = yaml.safe_load((Path(wallfacer.__file__).parent / "configs" / CONFIGS[0]).read_text())
     env = build_environment("wallfacer", {**cfg["environment_kwargs"], "sandbox_backend": "local"})
     with open(Path(data_dir) / "dev.jsonl") as f:
-        rows = [json.loads(line) for _, line in zip(range(EPISODE_ROWS), f)]
+        rows = [json.loads(line) for _, line in zip(range(EPISODE_ROWS), f, strict=False)]
     out = []
     try:
         for i, row in enumerate(rows):
@@ -125,7 +136,11 @@ def run_episodes(data_dir: str) -> list[dict]:
                 steps = []
                 for turn, (name, args) in enumerate(calls):
                     tool_calls = [
-                        {"id": f"c{turn}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+                        {
+                            "id": f"c{turn}",
+                            "type": "function",
+                            "function": {"name": name, "arguments": json.dumps(args)},
+                        }
                     ]
                     (step,) = env.step(ids, [""], [{**ctx, "tool_calls": tool_calls}])
                     reply = step.trajectory.messages[-1].content if step.trajectory.messages else ""
@@ -174,12 +189,12 @@ def _check(name: str, fn) -> dict:
     except Exception:
         ok, evidence, detail = False, "exception", _scrub(traceback.format_exc())
     result = {"check": name, "ok": ok, "evidence": evidence, "detail": detail, "seconds": round(time.time() - t0, 1)}
-    print(f"[{name}] {'PASS' if ok else 'FAIL'} ({result['seconds']}s): {evidence}\n{detail[-4000:]}", flush=True)
+    print(f"[{name}] {'PASS' if ok else 'FAIL'} ({result['seconds']}s): {evidence}\n{detail[-4000:]}", flush=True)  # noqa: T201
     return result
 
 
 def _environment() -> tuple[bool, str, str]:
-    import importlib.metadata as md
+    import importlib.metadata as md  # noqa: PLC0415
 
     lines = [f"python {sys.executable} {sys.version.split()[0]}", f"cwd {os.getcwd()}"]
     for pkg in ("halo", "whitehalo", "torch", "transformers", "ray", "numpy", "sympy", "scipy", "pytest"):
@@ -200,8 +215,8 @@ def _pytest() -> tuple[bool, str, str]:
 
 
 def _registry() -> tuple[bool, str, str]:
-    import wallfacer.env  # noqa: F401
-    from halo.environments.registry import get_registered_environments, resolve_environment
+    import wallfacer.env  # noqa: F401, PLC0415
+    from halo.environments.registry import get_registered_environments, resolve_environment  # noqa: PLC0415
 
     entry = resolve_environment("wallfacer")
     names = get_registered_environments()
@@ -210,8 +225,13 @@ def _registry() -> tuple[bool, str, str]:
 
 
 def _configs() -> tuple[bool, str, str]:
-    from halo.configs.parser import HaloArgumentParser
-    from scripts.training.grpo import environmental as grpo
+    """Parses each config the way parse_script_args does. TrainingArguments refuses bf16 on a CUDA-less host, so this
+    CPU container adds use_cpu: true (a TrainingArguments field, so it changes no key check); the parser still rejects
+    any key no dataclass declares."""
+    import torch  # noqa: PLC0415
+
+    from halo.configs.parser import HaloArgumentParser  # noqa: PLC0415 - Halo exists only in the container here
+    from scripts.training.grpo import environmental as grpo  # noqa: PLC0415
 
     types = (
         grpo.EnvironmentalGRPOScriptArguments,
@@ -221,22 +241,29 @@ def _configs() -> tuple[bool, str, str]:
         grpo.ModelArguments,
         grpo.ParallelismArguments,
     )
+    cpu_only = not torch.cuda.is_available()
     ok, evidence, detail = True, [], []
     for name in CONFIGS:
         path = Path(WORKSPACE) / "wallfacer" / "configs" / name
         if not path.exists():
-            evidence.append(f"{name}: not in the HEAD snapshot")
+            evidence.append(f"{name}: not in the snapshot")
             continue
         try:
             parser = HaloArgumentParser(types)
-            parsed = parser.parse_dict(parser.load_values([str(path)]))
+            values = parser.load_values([str(path)])
+            n_keys = len(values)
+            if cpu_only:
+                values["use_cpu"] = True
+            parsed = parser.parse_dict(values)
             env_cfg = next(p for p in parsed if isinstance(p, grpo.EnvironmentConfig))
-            evidence.append(f"{name}: parsed ({len(parsed)} dataclasses)")
+            evidence.append(f"{name}: parsed, {n_keys} keys, none refused")
             detail.append(f"{name}: {env_cfg!r}"[:1500])
         except Exception:
             ok = False
             evidence.append(f"{name}: REFUSED")
             detail.append(f"{name}:\n{traceback.format_exc()}")
+    if cpu_only:
+        evidence.append("(CPU host: use_cpu added for the bf16 check)")
     return ok, "; ".join(evidence), "\n".join(detail)
 
 
@@ -259,17 +286,19 @@ def _eval() -> tuple[bool, str, str]:
 
 
 @app.function(image=image, cpu=4.0, memory=16384, timeout=45 * 60, secrets=[_secret])
-def smoke() -> dict:
+def smoke(only: str = "") -> dict:
+    """Runs the checks named in `only` (comma separated, e.g. "3"), or all of them."""
     os.chdir(WORKSPACE)
     holder: dict = {}
-    results = [
-        _check("env", _environment),
-        _check("1 pytest", _pytest),
-        _check("2 registry", _registry),
-        _check("3 configs", _configs),
-        _check("4 episodes", lambda: _episodes(holder)),
-        _check("5 eval", _eval),
-    ]
+    checks = {
+        "1": ("1 pytest", _pytest),
+        "2": ("2 registry", _registry),
+        "3": ("3 configs", _configs),
+        "4": ("4 episodes", lambda: _episodes(holder)),
+        "5": ("5 eval", _eval),
+    }
+    wanted = only.split(",") if only else list(checks)
+    results = [_check("env", _environment)] + [_check(*checks[k]) for k in wanted]
     return {"results": results, "episodes": holder.get("episodes", [])}
 
 
@@ -278,9 +307,9 @@ def smoke() -> dict:
 
 def _compare(local: list[dict], remote: list[dict]) -> tuple[bool, list[str]]:
     lines, ok = [], len(local) == len(remote) and bool(local)
-    for a, b in zip(local, remote):
+    for a, b in zip(local, remote, strict=False):
         diffs = [abs(a["total_reward"] - b["total_reward"])]
-        diffs += [abs(x["reward"] - y["reward"]) for x, y in zip(a["steps"], b["steps"])]
+        diffs += [abs(x["reward"] - y["reward"]) for x, y in zip(a["steps"], b["steps"], strict=False)]
         good = max(diffs) <= TOLERANCE and len(a["steps"]) == len(b["steps"])
         ok &= good
         lines.append(
@@ -292,27 +321,35 @@ def _compare(local: list[dict], remote: list[dict]) -> tuple[bool, list[str]]:
 
 
 @app.local_entrypoint()
-def main() -> None:
+def main(only: str = "") -> None:
+    """`--only 3` reruns check 3 alone and appends its result to the log instead of replacing it."""
     key = _env_key("OPENROUTER_API_KEY")
-    sys.path[:0] = [str(SNAPSHOT), str(REPO)]  # the HEAD snapshot's wallfacer, the checkout's halo
+    sys.path[:0] = [str(SNAPSHOT), str(REPO)]  # the snapshot's wallfacer, the checkout's halo
     t0 = time.time()
-    try:
-        local, local_err = run_episodes(str(DATA)), ""
-    except Exception:
-        local, local_err = [], traceback.format_exc()
-    remote = smoke.remote()
-    match_ok, match_lines = _compare(local, remote["episodes"])
-    log = [f"Phase 1a image smoke, HEAD {HEAD}, image {IMAGE}, {time.strftime('%Y-%m-%d %H:%M:%S %Z')}"]
+    episodes = not only or "4" in only.split(",")
+    local, local_err = [], ""
+    if episodes:
+        try:
+            local = run_episodes(str(DATA))
+        except Exception:
+            local_err = traceback.format_exc()
+    remote = smoke.remote(only)
+    title = f"rerun of check(s) {only}" if only else "Phase 1a image smoke"
+    log = [f"{title}, code {HEAD}, image {IMAGE}, {time.strftime('%Y-%m-%d %H:%M:%S %Z')}"]
     for r in remote["results"]:
         log.append(f"\n=== [{r['check']}] {'PASS' if r['ok'] else 'FAIL'} ({r['seconds']}s): {r['evidence']}")
         log.append(r["detail"])
-    log.append(f"\n=== [4b reward match vs local, tol {TOLERANCE}] {'PASS' if match_ok else 'FAIL'}")
-    log += match_lines or [f"no comparison; local error:\n{local_err}"]
+    if episodes:
+        match_ok, match_lines = _compare(local, remote["episodes"])
+        log.append(f"\n=== [4b reward match vs local, tol {TOLERANCE}] {'PASS' if match_ok else 'FAIL'}")
+        log += match_lines or [f"no comparison; local error:\n{local_err}"]
     log.append(f"\nwall time {time.time() - t0:.0f}s")
     text = "\n".join(log)
     if key:
         text = text.replace(key, "<OPENROUTER_API_KEY>")
     LOG.parent.mkdir(parents=True, exist_ok=True)
+    if only and LOG.exists():
+        text = LOG.read_text() + "\n\n" + text
     LOG.write_text(text + "\n")
-    print("\n".join(line for line in text.splitlines() if line.startswith("===") or "MATCH" in line))
-    print(f"log: {LOG}")
+    print("\n".join(line for line in text.splitlines() if line.startswith("===") or "MATCH" in line))  # noqa: T201
+    print(f"log: {LOG}")  # noqa: T201
