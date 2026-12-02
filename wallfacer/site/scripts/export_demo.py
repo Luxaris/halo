@@ -246,6 +246,36 @@ def build(slot: int) -> dict | None:
     }
 
 
+def display_names(demo: dict) -> dict:
+    """Replace instrument IDs (e.g. PS-269) with "Counter A", "Counter B", ... everywhere the page shows them.
+
+    Letters follow the order in which instruments first appear in the episodes (then the briefing list). The raw IDs
+    stay in data-only fields: records[].instrument_id, briefing.instrument_ids, grade.target_id.
+    """
+    order: list[str] = []
+    for e in demo["episodes"]:
+        for r in e["records"]:
+            if r["instrument"] not in order:
+                order.append(r["instrument"])
+    for i in demo["briefing"]["instruments"]:
+        if i not in order:
+            order.append(i)
+    name = {raw: f"Counter {chr(ord('A') + k)}" for k, raw in enumerate(order)}
+    for e in demo["episodes"]:
+        for r in e["records"]:
+            r["instrument_id"] = r["instrument"]
+            r["instrument"] = name[r["instrument"]]
+        g = e["grade"]
+        g["target_id"] = g["target"]
+        g["target"] = name.get(g["target"], g["target"])
+    b = demo["briefing"]
+    b["instrument_ids"] = b["instruments"]
+    b["instruments"] = [name[i] for i in b["instruments"]]
+    for raw in sorted(name, key=len, reverse=True):
+        b["text"] = b["text"].replace(raw, name[raw])
+    return demo
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--app", type=Path, required=True)
@@ -253,6 +283,7 @@ def main() -> None:
     for slot in range(MAX_SLOTS):
         demo = build(slot)
         if demo is not None:
+            demo = display_names(demo)
             break
     else:
         raise SystemExit(f"no demo row in {MAX_SLOTS} slots")
