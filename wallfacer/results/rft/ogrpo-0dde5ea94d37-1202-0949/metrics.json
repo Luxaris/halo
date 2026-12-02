@@ -1,0 +1,10 @@
+{
+  "offline_grpo_wall_s": 437.5,
+  "checkpoint": null,
+  "usd_bound_for_wall": 0.777,
+  "rev": "0dde5ea94d37",
+  "trainer": "offline-grpo",
+  "local_wall_s": 449.1,
+  "usd_upper_bound": 0.797,
+  "plan_tokens_per_epoch": 639551
+}

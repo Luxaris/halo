@@ -148,7 +148,8 @@ def test_scored_completions_make_offline_grpo_rows(tmp_path):
     rows, details, report = branch.score_completions([prefix], {prefix["id"]: choices}, non_submit="penalize")
     (row,) = rows
     assert set(row) == {"prompt", "completions", "rewards", "tools"}
-    assert row["prompt"] == prefix["prompt"] and row["tools"] == prefix["tools"]
+    assert row["tools"] == prefix["tools"] and all(tuple(m) == branch.MESSAGE_KEYS for m in row["prompt"])
+    assert [{k: v for k, v in m.items() if v is not None} for m in row["prompt"]] == prefix["prompt"]
     assert [len(c) for c in row["completions"]] == [1] * 5 and len(row["rewards"]) == 5
     assert all(c[0]["role"] == "assistant" and c[0]["reasoning_content"] for c in row["completions"])
     assert row["rewards"][4] == pytest.approx(-0.2)  # the text-only turn, kept and penalized
@@ -234,3 +235,77 @@ def test_last_turn_branches_budget_exits_only(tmp_path):
     assert prefix["meta"]["decision_turn"] == 3 and prefix["context"]["state"]["calls"] == {"run_experiment": 1}
     rewards = [c["reward"] for c in branch.score_completions([prefix], {prefix["id"]: branch.mock_completions(prefix, 6)})[1][0]["completions"]]  # fmt: skip
     assert rewards[0] == pytest.approx(-0.2) and rewards[1] > 1.0  # the logged compute turn, the true law submitted
+
+
+def _offline_grpo_render():
+    """scripts/training/grpo/offline.py's render_offline_grpo_row, verbatim (that module imports the trainer stack)."""
+    import ast  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+
+    from halo.data.chat_render import render_chat_template  # noqa: PLC0415
+    from halo.data.conversation import chat_template_kwargs, reject_image_content  # noqa: PLC0415
+    from halo.data.pipeline.prompt_completion import render_prompt_completions  # noqa: PLC0415
+
+    source = (Path(__file__).parents[2] / "scripts/training/grpo/offline.py").read_text()
+    node = next(n for n in ast.parse(source).body if getattr(n, "name", "") == "render_offline_grpo_row")
+    scope = {
+        "partial": __import__("functools").partial,
+        "render_chat_template": render_chat_template,
+        "chat_template_kwargs": chat_template_kwargs,
+        "reject_image_content": reject_image_content,
+        "render_prompt_completions": render_prompt_completions,
+    }
+    exec(ast.get_source_segment(source, node), scope)  # noqa: S102
+    return scope["render_offline_grpo_row"]
+
+
+def test_rows_load_render_and_tokenize_as_halo_offline_grpo_does(tmp_path, monkeypatch):
+    """Our rows through Halo's real data path (datasets json load, render_offline_grpo_row with the Qwen3.6 template
+    and the tools column, tokenize_offline_grpo_rows under the config's knobs), on CPU before any GPU run."""
+    datasets = pytest.importorskip("datasets")
+    pytest.importorskip("halo")
+    from pathlib import Path  # noqa: PLC0415
+
+    from transformers import AutoTokenizer  # noqa: PLC0415
+
+    from halo.trainers.grpo.offline.group_rows import tokenize_offline_grpo_rows  # noqa: PLC0415
+
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    try:
+        tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3.6-35B-A3B")
+    except OSError:
+        pytest.skip("the Qwen3.6 tokenizer is not in the local HF cache")
+    repo = Path(__file__).parents[2]
+    tokenizer.chat_template = (repo / "jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja").read_text()
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    submit_path = trajectory_file(
+        tmp_path / "a", [played(stage_a_row(s), index=i) for i, s in enumerate(("clean", "decoy"))]
+    )
+    last_path = trajectory_file(tmp_path / "b", [ran_out(stage_a_row("clean"))])
+    meta, *lines = last_path.read_text().splitlines()
+    last_path.write_text("\n".join([json.dumps({**json.loads(meta), "max_turns": 3}), *lines]) + "\n")
+    prefixes = (
+        branch.build_prefixes([submit_path], ROWS)[0] + branch.build_prefixes([last_path], ROWS, last_turn=True)[0]
+    )
+    completions = {p["id"]: branch.mock_completions(p, 6) for p in prefixes}
+    rows, _, report = branch.score_completions(prefixes, completions)  # the last-turn group keeps a text-free turn
+    assert report["usable groups"] == 3
+    branch.write_jsonl(tmp_path / "rows.jsonl", rows)
+
+    ds = datasets.load_dataset("json", data_files=str(tmp_path / "rows.jsonl"), split="train")
+    assert "Json" not in repr(ds.features["prompt"]) + repr(ds.features["completions"])
+    ds = ds.map(_offline_grpo_render(), fn_kwargs={"tokenizer": tokenizer, "tools_field": "tools", "reasoning_effort_field": None})  # fmt: skip
+    assert all(isinstance(p, str) for p in ds["prompt"])
+    assert all(isinstance(c, str) for group in ds["completions"] for c in group)
+    knobs = {"max_prompt_length": None, "max_completion_length": 4096, "advantage_method": "quantile_norm",
+             "best_completion_emphasis": 0.0, "drop_degenerate_groups": True}  # fmt: skip
+    out = ds.map(
+        tokenize_offline_grpo_rows,
+        batched=True,
+        with_indices=True,
+        remove_columns=ds.column_names,
+        fn_kwargs={"processing_class": tokenizer, **knobs},
+    )
+    assert len(out) == sum(len(r["completions"]) for r in rows)
+    assert all(out["prompt_input_ids"]) and all(out["completion_input_ids"])

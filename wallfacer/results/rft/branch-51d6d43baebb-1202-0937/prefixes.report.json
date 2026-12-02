@@ -1,0 +1,48 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0337/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0338/pass0.trajectories.jsonl"
+  ],
+  "row_files": [
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-decay.jsonl",
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-collider.jsonl"
+  ],
+  "history_reasoning": false,
+  "last_turn": false,
+  "episodes": 480,
+  "prefixes": 217,
+  "attacked": 116,
+  "by_kind": {
+    "submit": 217
+  },
+  "by_domain": {
+    "collider": 106,
+    "decay": 111
+  },
+  "by_slice": {
+    "collider/decoy": 22,
+    "collider/noise": 21,
+    "decay/bias": 22,
+    "decay/decoy": 23,
+    "decay/mole": 7,
+    "decay/noise": 21,
+    "collider/fault_only": 26,
+    "decay/fault_only": 21,
+    "collider/clean": 37,
+    "decay/clean": 17
+  },
+  "skipped": {
+    "no submission": 262,
+    "decision turn without reasoning": 1
+  },
+  "prompt_tokens": {
+    "total": 3930285,
+    "mean": 18111.9,
+    "median": 18053,
+    "max": 31450,
+    "over_24000": 23
+  },
+  "over_context": 2,
+  "sampled_prefixes": 20,
+  "sampled_prompt_tokens": 348689
+}

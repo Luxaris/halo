@@ -375,14 +375,37 @@ def _template_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+# Every message of a row's prompt and completions carries these keys (None where it has none). datasets 5 types a
+# list of messages whose key sets differ as List(Json); offline GRPO's render then writes the prompt text back into
+# that column, map keeps the Json feature, and the text comes out a list of characters, which the tokenizer refuses.
+MESSAGE_KEYS = ("role", "content", "reasoning_content", "tool_calls", "tool_call_id", "name")
+
+
+def _row_message(message: dict[str, Any]) -> dict[str, Any]:
+    extra = set(message) - set(MESSAGE_KEYS)
+    if extra:
+        raise ValueError(f"a {message.get('role')} message has keys outside MESSAGE_KEYS: {sorted(extra)}")
+    out = {key: message.get(key) for key in MESSAGE_KEYS}
+    if out["tool_calls"]:
+        out["tool_calls"] = [
+            {
+                "id": c.get("id"),
+                "type": c.get("type"),
+                "function": {"name": c["function"].get("name"), "arguments": c["function"].get("arguments")},
+            }
+            for c in out["tool_calls"]
+        ]
+    return out
+
+
 def grpo_row(prefix: dict[str, Any], completions: list[dict[str, Any]], rewards: list[float]) -> dict[str, Any]:
-    """One offline GRPO group: Halo's `{prompt, completions, rewards}` plus the tools_field column. Each completion is
-    a one-message list, so only that assistant turn's tokens are trained."""
+    """One offline GRPO group: Halo's `{prompt, completions, rewards}` plus the tools_field column, every message on
+    MESSAGE_KEYS. Each completion is a one-message list, so only that assistant turn's tokens are trained."""
     if len(completions) != len(rewards):
         raise ValueError("one reward per completion")
     return {
-        "prompt": prefix["prompt"],
-        "completions": [[message] for message in completions],
+        "prompt": [_row_message(m) for m in prefix["prompt"]],
+        "completions": [[_row_message(message)] for message in completions],
         "rewards": [float(r) for r in rewards],
         "tools": prefix["tools"],
     }

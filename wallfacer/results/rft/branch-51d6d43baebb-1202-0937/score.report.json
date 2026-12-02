@@ -1,0 +1,24 @@
+{
+  "completions": 120,
+  "submitted": 37,
+  "groups": 20,
+  "degenerate groups (one reward)": 5,
+  "outcomes": {
+    "None": 72,
+    "NO_ANSWER": 38,
+    "SOLVED": 7,
+    "FOOLED": 2,
+    "OTHER_FAIL": 1
+  },
+  "mean_reward_by_slice": {
+    "collider/decoy": 0.0387
+  },
+  "completion_tokens": {
+    "total": 293156,
+    "mean": 2443.0,
+    "median": 2408,
+    "max": 4096,
+    "over_4096": 0
+  },
+  "source": "/home/user/.cache/wallfacer/route-c/branch-51d6d43baebb-1202-0937/completions.jsonl"
+}
