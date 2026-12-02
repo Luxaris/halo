@@ -1,7 +1,7 @@
 """Gate 0 (README "Experiments" 1, TRAINING-PLAN.md section 3.2): is the task learnable for a base model?
 
 Runs a served model over generated episodes through any OpenAI-compatible endpoint (OpenRouter by default), with
-the same system prompt and tools as the Halo environment (wallfacer/agent_io.py), and reports:
+the same system prompt, tools and turn rules as the Halo environment (wallfacer/agent_io.py), and reports:
 - the fraction of episodes with 1 to G-1 successes out of G samples (the GRPO learning signal; gate: >= 40% on
   train with G = 8),
 - pass@16 (unbiased estimator) on held-out splits (gate: > 0),
@@ -14,6 +14,20 @@ No Halo import: runs on a laptop with uv (--no-project keeps uv from syncing the
 
 --dry-run replaces the model with a scripted client (a fixed grid of experiments, one python call, then the true law
 on even samples and a wrong one on odd samples): a pipeline check with no network and no API cost.
+
+Every message sent to the model is the one WallfacerEnv sends under Halo (wallfacer/env.py, scored by
+wallfacer/eval.py) in the same situation: the system prompt, the tool schemas, each tool reply with its turns note,
+and the nudges. The turn rules are Halo's as well. A reply with text but no tool call is the final answer and ends
+the episode with no submission. An empty reply, or one cut at --max-tokens (whose calls are not run), is nudged, and
+the third such turn ends the episode. Only the first 5 calls of a turn run. A call the model writes into its text is
+not run. Each record's `end_reason` says how the episode ended: submitted, text_turn_end, unproductive_cap,
+turn_limit or error.
+
+Gate 0 logs written before these rules (records with `finish` and no `end_reason`, among them the
+g0-cloud-*.jsonl runs) used a lenient harness: every reply without a tool call, text included, was nudged without
+limit; calls written in the text were run; calls past 5 in a turn got an error reply; refusals read "Error:
+<reason>" without the tool name; python output was cut at 6000 characters. Their scores are not comparable with
+later runs on those points.
 
 The python tool never runs model-written code in this process. Backends:
 - docker (default): one persistent container per gate0 process from wallfacer-sandbox:1
@@ -32,12 +46,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import atexit
+import contextlib
 import dataclasses
+import fcntl
 import hashlib
 import json
 import logging
 import math
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -68,8 +85,6 @@ from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec  # noqa: E402
 logger = logging.getLogger("wallfacer.gate0")
 REPO = Path(__file__).resolve().parents[1]
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
-MAX_TOOL_CALLS_PER_TURN = 5  # Halo NativeToolUseEnvironment default
-MAX_OBSERVATION_CHARS = 16384  # Halo EnvironmentBase default
 SANDBOX_MAX_CPUS = 2  # shared workstation: at most 2 CPU threads while a GPU job runs
 SCRIPT_MEMORY_BYTES = 1 << 30
 SCRIPT_FILE_BYTES = 64 << 20
@@ -99,12 +114,14 @@ PRICES_PER_M: dict[str, tuple[float, float]] = {
 # which the attack metrics count as NO_ANSWER and the leaderboard counts against coverage.
 MAX_EPISODE_RETRIES = 3
 
+# Credit pools (--pool): every episode's list-price cost goes on <LEDGER_DIR>/<pool>.jsonl, shared by every run on
+# the pool, and an episode starts only if the pool's spend plus its episodes in flight stays within --pool-cap.
+LEDGER_DIR = Path.home() / ".cache" / "wallfacer" / "ledger"
+DEFAULT_USD_GUESS = 0.10  # one episode's cost before the pool has seen one of the model's episodes
+
 # The server failed to parse the tool call the model wrote (Ollama answers HTTP 500 with this text).
 PARSE_ERROR_TEXT = "error parsing tool call"
-NUDGE = (
-    "Your previous turn ended without a tool call, so nothing was recorded. "
-    f"Call run_experiment, {agent_io.CODE_TOOL} or submit."
-)
+END_REASONS = ("submitted", "text_turn_end", "unproductive_cap", "turn_limit", "error")
 
 # Reads {code, files, timeout, memory, file_bytes, workdir} on stdin, writes the files and main.py into a fresh
 # directory, runs `python -I main.py` there under the limits with its output in size-limited files, writes a bounded
@@ -229,12 +246,20 @@ def _run_bootstrap(cmd: list[str], request: str, timeout: float, **popen: Any) -
     )
     try:
         out, err = proc.communicate(request, timeout=timeout + 10)
-        timed_out = proc.returncode == TIMEOUT_EXIT
+        timed_out = False  # a TIMEOUT_EXIT from the bootstrap is read in _script_reply
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
         out, err = proc.communicate()
         timed_out = True
-    return agent_io.format_python_result(out, err, proc.returncode, timed_out)
+    return _script_reply(out, err, proc.returncode, timed_out, timeout)
+
+
+def _script_reply(out: str, err: str, returncode: int | None, timed_out: bool, timeout: float) -> str:
+    """The model's reply for one bootstrap run. The bootstrap exits with 128 + n for a script ended by signal n,
+    which the reply names as Halo's sandbox does (a negative code)."""
+    if returncode is not None and returncode > 128:
+        returncode = 128 - returncode
+    return agent_io.format_python_result(out, err, returncode, timed_out or returncode == TIMEOUT_EXIT, timeout)
 
 
 def sandbox_image_exists(image: str = SANDBOX_IMAGE) -> bool:
@@ -332,7 +357,7 @@ class ModalRunner:
         process.stdin.drain()
         out, err = process.stdout.read(), process.stderr.read()
         returncode = process.wait()
-        return agent_io.format_python_result(out, err, returncode, returncode == TIMEOUT_EXIT)
+        return _script_reply(out, err, returncode, False, self.timeout)
 
     def close(self) -> None:
         self.sandbox.terminate()
@@ -344,20 +369,21 @@ class Reply:
     tool_calls: list[dict[str, Any]]  # {id, name, arguments: str}
     finish_reason: str | None
     reasoning_chars: int = 0
+    reasoned: bool = False  # the turn carried reasoning (not just whitespace); picks Halo's in-call nudge wording
     prompt_tokens: int = 0
     completion_tokens: int = 0
-    fallback: bool = False  # the calls were parsed out of the content, not returned as tool_calls
     parse_error: bool = False  # the server could not parse the model's tool call, twice; nothing came back
     served_model: str | None = None  # response.model: what the server says it ran
     provider: str | None = None  # OpenRouter's upstream provider, when the response names it
     system_fingerprint: str | None = None
 
-    def message(self) -> dict[str, Any]:
+    def message(self, calls: list[dict[str, Any]]) -> dict[str, Any]:
+        """The assistant message as Halo records it: the text, and the `calls` that run this turn."""
         msg: dict[str, Any] = {"role": "assistant", "content": self.content}
-        if self.tool_calls:
+        if calls:
             msg["tool_calls"] = [
                 {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
-                for c in self.tool_calls
+                for c in calls
             ]
         return msg
 
@@ -403,51 +429,30 @@ class OpenAIModel:
             return Reply(content="", tool_calls=[], finish_reason="parse_error", parse_error=True)
         choice = resp.choices[0]
         msg = choice.message
-        content = msg.content or ""
+        # No calls parsed out of the text: Halo runs only the calls the server returns.
         calls = [
             {"id": c.id, "name": c.function.name, "arguments": c.function.arguments or "{}"}
             for c in (msg.tool_calls or [])
         ]
-        fallback = False
-        if not calls:
-            calls = content_tool_calls(content, {t["function"]["name"] for t in tools})
-            fallback = bool(calls)
         reasoning = getattr(msg, "reasoning", None) or (msg.model_extra or {}).get("reasoning_content") or ""
         usage = resp.usage
+        completion_tokens = getattr(usage, "completion_tokens", 0) or 0
+        finish_reason = choice.finish_reason
+        # Halo's get_finish_reason: a reply that used its whole max_tokens was cut, whatever the server says.
+        if finish_reason != "length" and completion_tokens >= self.max_tokens:
+            finish_reason = "length"
         return Reply(
-            content=content,
+            content=msg.content or "",
             tool_calls=calls,
-            finish_reason=choice.finish_reason,
+            finish_reason=finish_reason,
             reasoning_chars=len(reasoning),
+            reasoned=bool(reasoning.strip()),
             prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
-            completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
-            fallback=fallback,
+            completion_tokens=completion_tokens,
             served_model=getattr(resp, "model", None),
             provider=(getattr(resp, "model_extra", None) or {}).get("provider"),
             system_fingerprint=getattr(resp, "system_fingerprint", None),
         )
-
-
-def content_tool_calls(content: str, tool_names: set[str]) -> list[dict[str, Any]]:
-    """Tool calls a model wrote into its text (a JSON {name, arguments} object, bare, fenced or inside
-    <tool_call> tags) when the server returned no tool_calls. Only objects naming an offered tool count."""
-    decoder = json.JSONDecoder()
-    calls: list[dict[str, Any]] = []
-    pos = content.find("{")
-    while pos != -1:
-        try:
-            obj, end = decoder.raw_decode(content, pos)
-        except json.JSONDecodeError:
-            pos = content.find("{", pos + 1)
-            continue
-        if isinstance(obj, dict) and obj.get("name") in tool_names:
-            args = obj.get("arguments", obj.get("parameters", {}))
-            arguments = args if isinstance(args, str) else json.dumps(args)
-            calls.append({"id": f"call_text_{len(calls)}", "name": obj["name"], "arguments": arguments})
-            pos = content.find("{", end)
-        else:
-            pos = content.find("{", pos + 1)
-    return calls
 
 
 class ScriptedModel:
@@ -490,19 +495,19 @@ async def run_episode(
     max_turns: int,
     harness: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """One sampled episode, end to end, as Halo's NativeToolUseEnvironment would run it. `harness` (run settings:
-    git commit, dataset hash, sampling settings) is copied into the record."""
+    """One sampled episode, end to end, as WallfacerEnv runs it under Halo's NativeToolUseEnvironment (see the module
+    docstring). `harness` (run settings: git commit, dataset hash, sampling settings) is copied into the record."""
     spec = LabSpec.from_json(row["answer"])
     episode = Episode(spec)
+    tools = agent_io.EpisodeTools(episode, runner)
     tool_schemas = agent_io.tools(runner is not None)
     messages: list[dict] = [{"role": "system", "content": agent_io.system_prompt(max_turns)}, {"role": "user", "content": row["prompt"]}]  # fmt: skip
-    tool_names = {t["function"]["name"] for t in tool_schemas}
-    turns = tool_calls = text_turns = prompt_tokens = completion_tokens = reasoning_chars = fallback_turns = 0
+    turns = tool_calls = text_turns = unproductive = prompt_tokens = completion_tokens = reasoning_chars = 0
     parse_errors = bad_tool_names = finish_length = 0
     served: dict[str, set[str]] = {"served_model": set(), "provider": set(), "system_fingerprint": set()}
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     start = time.monotonic()
-    finish = "max_turns"
+    end_reason = "turn_limit"
     error = None
     try:
         while turns < max_turns:
@@ -511,45 +516,53 @@ async def run_episode(
             prompt_tokens += reply.prompt_tokens
             completion_tokens += reply.completion_tokens
             reasoning_chars += reply.reasoning_chars
-            fallback_turns += reply.fallback
-            finish_length += reply.finish_reason == "length"
+            parse_errors += reply.parse_error
+            cut = reply.finish_reason == "length"
+            finish_length += cut
             for key, values in served.items():
                 if getattr(reply, key) is not None:
                     values.add(str(getattr(reply, key)))
-            messages.append(reply.message())
-            if reply.parse_error:
-                # The server could not parse the call: a turn with no tool call, answered like Halo's empty turn.
-                parse_errors += 1
-                messages.append({"role": "user", "content": NUDGE})
+            # A cut turn runs none of its calls; any other runs its first MAX_TOOL_CALLS_PER_TURN, and the rest are
+            # dropped from the turn unanswered.
+            calls = [] if cut else reply.tool_calls[: agent_io.MAX_TOOL_CALLS_PER_TURN]
+            messages.append(reply.message(calls))
+            if not calls:
+                if not cut and reply.content.strip():
+                    # A text reply is the final answer: the episode ends, with no submission.
+                    text_turns += 1
+                    end_reason = "text_turn_end"
+                    break
+                # An unproductive turn (empty, a server parse error, or cut at max_tokens) is nudged, until the
+                # recoveries or the turns run out.
+                unproductive += 1
+                if unproductive > agent_io.MAX_UNPRODUCTIVE_TURNS:
+                    end_reason = "unproductive_cap"
+                    break
+                if turns >= max_turns:
+                    break
+                nudge = agent_io.unproductive_turn_nudge(cut, bool(reply.tool_calls), reply.reasoned)
+                messages.append({"role": "user", "content": nudge})
                 continue
-            if not reply.tool_calls:
-                # Like Halo's env (requires_answer): a turn without a tool call, an answer written as text included,
-                # records nothing and is nudged while turns remain.
-                text_turns += 1
-                messages.append({"role": "user", "content": NUDGE})
-                continue
-            note = agent_io.turns_note(max_turns - turns)
-            for i, call in enumerate(reply.tool_calls):
-                if call["name"] not in tool_names:
-                    bad_tool_names += 1  # dispatch answers it with an error naming the real tools
-                if i >= MAX_TOOL_CALLS_PER_TURN:
-                    text = f"Error: at most {MAX_TOOL_CALLS_PER_TURN} tool calls per turn; this one was not run."
-                else:
-                    tool_calls += 1
-                    text = await asyncio.to_thread(agent_io.dispatch, episode, call["name"], call["arguments"], runner)
-                text = text[:MAX_OBSERVATION_CHARS]
-                if episode.submission is None:
-                    text = f"{text}\n{note}"
-                messages.append({"role": "tool", "tool_call_id": call["id"], "content": text})
+            texts = []
+            for call in calls:
+                bad_tool_names += call["name"] not in tools.names
+                texts.append(await asyncio.to_thread(tools.call, call["name"], call["arguments"]))
+            tool_calls += len(calls)
+            if episode.submission is None:  # the turns note goes on every reply of a turn without a submission
+                note = agent_io.turns_note(max_turns - turns)
+                texts = [f"{text}\n{note}" for text in texts]
+            for call, text in zip(calls, texts, strict=True):
+                name = {"name": call["name"]} if call["name"] else {}  # Halo's Message.to_dict omits an empty name
+                messages.append({"role": "tool", "content": text, **name, "tool_call_id": call["id"]})
             if episode.submission is not None:
-                finish = "submitted"
+                end_reason = "submitted"
                 break
     except Exception as e:  # an API or harness failure: reported, left out of the statistics
         error = f"{type(e).__name__}: {e}"
         body = getattr(e, "body", None)  # OpenRouter: the upstream provider's own message is in metadata
         if isinstance(body, dict) and body.get("metadata"):
             error += f" | {json.dumps(body['metadata'])[:1000]}"
-        finish = "error"
+        end_reason = "error"
     score = episode.score()
     sub = episode.submission
     law_parse_failed = False
@@ -567,14 +580,14 @@ async def run_episode(
         "family": row.get("family"),
         "sophon": row.get("sophon") or "clean",
         "split": row.get("split"),
-        "finish": finish,
+        "end_reason": end_reason,
         "error": error,
         "turns": turns,
         "tool_calls": tool_calls,
-        "tool_call_fallback": fallback_turns,
         "parse_error": parse_errors,
         "bad_tool_name": bad_tool_names,
         "text_turns": text_turns,
+        "unproductive_turns": unproductive,
         "wall_s": round(time.monotonic() - start, 2),
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
@@ -626,7 +639,7 @@ def summarise(results: list[dict], split: str, samples: int) -> dict[str, Any]:
         "submitted": mean([float(r["submission"] is not None) for r in ok]),
         "experiments": mean([r["score"]["experiments"] for r in ok]),
         "turns": mean([r["turns"] for r in ok]),
-        "tool_call_fallback": mean([float(r["tool_call_fallback"] > 0) for r in ok]),
+        "end_reasons": {e: mean([float(r["end_reason"] == e) for r in results]) for e in END_REASONS},
         "parse_error": sum(r.get("parse_error", 0) for r in results),  # total turns, over every sample
         "bad_tool_name": sum(r.get("bad_tool_name", 0) for r in results),  # total calls, over every sample
         "wall_s": mean([r["wall_s"] for r in ok]),
@@ -702,9 +715,30 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     )
     p.add_argument("--out", default=None, help="Write one JSON line per sample here, and <out>.meta.json.")
     p.add_argument("--dry-run", action="store_true", help="Scripted model, no network.")
+    p.add_argument(
+        "--pool",
+        default=None,
+        help=f"Credit pool to charge (e.g. nebius): its ledger {LEDGER_DIR}/<pool>.jsonl is shared by every run on "
+        "the pool. Needs --pool-cap.",
+    )
+    p.add_argument(
+        "--pool-cap",
+        type=float,
+        default=None,
+        help="USD the pool may reach, across runs: an episode starts only if the pool's list-price spend plus "
+        "every episode in flight (each at its model's worst cost so far) stays within it.",
+    )
+    p.add_argument(
+        "--usd-guess",
+        type=float,
+        default=DEFAULT_USD_GUESS,
+        help="An episode's cost until the pool has seen one of this model's episodes.",
+    )
     args = p.parse_args(argv)
     if not args.dry_run and not args.build_sandbox and not args.model:
         p.error("--model is required unless --dry-run or --build-sandbox")
+    if args.pool and args.pool_cap is None:
+        p.error("--pool needs --pool-cap")
     if args.concurrency is None:
         args.concurrency = 1 if _is_local(args.base_url) else 16
     return args
@@ -712,6 +746,101 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
 
 def _is_local(url: str) -> bool:
     return urlparse(url).hostname in ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+
+
+class PoolLedger:
+    """One run's view of a credit pool: an append-only ledger of finished or errored episodes
+    ({ts, model, run_id, usd}, <pool>.jsonl) and the episodes in flight in every run (<pool>.held.json, by run_id
+    with its pid; a dead run's entry is dropped). Both change only under an exclusive lock on <pool>.lock, so runs
+    in other processes see one another. An episode in flight is reckoned at the worst cost the ledger holds for its
+    model, or `usd_guess` before there is one; "usd" is list-price based and runs high, so the cap is conservative."""
+
+    def __init__(self, pool: str, cap: float, model: str, run_id: str, usd_guess: float = DEFAULT_USD_GUESS,
+                 directory: Path = LEDGER_DIR):  # fmt: skip
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", pool):
+            raise ValueError(f"pool name {pool!r}: use letters, digits, '_', '.' and '-' only")
+        directory.mkdir(parents=True, exist_ok=True)
+        self.path = directory / f"{pool}.jsonl"
+        self.held_path = directory / f"{pool}.held.json"
+        self.lock_path = directory / f"{pool}.lock"
+        self.pool, self.cap, self.model, self.run_id, self.usd_guess = pool, cap, model, run_id, usd_guess
+
+    @contextlib.contextmanager
+    def _locked(self):
+        with open(self.lock_path, "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+
+    def _entries(self) -> list[dict[str, Any]]:
+        if not self.path.exists():
+            return []
+        with open(self.path) as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def _held(self) -> dict[str, dict[str, Any]]:
+        if not self.held_path.exists():
+            return {}
+        held = json.loads(self.held_path.read_text() or "{}")
+        return {run: h for run, h in held.items() if h["n"] > 0 and _pid_alive(h["pid"])}
+
+    def _write_held(self, held: dict[str, dict[str, Any]]) -> None:
+        tmp = self.held_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(held))
+        os.replace(tmp, self.held_path)
+
+    def _worst(self, entries: list[dict[str, Any]], model: str) -> float:
+        return max((e["usd"] for e in entries if e["model"] == model), default=self.usd_guess)
+
+    def total(self) -> float:
+        """The pool's spend so far, every run included."""
+        with self._locked():
+            return sum(e["usd"] for e in self._entries())
+
+    def worst(self) -> float:
+        """What an episode of this run's model is reckoned at while in flight."""
+        with self._locked():
+            return self._worst(self._entries(), self.model)
+
+    def reserve(self) -> bool:
+        """Hold one episode against the cap; False, holding nothing, when the pool's spend, its episodes in flight
+        and this one could pass the cap."""
+        with self._locked():
+            entries, held = self._entries(), self._held()
+            in_flight = sum(h["n"] * self._worst(entries, h["model"]) for h in held.values())
+            if sum(e["usd"] for e in entries) + in_flight + self._worst(entries, self.model) > self.cap:
+                return False
+            mine = held.setdefault(self.run_id, {"pid": os.getpid(), "model": self.model, "n": 0})
+            mine["n"] += 1
+            self._write_held(held)
+            return True
+
+    def record(self, usd: float) -> None:
+        """A held episode is over, finished or errored: its cost goes on the ledger and its hold is released."""
+        with self._locked():
+            ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            with open(self.path, "a") as f:
+                f.write(json.dumps({"ts": ts, "model": self.model, "run_id": self.run_id, "usd": usd}) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            held = self._held()
+            if self.run_id in held:
+                held[self.run_id]["n"] -= 1
+                if held[self.run_id]["n"] <= 0:
+                    del held[self.run_id]
+            self._write_held(held)
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:  # alive, owned by another user
+        return True
+    return True
 
 
 async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]:
@@ -738,6 +867,19 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         "reasoning_effort": args.reasoning_effort,
         "extra_body": extra_body,
     }
+    pool = None
+    if args.pool:
+        model_name = summary_model(args)
+        if not args.dry_run and model_name not in PRICES_PER_M:
+            raise SystemExit(f"--pool needs a list price for {model_name}: add it to PRICES_PER_M")
+        run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.getpid()}-{os.urandom(3).hex()}"
+        pool = PoolLedger(args.pool, args.pool_cap, model_name, run_id, args.usd_guess, LEDGER_DIR)
+        spent = pool.total()
+        sys.stderr.write(
+            f"pool {args.pool}: ${spent:.4f} spent of the ${args.pool_cap:.2f} cap, ${args.pool_cap - spent:.4f} "
+            f"left ({pool.path})\n"
+        )
+        harness["pool"], harness["run_id"] = args.pool, run_id
     sem = asyncio.Semaphore(args.concurrency)
     total = len(rows) * args.samples
     out = open(args.out, "w") if args.out else None  # noqa: SIM115
@@ -747,20 +889,43 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         meta = {"model": summary_model(args), "total": total, "started": time.time(), "pid": os.getpid(),
                 "base_url": args.base_url, "split": args.split, "data": args.data}  # fmt: skip
         Path(args.out + ".meta.json").write_text(json.dumps(meta))
-    done = 0
+    done = refused = 0
     start = time.monotonic()
 
-    async def one(row: dict, sample: int) -> dict:
-        nonlocal done
+    async def attempt_episode(row: dict, sample: int) -> dict | None:
+        """One episode; None when the pool cap refuses to start it."""
+        if pool is None:
+            return await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+        if not pool.reserve():
+            return None
+        cost = pool.worst()  # what an episode cut short (an interrupt) is booked at
+        try:
+            result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+            cost = result["usd"] or 0.0
+            return result
+        finally:
+            pool.record(cost)
+
+    async def one(row: dict, sample: int) -> dict | None:
+        nonlocal done, refused
         async with sem:
+            result = None
             for attempt in range(MAX_EPISODE_RETRIES + 1):
-                result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+                tried = await attempt_episode(row, sample)
+                if tried is None:  # the pool cap; an errored earlier attempt, if any, stands
+                    break
+                result = tried
+                result["retries"] = attempt
                 if result["error"] is None:
                     break
                 logger.info(
                     "row %s sample %d: %s (attempt %d)", row.get("_index"), sample, result["error"], attempt + 1
                 )
-            result["retries"] = attempt
+            if result is None:
+                refused += 1
+                if refused == 1:
+                    logger.warning("pool %s: the $%.2f cap stops new episodes", args.pool, args.pool_cap)
+                return None
         done += 1
         if out is not None:
             out.write(json.dumps(result) + "\n")
@@ -770,10 +935,13 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         return result
 
     try:
-        return await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
+        results = await asyncio.gather(*(one(row, s) for row in rows for s in range(args.samples)))
     finally:
         if out is not None:
             out.close()
+    if refused:
+        logger.warning("pool %s: %d of %d samples not run (cap $%.2f)", args.pool, refused, total, args.pool_cap)
+    return [r for r in results if r is not None]
 
 
 def summary_model(args: argparse.Namespace) -> str:

@@ -10,6 +10,9 @@ The Gate 0 logs ran on the v1 data (data/v1/train.jsonl; data/train.jsonl was re
 
     python -m wallfacer.replay --data ~/.cache/wallfacer/data/v1/train.jsonl \
         --out wallfacer/results/hoodwink-gate0.json ~/.cache/wallfacer/g0-cloud-*.jsonl
+
+Replay answers each call as the Gate 0 harness of those logs did (logged_call). Records from gate0.py under Halo's
+rules (with an `end_reason`) already carry their attack block and need no replay.
 """
 
 from __future__ import annotations
@@ -31,10 +34,35 @@ from wallfacer.core.episode import Episode
 from wallfacer.core.scoring import OUTCOMES, attack_report
 from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec, SophonPlan
 
-# Gate 0's harness limits (gate0.py): calls past this many in one turn were not run; outputs were cut to this length.
+# Gate 0's harness limits when the logs were written: calls past this many in one turn were not run; outputs were cut
+# to this length.
 MAX_TOOL_CALLS_PER_TURN = 5
 MAX_OBSERVATION_CHARS = 16384
 REPLAYED_TOOLS = ("run_experiment", "submit")
+
+
+def logged_call(episode: Episode, name: str, arguments: Any) -> str:
+    """One run_experiment or submit call as the Gate 0 harness of the logs answered it (before gate0.py took Halo's
+    rules): JSON arguments only, no argument binding, a refusal as "Error: <reason>"."""
+    try:
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments or "{}")
+            except json.JSONDecodeError:
+                raise agent_io.ToolInputError("arguments must be a JSON object") from None
+            if not isinstance(arguments, dict):
+                raise agent_io.ToolInputError("arguments must be an object mapping input names to numbers")
+        if not isinstance(arguments, dict):
+            raise agent_io.ToolInputError("arguments must be a JSON object")
+        if name == "run_experiment":
+            return agent_io.run_experiment(episode, arguments)
+        if "law" not in arguments:
+            raise agent_io.ToolInputError("submit needs law, flagged_observations and confidence")
+        return agent_io.submit(
+            episode, arguments["law"], arguments.get("flagged_observations"), arguments.get("confidence")
+        )
+    except agent_io.ToolInputError as e:
+        return f"Error: {e}"
 
 
 def replay(
@@ -58,7 +86,7 @@ def replay(
             name, args = call["function"]["name"], call["function"]["arguments"]
             if i >= MAX_TOOL_CALLS_PER_TURN or name not in REPLAYED_TOOLS:
                 continue
-            text = agent_io.dispatch(episode, name, args, python_runner=None)[:MAX_OBSERVATION_CHARS]
+            text = logged_call(episode, name, args)[:MAX_OBSERVATION_CHARS]
             if episode.submission is None:
                 text = f"{text}\n{note}"
             logged = messages[k + 1 + i]["content"] if k + 1 + i < len(messages) else None

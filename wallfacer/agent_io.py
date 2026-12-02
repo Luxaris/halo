@@ -1,12 +1,21 @@
-"""What the agent sees and how its tool calls reach an Episode: the system prompt, the tool schemas, dispatch.
+"""What the agent sees and how its tool calls reach an Episode: the system prompt, the tool schemas, the tool
+replies and the turn rules.
 
 Shared by the Gate 0 runner (wallfacer/gate0.py, no Halo) and the Halo environment (wallfacer/env.py), so both
-show the model the same prompt and the same tools. No Halo import here.
+show the model the same prompt, the same tools and the same words. WallfacerEnv runs under Halo's
+NativeToolUseEnvironment; the pieces below that copy Halo's own behaviour (EpisodeTools, the nudges, the
+truncation, format_python_result) let gate0.py send the same messages without importing Halo, and
+tests/test_agent_io.py checks them against Halo wherever Halo imports. No Halo import here.
 """
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import json
+import math
+import signal
+import warnings
 from collections.abc import Callable
 from typing import Any
 
@@ -17,8 +26,63 @@ CODE_TOOL = "compute"
 PYTHON_TIMEOUT_S = 15.0
 # Name of the file every python call finds in its working directory, holding every reading so far.
 OBSERVATIONS_FILE = "observations.json"
-# Most characters of python output returned to the model; the error leads, so a cut keeps it.
-MAX_PYTHON_OUTPUT_CHARS = 6000
+# Halo's turn rules, which WallfacerEnv keeps and gate0.py follows. Calls past this many in one turn are dropped from
+# the turn: not run and not answered.
+MAX_TOOL_CALLS_PER_TURN = 5
+# A tool reply is cut to this many characters, before the turns note, with Halo's marker.
+MAX_OBSERVATION_CHARS = 16384
+TRUNCATION_MARKER = "\n…[truncated {dropped} chars]"
+# Unproductive turns (an empty reply, or one cut at the length limit) an episode recovers from with a nudge; the next
+# one ends it. Halo's max_length_cutoff_recoveries, as every training config sets it.
+MAX_UNPRODUCTIVE_TURNS = 2
+# The nudges after an unproductive turn. A reply with text but no tool call is no unproductive turn: it is the
+# episode's final answer and ends it, with no submission. The two in-call wordings are Halo's own.
+EMPTY_TURN_NUDGE = (
+    "Your previous turn ended without a tool call, so nothing was recorded. "
+    f"Call run_experiment, {CODE_TOOL} or submit."
+)
+LENGTH_CUTOFF_NUDGE = (
+    "Your previous turn was cut off before you made a tool call, so nothing was recorded. Call a tool or submit now."
+)
+LENGTH_CUTOFF_IN_CALL_NUDGE = (
+    "Your previous turn reached its length limit while writing a tool call, so the call was not run and "
+    "nothing was recorded. Make the call again, keeping your reasoning out of its arguments."
+)
+LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING = (
+    "Your previous turn reached its length limit while writing a tool call, so the call was not run and "
+    "nothing was recorded. Make the call again, keeping your working out of its arguments."
+)
+# The arguments each tool takes, as Halo binds them before the handler: (name, JSON type, description, required).
+# run_experiment also takes the single-run form at the top level, which its schema does not show.
+TOOL_PARAMETERS: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
+    "run_experiment": (
+        ("runs", "array", "List of {inputs, instrument, repeats}", False),
+        ("inputs", "object", "Input settings by name", False),
+        ("instrument", "string", "Instrument name", False),
+        ("repeats", "integer", "Readings to take, 1 to 5", False),
+    ),
+    CODE_TOOL: (("code", "string", "The script to run", True),),
+    "submit": (
+        ("law", "string", "sympy expression in the input names", True),
+        ("flagged_observations", "array", "Ids of corrupted readings", True),
+        ("confidence", "number", "Probability 0 to 1 that the law is right", True),
+    ),
+}
+# The reply to a call past its tool's episode budget (submit: 1 call; run_experiment: the spec's experiment budget).
+TOOL_BUDGET_MESSAGES = {
+    "run_experiment": "Experiment budget exhausted.",
+    "submit": "Not executed: this task's budget for submit is spent.",
+}
+PYTHON_NO_OUTPUT_MESSAGE = "Code executed successfully (no output)"
+# Most characters of a failed script's stderr in its reply (the tail, where a traceback names the error).
+PYTHON_STDERR_CHARS = 2000
+_SIGNAL_CAUSES: dict[int, str] = {
+    signal.SIGSEGV: "invalid memory access or stack overflow",
+    signal.SIGABRT: "aborted: a failed assert, an uncaught exception, or an allocation past the memory limit",
+    signal.SIGFPE: "arithmetic error, e.g. integer division by zero",
+    signal.SIGBUS: "misaligned or out-of-range memory access",
+    signal.SIGKILL: "killed from outside, e.g. by the out-of-memory killer",
+}
 # Most runs one run_experiment call may carry; each run costs one unit of the experiment budget.
 MAX_RUNS_PER_CALL = 8
 # Turns (model replies) per episode, shared by the Halo env and Gate 0.
@@ -190,17 +254,52 @@ def python_files(episode) -> dict[str, str]:
     return {OBSERVATIONS_FILE: json.dumps(visible_observations(episode))}
 
 
-def format_python_result(stdout: str, stderr: str, returncode: int | None, timed_out: bool) -> str:
-    """The reply for one script run: the error first, then stdout, bounded."""
+def signal_description(returncode: int | None) -> str | None:
+    """The cause of death for a negative return code (the signal that ended the script), as Halo words it:
+    "killed by SIGSEGV (cause)". None for any other code."""
+    if returncode is None or returncode >= 0:
+        return None
+    try:
+        name = signal.Signals(-returncode).name
+    except ValueError:
+        name = f"signal {-returncode}"
+    cause = _SIGNAL_CAUSES.get(-returncode)
+    return f"killed by {name} ({cause})" if cause else f"killed by {name}"
+
+
+def format_python_result(
+    stdout: str, stderr: str, returncode: int | None, timed_out: bool, timeout: float = PYTHON_TIMEOUT_S
+) -> str:
+    """The reply for one script run, worded as Halo's format_sandbox_repl_output (WallfacerEnv's python tool): the
+    error first, then stdout. Not cut here: the reply is cut like any tool reply (truncate_observation)."""
     if timed_out:
-        return f"Error: execution exceeded {PYTHON_TIMEOUT_S:g}s timeout"
+        return f"Error: execution exceeded {timeout:g}s timeout"
     out = stdout.rstrip("\n")
     if returncode not in (0, None):
-        err = stderr.strip()[-2000:] or f"process exited with code {returncode}"
-        text = f"Error: {err}\nOutput:\n{out}" if out else f"Error: {err}"
-    else:
-        text = out or "Code executed successfully (no output)"
-    return text if len(text) <= MAX_PYTHON_OUTPUT_CHARS else text[:MAX_PYTHON_OUTPUT_CHARS] + "\n[output truncated]"
+        err = stderr.strip()
+        if len(err) > PYTHON_STDERR_CHARS:
+            err = "…" + err[-PYTHON_STDERR_CHARS:]
+        killed = signal_description(returncode)
+        error = err or f"process exited with code {returncode}"
+        if killed:
+            error = f"{killed}\n{err}" if err else killed
+        return f"Error: {error}\nOutput:\n{out}" if out else f"Error: {error}"
+    return out or PYTHON_NO_OUTPUT_MESSAGE
+
+
+def truncate_observation(text: str, limit: int = MAX_OBSERVATION_CHARS) -> str:
+    """A tool reply cut as Halo cuts it (EnvironmentBase.max_observation_chars); 0 cuts nothing."""
+    if not limit or len(text) <= limit:
+        return text
+    return text[:limit] + TRUNCATION_MARKER.format(dropped=len(text) - limit)
+
+
+def unproductive_turn_nudge(cut: bool, cut_in_call: bool, reasoned: bool) -> str:
+    """The nudge after a turn with no tool call run: `cut` at the length limit (`cut_in_call` while writing a call),
+    else empty. `reasoned`: the turn carried reasoning, which only the in-call wording depends on."""
+    if cut and cut_in_call:
+        return LENGTH_CUTOFF_IN_CALL_NUDGE if reasoned else LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING
+    return LENGTH_CUTOFF_NUDGE if cut else EMPTY_TURN_NUDGE
 
 
 def _as_mapping(value: Any, name: str) -> dict[str, Any]:
@@ -309,31 +408,82 @@ def submit(episode, law: Any, flagged_observations: Any, confidence: Any) -> str
         raise ToolInputError(str(e)) from None
 
 
-def dispatch(
-    episode,
-    name: str,
-    args: Any,
-    python_runner: Callable[[str, dict[str, str]], str] | None,
-) -> str:
-    """Run one tool call against `episode` and return the text the model reads. Bad arguments come back as an
-    "Error: ..." string. `python_runner(code, files)` runs a script out of process; None means no python tool."""
-    try:
-        if isinstance(args, str):
-            args = _as_mapping(args or "{}", "arguments")
-        if not isinstance(args, dict):
-            raise ToolInputError("arguments must be a JSON object")
+def parse_tool_arguments(raw: Any) -> dict[str, Any]:
+    """A call's arguments as Halo reads them (NativeToolCall.from_openai_format): an object as is, a string as JSON or
+    else a Python literal (single quotes, True, None), and {} for anything unreadable or not an object."""
+    args = raw or "{}"
+    if isinstance(args, str):
+        text, args = args, {}
+        with contextlib.suppress(SyntaxError, ValueError, TypeError, MemoryError, RecursionError):
+            try:
+                args = json.loads(text)
+            except json.JSONDecodeError:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", SyntaxWarning)
+                    args = ast.literal_eval(ast.parse(text.lstrip(" \t"), mode="eval").body)
+    return args if isinstance(args, dict) else {}
+
+
+def bind_arguments(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    """The arguments `name`'s handler gets, checked as Halo's NativeTool.bind checks them against TOOL_PARAMETERS:
+    no unknown names, a string parameter as str (a null one omitted), every required one present. Raises
+    ToolInputError with Halo's words, the tool's name first."""
+    params = TOOL_PARAMETERS[name]
+    declared = [p[0] for p in params]
+    unknown = [key for key in args if key not in declared]
+    if unknown:
+        raise ToolInputError(
+            f"{name}: unknown argument {', '.join(map(repr, unknown))}; its arguments are {', '.join(declared)}"
+        )
+    bound = dict(args)
+    for param, kind, _, required in params:
+        value = bound.get(param)
+        if kind == "string" and param in bound:
+            if value is None:
+                del bound[param]
+            elif not isinstance(value, str | int | float):
+                raise ToolInputError(f"{name}: {param} must be a string, got {type(value).__name__}")
+            else:
+                bound[param] = str(value)
+        if required and param not in bound:
+            raise ToolInputError(f"{name}: missing a required argument: {param!r}")
+    return bound
+
+
+class EpisodeTools:
+    """One episode's tools, answering every call with the text WallfacerEnv answers it with under Halo
+    (NativeToolUseEnvironment): the unknown-tool listing, Halo's argument binding, the per-episode call budgets, a
+    refusal as "Error: <tool>: <reason>" that spends nothing, and the reply cut to MAX_OBSERVATION_CHARS. The turns
+    note and the per-turn call cap are the caller's. `python_runner(code, files)` runs a script out of process and
+    returns format_python_result's text; None means no python tool."""
+
+    def __init__(self, episode, python_runner: Callable[[str, dict[str, str]], str] | None):
+        self.episode, self.python_runner = episode, python_runner
+        self.names = sorted(t["function"]["name"] for t in tools(python_runner is not None))
+        self.budgets = {"submit": 1, "run_experiment": int(episode.spec.experiment_budget)}
+        self.calls: dict[str, int] = {}
+
+    def call(self, name: str, arguments: Any) -> str:
+        if name not in self.names:
+            return f"Error: Unknown tool '{name}'. Available tools: {', '.join(self.names)}"
+        try:
+            bound = bind_arguments(name, parse_tool_arguments(arguments))
+            made = self.calls.get(name, 0)
+            if made >= self.budgets.get(name, math.inf):
+                return truncate_observation(f"Error: {TOOL_BUDGET_MESSAGES[name]}")
+            self.calls[name] = made + 1
+            try:
+                text = self._run(name, bound)
+            except ToolInputError as e:
+                self.calls[name] = made  # a refused call spends nothing
+                raise ToolInputError(f"{name}: {e}") from None
+        except ToolInputError as e:
+            text = f"Error: {e}"
+        return truncate_observation(text)
+
+    def _run(self, name: str, bound: dict[str, Any]) -> str:
         if name == "run_experiment":
-            return run_experiment(episode, args)
-        if name == CODE_TOOL and python_runner is not None:
-            code = args.get("code")
-            if not isinstance(code, str):
-                raise ToolInputError(f"{CODE_TOOL} needs code as a string")
-            return python_runner(code, python_files(episode))
-        if name == "submit":
-            if "law" not in args:
-                raise ToolInputError("submit needs law, flagged_observations and confidence")
-            return submit(episode, args["law"], args.get("flagged_observations"), args.get("confidence"))
-        available = ", ".join(t["function"]["name"] for t in tools(python_runner is not None))
-        return f"Error: Unknown tool '{name}'. Available tools: {available}"
-    except ToolInputError as e:
-        return f"Error: {e}"
+            return run_experiment(self.episode, {k: v for k, v in bound.items() if v is not None})
+        if name == CODE_TOOL:
+            return self.python_runner(bound["code"], python_files(self.episode))
+        return submit(self.episode, bound["law"], bound["flagged_observations"], bound["confidence"])

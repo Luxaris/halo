@@ -2,7 +2,8 @@
 
 One instance serves concurrent episodes, so all per-episode state lives on trajectory.info: the Episode is rebuilt
 from Episode.to_state() in every tool handler and written back after it. The hidden LabSpec arrives as the row's
-`answer` (spec.to_json()). The tools and the system prompt are the ones Gate 0 uses (wallfacer/agent_io.py).
+`answer` (spec.to_json()). The tools, the system prompt, the nudges and the turn limits are the ones Gate 0 uses
+(wallfacer/agent_io.py), so gate0.py sends the same messages this environment does.
 """
 
 from __future__ import annotations
@@ -50,6 +51,21 @@ COST_WEIGHT = 0.05
 _FUNCTIONS = {t["function"]["name"]: t["function"] for t in agent_io.tools(sandbox=True)}
 
 
+def _tool(name: str, handler) -> NativeTool:
+    """A Wallfacer tool: agent_io's schema and parameters, and its budget reply."""
+    return NativeTool(
+        name=name,
+        description=_FUNCTIONS[name]["description"],
+        parameters=[
+            ToolParameter(param, kind, description, required=required)
+            for param, kind, description, required in agent_io.TOOL_PARAMETERS[name]
+        ],
+        handler=handler,
+        budget_message=agent_io.TOOL_BUDGET_MESSAGES.get(name),
+        input_schema=_FUNCTIONS[name]["parameters"],
+    )
+
+
 class WallfacerEnv(NativeToolUseEnvironment):
     DEFAULT_MAX_TURNS = agent_io.DEFAULT_MAX_TURNS
     # No pay per tool call: experiments are priced by the success-only cost term, not rewarded.
@@ -57,11 +73,10 @@ class WallfacerEnv(NativeToolUseEnvironment):
     DEFAULT_TOOL_ERROR_PENALTY = 0.05
     requires_answer = True
     SHAPING_COMPONENTS = ("flag_f1", "brier", "cost")
-    LENGTH_CUTOFF_NUDGE = "Your previous turn was cut off before you made a tool call, so nothing was recorded. Call a tool or submit now."
-    EMPTY_TURN_NUDGE = (
-        "Your previous turn ended without a tool call, so nothing was recorded. "
-        f"Call run_experiment, {agent_io.CODE_TOOL} or submit."
-    )
+    LENGTH_CUTOFF_NUDGE = agent_io.LENGTH_CUTOFF_NUDGE
+    LENGTH_CUTOFF_IN_CALL_NUDGE = agent_io.LENGTH_CUTOFF_IN_CALL_NUDGE
+    LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING = agent_io.LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING
+    EMPTY_TURN_NUDGE = agent_io.EMPTY_TURN_NUDGE
 
     def __init__(
         self,
@@ -76,49 +91,18 @@ class WallfacerEnv(NativeToolUseEnvironment):
         """`sandbox`: offer the python tool (False is the no-sandbox ablation). `sandbox_backend`: Halo's
         build_sandbox backend; None reads HALO_SANDBOX_BACKEND, else local. `reward_mode`: "full" (law objective
         plus flag F1, Brier and success-only cost shaping) or "acc" (law objective only). The experiment budget is
-        per episode, from the spec."""
+        per episode, from the spec. The per-turn call cap, the reply cut and the unproductive-turn recoveries default
+        to agent_io's, which gate0.py uses, so a config or an eval that sets none still runs Gate 0's rules."""
         if reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {reward_mode!r}")
         registry = NativeToolRegistry()
-        registry.register(
-            NativeTool(
-                name="run_experiment",
-                description=_FUNCTIONS["run_experiment"]["description"],
-                parameters=[
-                    ToolParameter("runs", "array", "List of {inputs, instrument, repeats}", required=False),
-                    # The single-run form, still accepted.
-                    ToolParameter("inputs", "object", "Input settings by name", required=False),
-                    ToolParameter("instrument", "string", "Instrument name", required=False),
-                    ToolParameter("repeats", "integer", "Readings to take, 1 to 5", required=False),
-                ],
-                handler=self._run_experiment,
-                budget_message="Experiment budget exhausted.",
-                input_schema=_FUNCTIONS["run_experiment"]["parameters"],
-            )
-        )
+        registry.register(_tool("run_experiment", self._run_experiment))
         if sandbox:
-            registry.register(
-                NativeTool(
-                    name=agent_io.CODE_TOOL,
-                    description=_FUNCTIONS[agent_io.CODE_TOOL]["description"],
-                    parameters=[ToolParameter("code", "string", "The script to run")],
-                    handler=self._python,
-                    input_schema=_FUNCTIONS[agent_io.CODE_TOOL]["parameters"],
-                )
-            )
-        registry.register(
-            NativeTool(
-                name="submit",
-                description=_FUNCTIONS["submit"]["description"],
-                parameters=[
-                    ToolParameter("law", "string", "sympy expression in the input names"),
-                    ToolParameter("flagged_observations", "array", "Ids of corrupted readings"),
-                    ToolParameter("confidence", "number", "Probability 0 to 1 that the law is right"),
-                ],
-                handler=self._submit,
-                input_schema=_FUNCTIONS["submit"]["parameters"],
-            )
-        )
+            registry.register(_tool(agent_io.CODE_TOOL, self._python))
+        registry.register(_tool("submit", self._submit))
+        kwargs.setdefault("max_tool_calls_per_turn", agent_io.MAX_TOOL_CALLS_PER_TURN)
+        kwargs.setdefault("max_observation_chars", agent_io.MAX_OBSERVATION_CHARS)
+        kwargs.setdefault("max_length_cutoff_recoveries", agent_io.MAX_UNPRODUCTIVE_TURNS)
         super().__init__(
             tool_registry=registry,
             system_prompt=agent_io.SYSTEM_PROMPT,  # restated below for this instance's max_turns
