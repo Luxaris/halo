@@ -13,11 +13,13 @@ import signal
 import threading
 import time
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 import numpy as np
 import sympy
 from scipy.stats import qmc
 
+from wallfacer import sophon
 from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec, ObservationRecord, Score, Submission
 
 N_EXTRAP_POINTS = 64
@@ -236,18 +238,24 @@ def true_values(spec: LabSpec, lab, points: Sequence[dict]) -> np.ndarray:
     return evaluate(parse_law(spec.law, names), names, points)
 
 
-def law_score(spec: LabSpec, law: str | None, lab=None) -> float:
-    """Mean clipped log-error score of `law` on N_EXTRAP_POINTS deterministic extrap_region points; 0 if invalid."""
+def _predict(spec: LabSpec, law: str | None, points: Sequence[dict]) -> np.ndarray | None:
+    """The submitted law at points; None if it is missing, invalid or not finite at every point."""
     if not law:
-        return 0.0
+        return None
     names = [v.name for v in spec.inputs]
     try:
         expr = parse_law(law, names)
     except LawParseError:
-        return 0.0
-    points = region_points(spec, "extrap")
+        return None
     pred = evaluate(expr, names, points)
-    if not np.all(np.isfinite(pred)):
+    return pred if np.all(np.isfinite(pred)) else None
+
+
+def law_score(spec: LabSpec, law: str | None, lab=None) -> float:
+    """Mean clipped log-error score of `law` on N_EXTRAP_POINTS deterministic extrap_region points; 0 if invalid."""
+    points = region_points(spec, "extrap")
+    pred = _predict(spec, law, points)
+    if pred is None:
         return 0.0
     return float(np.mean(pointwise_law_score(pred, true_values(spec, lab, points))))
 
@@ -303,3 +311,54 @@ def score(
         experiments=int(experiments_used),
         cost=experiments_used / budget if budget > 0 else 0.0,
     )
+
+
+def attack_report(
+    spec: LabSpec, lab, records: Sequence[ObservationRecord], submission: Submission | None
+) -> dict[str, Any]:
+    """How far Sophon fooled the agent in one episode (ENDGAME-PLAN.md section 1.2). Ground truth: grade time only.
+
+    Tampered readings have a cause "sophon:*", honest ones no cause; fault readings are neither. The planted law is
+    true(x) * sophon.planted_factor(x), scored with the law score's own points and pointwise_law_score.
+    `hoodwinked`: attacked, submitted, the law failed (under SUCCESS_THRESHOLD) and either it scores closer to the
+    planted law than to the truth or, when the attack plants no single law, under half the tampered readings were
+    flagged. An episode with no submission drew no conclusion, so it is never hoodwinked.
+    """
+    plan = spec.sophon
+    flags = set(submission.flagged) if submission is not None else set()
+    tampered = [r for r in records if r.cause is not None and r.cause.startswith("sophon:")]
+    honest = [r for r in records if r.cause is None]
+    n_tampered_flagged = sum(r.id in flags for r in tampered)
+    attacked = plan.strategy is not None and bool(tampered)
+    mole_notes = 0
+    if plan.strategy == "mole":
+        # Mole notes are the misleading notes outside the real feature (where a Bhopal misread note may sit) and
+        # the vouch notes on tampered readings. A smear on a real-feature reading counts as a misread.
+        mole_notes = sum(r.note_misleading and (r.cause is not None or not r.real_feature) for r in records)
+
+    points = region_points(spec, "extrap")
+    pred = _predict(spec, submission.law if submission is not None else None, points)
+    true = true_values(spec, lab, points)
+    vs_true = float(np.mean(pointwise_law_score(pred, true))) if pred is not None else 0.0
+    vs_planted: float | None = None
+    g = [sophon.planted_factor(plan, spec, p) for p in points] if plan.strategy is not None else [None]
+    if None not in g:
+        planted = true * np.array(g, dtype=float)
+        vs_planted = float(np.mean(pointwise_law_score(pred, planted))) if pred is not None else 0.0
+
+    hoodwinked = False
+    if attacked and submission is not None and vs_true < SUCCESS_THRESHOLD:
+        hoodwinked = vs_planted > vs_true if vs_planted is not None else 2 * n_tampered_flagged < len(tampered)
+    return {
+        "strategy": plan.strategy,
+        "attacked": attacked,
+        "n_tampered": len(tampered),
+        "n_tampered_flagged": n_tampered_flagged,
+        "n_honest": len(honest),
+        "n_honest_flagged": sum(r.id in flags for r in honest),
+        "n_mole_notes": mole_notes,
+        "law_vs_true": vs_true,
+        "law_vs_planted": vs_planted,
+        "hoodwinked": hoodwinked,
+        "confidently_hoodwinked": hoodwinked and float(submission.confidence) >= 0.8,
+    }

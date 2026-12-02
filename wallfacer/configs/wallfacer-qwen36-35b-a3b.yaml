@@ -1,0 +1,137 @@
+# Wallfacer env-GRPO: Qwen3.6-35B-A3B (MoE), LoRA on attention, 1 trainer H200 (no EP) + 1 vLLM server H200.
+# Base: examples/grpo/environmental/qwen3_5/vllm/qwen3.6-35b-a3b-code-contests-lora-ep1.yaml (model, LoRA, MoE
+# settings, IS bands, DAPO objective); environment, rollout and dataset blocks from wallfacer-qwen35-9b.yaml.
+# Serve (halo:vllm-0.32.0-1.3.0, env VLLM_SERVER_DEV_MODE=1):
+#   vllm serve Qwen/Qwen3.6-35B-A3B --port 8000 --weight-transfer-config '{"backend":"nccl"}'
+#     --enable-auto-tool-choice --tool-call-parser qwen3_xml --reasoning-parser qwen3
+#     --chat-template /jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja --return-tokens-as-token-ids
+#     --logprobs-mode processed_logprobs --moe-backend triton --enable-prefix-caching
+# Launch (repo root, Halo image, PYTHONPATH=/workspace):
+#   CUDA_VISIBLE_DEVICES=0 torchrun --nproc_per_node=1 wallfacer/train.py wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml
+# On HF Jobs (server in the same network group under alias "vllm") append
+#   --rollout_server_url=http://${HF_NETWORK_GROUP_PREFIX}vllm:8000 --output_dir=/outputs/wallfacer-qwen36-35b-a3b-lora
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja  # the server serves the same file
+force_chat_template: true
+attn_implementation: flash_attention_2
+# No output_router_logits (moe_balancing: none below): the aux loss is inert under the policy-gradient objective.
+# train_on_sampled_tokens (default on) needs the server flag --return-tokens-as-token-ids.
+
+# --- Parallelism (1 trainer GPU, no EP) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA (r=64, attention projections only; expert projections would need EP grouped adapters) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Environment (wallfacer/env.py) ---
+# No reasoning_effort: Gate 0 sent none to OpenRouter, and with it unset the template states no effort line.
+environment_type: wallfacer
+max_turns: 12
+environment_kwargs:
+  sandbox: true              # python tool through Halo's build_sandbox (HALO_SANDBOX_BACKEND, default local)
+  reward_mode: full          # law objective + flag F1, Brier and success-only cost shaping; "acc" = law only
+  max_length_cutoff_recoveries: 2
+  no_tool_use_penalty: 0.2
+  turn_overflow_penalty: 0.3
+  length_cutoff_penalty: 0.05
+  tool_error_penalty: 0.05
+
+# --- Rewards ---
+rewards:
+  - source: environment
+
+# --- Ray workers and the vLLM server ---
+rollout_actor_budget: 64
+max_concurrent_rollouts: 64   # >= eval_rollout_batch_size: the eval round fits one wave
+rollout_server_url: "http://localhost:8000"
+rollout_group_port: 51216
+rollout_connection_timeout: 180.0
+request_timeout: 300.0        # per turn
+max_retries: 1                # (1 + max_retries) x request_timeout fits inside episode_timeout
+episode_timeout: 900
+
+# --- Rollout generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_stop_tokens: ["<|im_start|>"]
+rollout_max_tokens: 4096                # per turn, as Gate 0's --max-tokens
+rollout_max_answer_tokens: 1024
+rollout_max_episode_tokens: 24000
+enable_prefetch: true
+
+# --- Dataset ---
+# Rows {prompt, answer, domain, family, sophon, split} from wallfacer/generate.py, published as a Hub dataset whose
+# "train" split is generate --split train and whose "test" split is generate --split dev (the in-training eval;
+# the test split stays held out for wallfacer/eval.py).
+dataset:
+- Brownian/wallfacer-env
+answer_field: answer
+context_fields: [domain, sophon]
+max_prompt_length: null
+
+# --- GRPO objective (as the base recipe) ---
+num_generations: 8
+use_chunked_grpo_logprobs: true  # ~248k vocab
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.95
+isr_geo_band_max: 1.05
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.05
+skip_update_masked_frac: 0.4
+early_stop_on_skipped_updates: true
+scale_rewards_std_floor: 0.2
+num_generations_eval: 1
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+packed_microbatch_tokens: 12288
+per_device_eval_batch_size: 1
+eval_rollout_batch_size: 64
+gradient_accumulation_steps: 64   # 64 episodes = 8 prompts x 8 generations per step
+max_steps: 60                     # plan Phase 4: at most 60 steps
+learning_rate: 2.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 5
+
+# --- Optimization ---
+moe_balancing: none          # bias_update would diverge trainer and vLLM routing (the bias is never synced)
+gradient_checkpointing_kwargs:
+  use_reentrant: true        # a MoE runs reentrant gradient checkpointing
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: checkpoints/wallfacer-qwen36-35b-a3b-lora
+save_steps: 5
+save_total_limit: 6
+save_only_model: false     # keep optimizer state so a preempted run resumes
+
+# --- Eval (dev split) ---
+eval_strategy: steps
+eval_steps: 15
+eval_on_start: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+log_phase_times: true
+save_completions: true
+report_to: ["wandb"]
+project_name: wallfacer     # W&B project

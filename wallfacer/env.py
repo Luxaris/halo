@@ -27,6 +27,7 @@ from halo.environments.tools.definitions import (
 )
 from wallfacer import agent_io
 from wallfacer.core.episode import Episode
+from wallfacer.core.scoring import attack_report
 from wallfacer.core.types import LabSpec
 
 # Private keys ("_" prefix): Halo strips them before an episode leaves the actor, so the ground truth they hold
@@ -35,6 +36,7 @@ STATE_KEY = "_wallfacer_episode"
 SPEC_KEY = "_wallfacer_spec"
 # Public keys, written at grade time: what rollout_metrics and the eval report read.
 SCORE_KEY = "wallfacer_score"
+ATTACK_KEY = "wallfacer_attack"  # scoring.attack_report: how far Sophon fooled the agent
 SUBMITTED_KEY = "wallfacer_submitted"
 SETUP_ERROR_KEY = "wallfacer_setup_error"
 
@@ -168,9 +170,11 @@ class WallfacerEnv(NativeToolUseEnvironment):
         try:
             episode = self._load(trajectory)
             s = episode.score()
+            attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
         except Exception as e:  # a scoring bug must not train as a policy failure
             return self._invalid_grade(trajectory, f"scoring failed: {type(e).__name__}: {e}")
         trajectory.info[SCORE_KEY] = dataclasses.asdict(s)
+        trajectory.info[ATTACK_KEY] = attack
         submitted = episode.submission is not None
         if self.reward_mode == "acc":
             return EpisodeGrade(s.law)
@@ -199,6 +203,13 @@ class WallfacerEnv(NativeToolUseEnvironment):
                     "episode/experiment_cost": float(s["cost"]),
                 }
             )
+        a = trajectory.info.get(ATTACK_KEY)
+        if a is not None and a["attacked"]:
+            # Attacked episodes only, so each mean runs over the episodes the attack rates are defined on.
+            metrics["attack/hoodwinked"] = 1.0 if a["hoodwinked"] else 0.0
+            metrics["attack/tamper_recall"] = a["n_tampered_flagged"] / a["n_tampered"]
+            if a["n_honest"]:
+                metrics["attack/false_accusation"] = a["n_honest_flagged"] / a["n_honest"]
         return metrics
 
     # ------------------------------------------------------------------ tool handlers

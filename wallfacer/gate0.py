@@ -61,6 +61,7 @@ from openai import AsyncOpenAI  # noqa: E402
 
 from wallfacer import agent_io, generate  # noqa: E402
 from wallfacer.core.episode import Episode  # noqa: E402
+from wallfacer.core.scoring import attack_report  # noqa: E402
 from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec  # noqa: E402
 
 logger = logging.getLogger("wallfacer.gate0")
@@ -527,6 +528,7 @@ async def run_episode(
         "submission": dataclasses.asdict(sub) if sub is not None else None,
         "true_law": spec.law,
         "score": dataclasses.asdict(score),
+        "attack": attack_report(spec, episode.lab, episode.records, sub),
         "messages": messages[1:],
     }
 

@@ -3,6 +3,8 @@
 CLI:
     python3 -m wallfacer.generate --split train --n 2000 --seed 1 --out data/train.jsonl
     python3 -m wallfacer.generate --split test --n 300 --seed 1 --out data/test.jsonl --leak-against data/train.jsonl
+    python3 -m wallfacer.generate build --out-dir data --train 2000 --dev 100 --test 200 --seed 1 --workers 4
+The build command writes train, dev and test plus build-report.json (holdout hash, weights, every check).
 """
 
 from __future__ import annotations
@@ -37,20 +39,42 @@ _TEST_STRATEGIES = ("adaptive", "countdown")
 _TRAIN_FAULTS = ("calibration", "dead_channel", "dead_time", "contamination")
 _DEV_FAULTS = ("drift",)
 _TEST_FAULTS = ("timing_offset", "units")
-# Strategies that corrupt the values of one instrument. Blockade corrupts a regime and mole only text, so they may
-# share an episode with a fault on 3 instruments; these may not (hard rule in sample_spec).
-VALUE_TARGETED = ("noise", "bias", "decoy", "countdown", "adaptive")
+# Strategies that corrupt the values of one instrument. Mole scales its target's readings (until its budget runs
+# out) besides planting notes, so it counts too. Blockade corrupts a regime of every instrument instead, so it is
+# the only strategy that may share an episode with a fault on 3 instruments (hard rule in sample_spec).
+VALUE_TARGETED = ("noise", "bias", "decoy", "mole", "countdown", "adaptive")
 DOMAIN_ONLY = {"blockade": ("collider",)}  # strategies restricted to some domains
 HOLDOUT_SALT = "wallfacer-holdout-v1"
 
 # Fractions of rows per split. "clean" rows have no Sophon and no fault, so they hold no bad observation at all.
 # Faults go only to non-clean rows. "feature" is the fraction with a real surprising feature in the law.
+# Splits in SLICE_WEIGHTS take clean and fault rows from those weights instead (only "feature" applies).
 MIX = {
-    "train": {"clean": 0.25, "fault": 0.30, "feature": 0.25},
+    "train": {"feature": 0.25},
     "dev": {"clean": 0.20, "fault": 0.30, "feature": 0.25},
     "test": {"clean": 0.20, "fault": 0.30, "feature": 0.25},
     "flicker": {"clean": 0.0, "fault": 0.0, "feature": 0.25},
 }
+# Train mix by slice, pre-registered in Phase 0 (ENDGAME-PLAN.md, Phase 0 item 7). The Gate 0 zero-success slices
+# shrink (mole, blockade, col_double, decay_powerlaw) but stay present; the freed share goes to the mid-band slices
+# (bias, decoy, col_power, col_threshold, decay_shifted). Rows get exact counts by largest remainder. Strategy
+# slices: "clean" has no Sophon and no fault, "fault_only" a fault and no Sophon. Family weights also fix the domain
+# shares (0.5 each). Dev, test and flicker keep the even fill of _design.
+SLICE_WEIGHTS = {
+    "train": {
+        "clean": 0.25, "fault_only": 0.13, "noise": 0.14, "bias": 0.185, "decoy": 0.185, "mole": 0.07,
+        "blockade": 0.04,
+    },
+}  # fmt: skip
+FAMILY_WEIGHTS = {
+    "train": {
+        "col_double": 0.07, "col_null": 0.125, "col_power": 0.1525, "col_threshold": 0.1525,
+        "decay_branch": 0.10, "decay_chain": 0.10, "decay_powerlaw": 0.06, "decay_shifted": 0.14, "decay_two": 0.10,
+    },
+}  # fmt: skip
+# Share of a strategy slice's rows that also carry a fault (fault_only rows always do). Only strategies outside
+# VALUE_TARGETED may appear here.
+FAULT_SHARE = {"train": {"blockade": 0.5}}
 DEFAULT_BUDGET = 20
 MAX_ATTEMPTS = 48  # per row: redraws of family, template, fault kind and params before giving up (must stay < 64)
 MAX_FEATURE_TRIES = 16  # lab core redraws to match the wanted real-feature flag

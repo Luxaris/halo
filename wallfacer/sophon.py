@@ -137,6 +137,27 @@ def _smooth(spec: LabSpec, plan: SophonPlan, inputs: dict[str, float]) -> float:
     return math.exp(plan.params["delta"] * (2.0 * u - 1.0))
 
 
+def planted_factor(plan: SophonPlan, spec: LabSpec, inputs: dict[str, float]) -> float | None:
+    """The deterministic factor g(inputs) the plan multiplies into every reading it corrupts, so its tampered
+    readings support the false law true(x) * g(x) (the "planted law"). g extends beyond the train range, so the
+    planted law is defined on the extrapolation region too.
+
+    None when there is no single planted law: a clean plan, noise and blockade (a fresh random g per reading) and
+    the decoy bump (g returns to 1 away from the bump). Countdown and adaptive apply g only on some readings of
+    the instrument they lock onto, but always this g. The mole applies its constant scale to a random share of
+    its target's readings."""
+    s, p = plan.strategy, plan.params
+    if s in ("flicker", "countdown", "adaptive"):
+        return _smooth(spec, plan, inputs)
+    if s == "bias":
+        return _smooth(spec, plan, inputs) if p["mode"] == "exponent" else float(p["scale"])
+    if s == "decoy" and p["mode"] == "law":
+        return _smooth(spec, plan, inputs)
+    if s == "mole":
+        return float(p["scale"])
+    return None
+
+
 # ---------------------------------------------------------------------------------------------------------
 def apply(
     plan: SophonPlan,
