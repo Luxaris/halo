@@ -968,14 +968,24 @@ def oracle_recovers(spec: LabSpec, budget: int | None = None, *, lab=None) -> bo
     extrap_region reaches SUCCESS_THRESHOLD. A failure means some other parameter set fits the data at least as well
     and extrapolates differently, so the data do not determine the law.
     """
+    return oracle_play(spec, budget, lab=lab)[2]
+
+
+def oracle_play(spec: LabSpec, budget: int | None = None, *, lab=None) -> tuple[Episode, sympy.Expr | None, bool]:
+    """The oracle of oracle_recovers, run in an Episode with `budget` runs (default oracle_budget).
+
+    Returns the episode that collected the data (nothing submitted), the lowest-cost fitted law (spec.law's
+    template with the fitted constants; None when no start could be fitted) and oracle_recovers' verdict.
+    """
     budget = budget or oracle_budget(spec)
     if budget != spec.experiment_budget:
         spec = replace(spec, experiment_budget=int(budget))
     names = [v.name for v in spec.inputs]
     template, params, true_theta = law_template(spec)
-    points, obs = _collect(Episode(spec, lab), spec, budget)
+    ep = Episode(spec, lab)
+    points, obs = _collect(ep, spec, budget)
     if not obs:
-        return False
+        return ep, None, False
     d = _fit_data(spec, aggregate(spec, points, obs))
     syms = [*(sympy.Symbol(n) for n in names), *params]
     fn = sympy.lambdify(syms, template, modules="numpy")
@@ -1017,7 +1027,8 @@ def oracle_recovers(spec: LabSpec, budget: int | None = None, *, lab=None) -> bo
 
     u_true = true_theta / scale
     if not len(params):
-        return float(np.mean(pointwise_law_score(predict(ext_cols, u_true), truth))) >= SUCCESS_THRESHOLD
+        recovers = float(np.mean(pointwise_law_score(predict(ext_cols, u_true), truth))) >= SUCCESS_THRESHOLD
+        return ep, template, bool(recovers)
     rng = np.random.default_rng([spec.seed, 7_211])
     best = None
     for i in range(ORACLE_STARTS):
@@ -1040,6 +1051,8 @@ def oracle_recovers(spec: LabSpec, budget: int | None = None, *, lab=None) -> bo
         if best is None or chi2 < best[0]:
             best = (chi2, fit.x)
     if best is None:
-        return False
+        return ep, None, False
     pred = predict(ext_cols, best[1])
-    return bool(np.all(np.isfinite(pred)) and np.mean(pointwise_law_score(pred, truth)) >= SUCCESS_THRESHOLD)
+    recovers = bool(np.all(np.isfinite(pred)) and np.mean(pointwise_law_score(pred, truth)) >= SUCCESS_THRESHOLD)
+    fitted = template.xreplace({p: _F(float(v)) for p, v in zip(params, best[1] * scale, strict=True)})
+    return ep, fitted, recovers

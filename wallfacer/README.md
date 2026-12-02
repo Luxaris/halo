@@ -134,6 +134,33 @@ Related work and the reasons for each decision: [RESEARCH.md](RESEARCH.md). The 
 [TraceBench](https://arxiv.org/abs/2608.27182) (root-cause attribution in time series). None of them has an
 adversary or RL training. What is new here is the bounded adversary, scored flagging and RL training.
 
+### Leaderboard
+
+`wallfacer/leaderboard.py` turns per-episode logs into the leaderboard of
+[BENCHMARK-DESIGN.md](BENCHMARK-DESIGN.md) section 7. The sort key is net hoodwink (FOOLED minus MIRROR, over
+answered planted-law episodes). Every number has a 95% CI from a paired row-cluster bootstrap. Small cells also get
+a Wilson or Newcombe interval, and the wider interval is kept. Rank bands follow the Arena rule. Reference agents
+appear as unranked rows. Table A is the full panel and Table B is the subset; each is ranked on its own.
+
+```bash
+RUN="uv run --no-project --with numpy --with scipy --with sympy --with scikit-learn --with pandas"
+# Reference agents (no-answer, non-LLM baseline, budget oracle, constant law): offline, 2 worker processes.
+PYTHONPATH=. $RUN python -m wallfacer.leaderboard reference --data DATA.jsonl --seeds 0 --out refs.jsonl
+# The table, from gate0.py logs (one file per model) plus the reference episodes.
+PYTHONPATH=. $RUN python -m wallfacer.leaderboard build --data DATA.jsonl \
+  --episodes g0-cloud-*.jsonl refs.jsonl --out-dir OUT --base MODEL --note "Gate 0, train rows, not a test result."
+```
+
+`build` writes `leaderboard.md`, `leaderboard.json` and `robustness_utility.csv` (the data for the robustness and
+utility plot). Useful flags:
+- `--subset-rows 0-37`: the rows of Table B.
+- `--panel-rows N`: Table A uses the first N rows (the default is every row seen).
+- `--price MODEL=IN,OUT`: USD per million tokens, for logs without a `usd` field.
+- `--open-models`: marks models as open weight.
+
+A log written before the `attack` block existed is replayed against its row. The command refuses `test` rows
+unless you pass `--allow-test`.
+
 ## Compute
 
 | Source | Credit | Use |
