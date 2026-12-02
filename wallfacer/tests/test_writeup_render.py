@@ -51,3 +51,37 @@ def test_committed_templates_render_from_the_result_files():
         assert "{{" not in out and "}}" not in out
     assert values["stageC.h1.supported"] in ("supported", "not supported")
     assert values["data.sha.test"].startswith(values["board.data_sha16"])
+
+
+def _board(models: dict) -> dict:
+    """A minimal leaderboard.json: table B holds every model, table A all but the "subset only" ones."""
+    def cell(c, solved, success, nh):
+        return {"counts": c, "solved": {"value": solved}, "success": {"value": success}, "net_hoodwink": {"value": nh}}
+
+    tables = {}
+    for t in ("A", "B"):
+        names = [n for n in models if t == "B" or not models[n][0]]
+        tables[t] = {"rows": 100, "models": {n: {"rank": models[n][1]} for n in names},
+                     "cells": {"all": {"models": {n: cell(*models[n][2:]) for n in names}}}}
+    return tables
+
+
+def test_tradeoff_points_and_sentence():
+    board = _board({
+        "org/abstainer": (False, 1, {"N": 65, "NA": 26, "F": 3}, 0.23, 0.26, -0.03),
+        "org/answerer": (True, 2, {"N": 65, "NA": 0, "F": 0}, 0.92, 0.93, 0.0),
+        "org/silent": (False, None, {"N": 65, "NA": 65, "F": 0}, 0.0, 0.0, None),
+    })
+    pts = {p["model"]: p for p in bd.tradeoff_points(board, "B")}
+    assert pts["org/abstainer"]["answer_rate"] == 39 / 65
+    assert pts["org/abstainer"]["fooled_per_answer"] == 3 / 39
+    assert pts["org/answerer"]["subset_only"] and pts["org/answerer"]["label"].endswith("(100-row subset only)")
+    assert pts["org/silent"]["fooled_per_answer"] is None and pts["org/silent"]["fooled_per_answer_ci"] is None
+    lo, hi = bd.wilson(0, 65)
+    assert lo == 0.0 and 0.05 < hi < 0.06
+    s = bd.tradeoff_sentence(board, "B")
+    assert "abstains often (abstainer: answers 0.60" in s and "(answerer: answers 1.00" in s
+    assert "subset only" in s and s.endswith("The registered ranking is kept; this view shows the trade-off.")
+    assert "subset only" in bd.markdown(bd.tradeoff_rows(board, "B"))
+    # Table A has one ranked model, so no comparison is claimed.
+    assert bd.tradeoff_sentence(board, "A").startswith("NH is conditional on answering. ")

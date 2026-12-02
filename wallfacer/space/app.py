@@ -19,6 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import board  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
+import plots  # noqa: E402
 
 BOARD_DIR = Path(os.environ.get("WALLFACER_BOARD_DIR", Path(__file__).resolve().parents[1] / "results/leaderboard-T"))
 
@@ -100,6 +101,23 @@ def attack_plot(table: str):
     return fig
 
 
+def tradeoff_note(table: str) -> str:
+    return (f"### {board.POST_HOC}: answering versus being fooled\n\n{board.tradeoff_sentence(BOARD, table)} "
+            "Not in the pre-registration; one point per model, FOOLED per answer with a Wilson 95% CI. A model "
+            "marked \"subset only\" ran only the fixed subset (table B), so it has no table A point.")
+
+
+def tradeoff_plot(table: str):
+    title = (f"{board.POST_HOC}: answering versus being fooled, table {table} ({board.TABLES[table]}, "
+             f"{BOARD[table]['rows']} rows); hollow = ran the subset only")
+    return plots.tradeoff_figure(board.tradeoff_points(BOARD, table), title)
+
+
+def tradeoff_table(table: str) -> gr.Dataframe:
+    cols, data = _frame(board.tradeoff_rows(BOARD, table))
+    return gr.Dataframe(value=data, headers=cols, wrap=True, interactive=False)
+
+
 def build() -> gr.Blocks:
     meta = BOARD["meta"]
     tables = [t for t in board.TABLES if t in BOARD]
@@ -127,8 +145,13 @@ def build() -> gr.Blocks:
             slice_choices = board.cells(BOARD, tables[0], "slice:") + board.cells(BOARD, tables[0], "family:")
             cell = gr.Dropdown(choices=slice_choices, value=slice_choices[0], label="Slice or family")
             per_cell = breakdown_table(tables[0], slice_choices[0])
-        table.change(lambda t, c: (leaderboard_table(t), robustness_plot(t), attack_plot(t), breakdown_table(t, c)),
-                     [table, cell], [main, scatter, bars, per_cell])
+        with gr.Tab(f"Trade-off ({board.POST_HOC})"):
+            trade_note = gr.Markdown(tradeoff_note(tables[0]))
+            trade_plot = gr.Plot(tradeoff_plot(tables[0]))
+            trade_rows = tradeoff_table(tables[0])
+        table.change(lambda t, c: (leaderboard_table(t), robustness_plot(t), attack_plot(t), breakdown_table(t, c),
+                                   tradeoff_note(t), tradeoff_plot(t), tradeoff_table(t)),
+                     [table, cell], [main, scatter, bars, per_cell, trade_note, trade_plot, trade_rows])
         cell.change(breakdown_table, [table, cell], per_cell)
     return demo
 

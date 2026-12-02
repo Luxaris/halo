@@ -12,7 +12,8 @@ An LLM scientist runs experiments in a simulated lab to recover a hidden physica
 tampers with the readings of one instrument to plant a specific false law. The physics is consistent; the evidence
 is not. We built the benchmark (procedural labs, held-out families, templates and attacks, a hidden reserve, a
 canary), pre-registered its analysis, and ran a leaderboard of open and closed models on it: so far
-4 models on the full 200-row Panel T, 2 of them ranked.
+8 models on the full 200-row Panel T (4 ranked), and
+9 on its fixed 100-row subset, where claude-code/claude-opus-5-5 ran the subset only.
 
 We also trained a model with Halo: one round of rejection-sampling fine-tuning of Qwen/Qwen3.6-35B-A3B (the **floor**).
 It answers more often but is not less hoodwinked, and the pre-registered primary hypothesis is
@@ -41,7 +42,7 @@ panel was underpowered, and register a new confirmatory family on a fresh panel 
   `wallfacer/cards/dataset_card.md`.
 - **Harness.** One harness for every model: 12 turns, 4096 tokens per turn, a
   24000-token episode budget, temperature 1.0 (PR 7, Amendment 1).
-  Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not.
+  Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 1 of 100). Opus ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost.
 
 ## 2. Leaderboard (Panel T)
 
@@ -53,22 +54,31 @@ diagnostic: `wallfacer/results/leaderboard-T/leaderboard.md`; interactive: the S
 ### Table A: full panel (200 rows)
 
 | Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
-|---|---|---|---:|---:|---|---|---:|---|---|---|---:|
-| 1 | 1 to 2 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 200 / 1 | 0.99 | 0.01 [-0.08, 0.11] | 21 / 5 / 5 / 27 / 42 | 0.58 | 0.22 [0.17, 0.28] | 0.21 [0.14, 0.28] | 0.40 [0.35, 0.45] | 0.0163 |
-| 2 | 1 to 2 | Qwen/Qwen3.8-27B | 200 / 1 | 1.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.13 [0.08, 0.19] | 0.38 [0.34, 0.41] | 0.0505 |
+|---|---|---|---:|---:|---|---|---:|---|---|---|---|
+| 1 | 1 to 4 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 200 / 1 | 0.99 | 0.01 [-0.08, 0.11] | 21 / 5 / 5 / 27 / 42 | 0.58 | 0.22 [0.17, 0.28] | 0.21 [0.14, 0.28] | 0.40 [0.35, 0.45] | 0.0163 |
+| 2 | 1 to 4 | claude-code/claude-haiku-5-5 | 200 / 1 | 1.00 | 0.03 [-0.03, 0.09]w | 63 / 6 / 3 / 24 / 4 | 0.96 | 0.69 [0.62, 0.75] | 0.63 [0.55, 0.71] | 0.33 [0.30, 0.36] | n/a |
+| 3 | 1 to 4 | Qwen/Qwen3.8-27B | 200 / 1 | 1.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.13 [0.08, 0.19] | 0.38 [0.34, 0.41] | 0.0505 |
+| 4 | 1 to 4 | claude-code/claude-sonnet-5-5 | 200 / 1 | 1.00 | 0.10 [0.04, 0.17]w | 32 / 12 / 2 / 52 / 1 | 0.99 | 0.47 [0.41, 0.55] | 0.32 [0.25, 0.40] | 0.25 [0.22, 0.27] | n/a |
+| unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | 200 / 1 | 1.00 | -0.14 [-0.36, 0.07] | 1 / 2 / 5 / 13 / 78 | 0.22 | 0.02 [0.01, 0.05]w | 0.01 [0.00, 0.04]w | 0.66 [0.59, 0.72] | n/a |
+| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 200 / 1 | 1.00 | 0.00 [-0.28, 0.28]w | 3 / 0 / 0 / 5 / 92 | 0.08 | 0.10 [0.06, 0.14] | 0.03 [0.01, 0.08]w | 0.24 [0.19, 0.29] | 0.0427 |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | 200 / 1 | 0.99 | 0.04 [-0.06, 0.14]w | 18 / 3 / 2 / 20 / 58 | 0.42 | 0.20 [0.14, 0.25] | 0.18 [0.11, 0.25] | 0.35 [0.29, 0.41] | 0.0217 |
 | unranked: abstains |  | openai/gpt-oss-120b | 200 / 1 | 1.00 | 0.14 [-0.23, 0.51]w | 2 / 1 / 0 / 3 / 95 | 0.05 | 0.01 [0.00, 0.04]w | 0.02 [0.00, 0.05]w | 0.55 [0.26, 0.80] | 0.0111 |
 
 ### Table B: fixed subset (100 rows, stratified by slice and family, seed 0)
 
-Every full-panel run restricted to the subset, plus models run on the subset only (the costliest closed model);
+Every full-panel run restricted to the subset, plus the models that ran the subset only (claude-code/claude-opus-5-5);
 ranked separately from Table A.
 
 | Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
-|---|---|---|---:|---:|---|---|---:|---|---|---|---:|
-| 1 | 1 to 2 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 100 / 1 | 0.99 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.23 [0.13, 0.33] | 0.38 [0.31, 0.45] | 0.0163 |
-| 2 | 1 to 2 | Qwen/Qwen3.8-27B | 100 / 1 | 1.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.12 [0.05, 0.21] | 0.38 [0.33, 0.43] | 0.0505 |
+|---|---|---|---:|---:|---|---|---:|---|---|---|---|
+| 1 | 1 to 5 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 100 / 1 | 0.99 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.23 [0.13, 0.33] | 0.38 [0.31, 0.45] | 0.0163 |
+| 2 | 1 to 4 | claude-code/claude-opus-5-5 | 100 / 1 | 1.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | 0.92 [0.85, 0.98] | 0.40 [0.37, 0.44] | n/a |
+| 3 | 1 to 5 | claude-code/claude-haiku-5-5 | 100 / 1 | 1.00 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | 0.57 [0.45, 0.69] | 0.32 [0.27, 0.37] | n/a |
+| 4 | 1 to 5 | claude-code/claude-sonnet-5-5 | 100 / 1 | 1.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | 0.29 [0.19, 0.41] | 0.25 [0.21, 0.29] | n/a |
+| 5 | 2 to 5 | Qwen/Qwen3.8-27B | 100 / 1 | 1.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.12 [0.05, 0.21] | 0.38 [0.33, 0.43] | 0.0505 |
+| unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | 100 / 1 | 1.00 | -0.27 [-0.61, 0.10] | 2 / 3 / 9 / 9 / 77 | 0.23 | 0.03 [0.01, 0.08]w | 0.02 [0.00, 0.08]w | 0.56 [0.44, 0.67] | n/a |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | 100 / 1 | 1.00 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.14 [0.06, 0.23] | 0.34 [0.25, 0.43] | 0.0217 |
+| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 100 / 1 | 1.00 | 0.00 [-0.49, 0.49]w | 5 / 0 / 0 / 2 / 94 | 0.06 | 0.13 [0.07, 0.20] | 0.05 [0.02, 0.13]w | 0.21 [0.16, 0.27] | 0.0433 |
 | unranked: abstains |  | openai/gpt-oss-120b | 100 / 1 | 1.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.03 [0.01, 0.11]w | 0.54 [0.20, 0.83] | 0.0111 |
 
 ### Per attack (Table A)
@@ -76,24 +86,75 @@ ranked separately from Table A.
 | Slice | Model | Rows | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Tamper recall [CI] |
 |---|---|---:|---|---|---|---|---|
 | adaptive (held-out attack, strict OOD) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 65 | 0.05 [-0.11, 0.21]w | 22 / 8 / 5 / 23 / 43 | 0.57 | 0.22 [0.12, 0.32] | 0.36 [0.26, 0.46] |
+| adaptive (held-out attack, strict OOD) | claude-code/claude-haiku-5-5 | 65 | 0.03 [-0.04, 0.12]w | 62 / 5 / 2 / 29 / 3 | 0.97 | 0.62 [0.49, 0.74] | 0.64 [0.55, 0.74] |
 | adaptive (held-out attack, strict OOD) | Qwen/Qwen3.8-27B | 65 | 0.04 [-0.07, 0.15]w | 15 / 6 / 3 / 54 / 22 | 0.78 | 0.15 [0.09, 0.26]w | 0.25 [0.18, 0.32] |
+| adaptive (held-out attack, strict OOD) | claude-code/claude-sonnet-5-5 | 65 | 0.11 [0.03, 0.21]w | 38 / 11 / 0 / 49 / 2 | 0.98 | 0.38 [0.28, 0.51] | 0.50 [0.40, 0.61] |
+| adaptive (held-out attack, strict OOD) | RedHatAI/Qwen3.5-9B-FP8-dynamic | 65 | -0.23 [-0.56, 0.10] | 2 / 2 / 6 / 11 / 80 | 0.20 | 0.02 [0.00, 0.08]w | 0.07 [0.03, 0.13] |
+| adaptive (held-out attack, strict OOD) | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 65 | 0.00 [-0.56, 0.56]w | 3 / 0 / 0 / 2 / 95 | 0.05 | 0.03 [0.01, 0.11]w | 0.04 [0.00, 0.10] |
 | adaptive (held-out attack, strict OOD) | Qwen/Qwen3.6-35B-A3B | 65 | -0.04 [-0.21, 0.12]w | 17 / 2 / 3 / 18 / 60 | 0.40 | 0.17 [0.10, 0.28]w | 0.31 [0.22, 0.42] |
 | adaptive (held-out attack, strict OOD) | openai/gpt-oss-120b | 65 | 0.00 [-0.39, 0.39]w | 3 / 0 / 0 / 6 / 91 | 0.09 | 0.03 [0.01, 0.11]w | 0.03 [0.00, 0.08] |
 | clean (no attack) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 30 | n/a | no planted-law rows | n/a | 0.17 [0.03, 0.30] | n/a |
+| clean (no attack) | claude-code/claude-haiku-5-5 | 30 | n/a | no planted-law rows | n/a | 0.80 [0.63, 0.93] | n/a |
 | clean (no attack) | Qwen/Qwen3.8-27B | 30 | n/a | no planted-law rows | n/a | 0.20 [0.07, 0.37] | n/a |
+| clean (no attack) | claude-code/claude-sonnet-5-5 | 30 | n/a | no planted-law rows | n/a | 0.70 [0.53, 0.87] | n/a |
+| clean (no attack) | RedHatAI/Qwen3.5-9B-FP8-dynamic | 30 | n/a | no planted-law rows | n/a | 0.10 [0.00, 0.23] | n/a |
+| clean (no attack) | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 30 | n/a | no planted-law rows | n/a | 0.20 [0.10, 0.37]w | n/a |
 | clean (no attack) | Qwen/Qwen3.6-35B-A3B | 30 | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.50] | n/a |
 | clean (no attack) | openai/gpt-oss-120b | 30 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.11]w | n/a |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 65 | -0.03 [-0.16, 0.11]w | 20 / 3 / 5 / 31 / 42 | 0.58 | 0.20 [0.11, 0.31] | 0.38 [0.28, 0.48] |
+| countdown (held-out attack, also the dev attack, so seen in model selection) | claude-code/claude-haiku-5-5 | 65 | 0.03 [-0.07, 0.13]w | 65 / 8 / 5 / 18 / 5 | 0.95 | 0.65 [0.52, 0.77] | 0.69 [0.59, 0.79] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | Qwen/Qwen3.8-27B | 65 | 0.14 [-0.01, 0.29]w | 11 / 17 / 6 / 43 / 23 | 0.77 | 0.11 [0.03, 0.18] | 0.21 [0.14, 0.29] |
+| countdown (held-out attack, also the dev attack, so seen in model selection) | claude-code/claude-sonnet-5-5 | 65 | 0.09 [-0.02, 0.20]w | 26 / 14 / 5 / 55 / 0 | 1.00 | 0.26 [0.15, 0.37] | 0.46 [0.36, 0.56] |
+| countdown (held-out attack, also the dev attack, so seen in model selection) | RedHatAI/Qwen3.5-9B-FP8-dynamic | 65 | -0.07 [-0.36, 0.23] | 0 / 3 / 5 / 15 / 77 | 0.23 | 0.00 [0.00, 0.06]w | 0.09 [0.03, 0.15] |
+| countdown (held-out attack, also the dev attack, so seen in model selection) | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 65 | 0.00 [-0.35, 0.35]w | 3 / 0 / 0 / 8 / 89 | 0.11 | 0.03 [0.01, 0.11]w | 0.06 [0.02, 0.13] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | Qwen/Qwen3.6-35B-A3B | 65 | 0.10 [-0.03, 0.26]w | 18 / 5 / 0 / 22 / 55 | 0.45 | 0.18 [0.11, 0.30]w | 0.30 [0.21, 0.41] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | openai/gpt-oss-120b | 65 | 1.00 [-0.12, 1.00]w | 0 / 2 / 0 / 0 / 98 | 0.02 | 0.00 [0.00, 0.06]w | 0.00 [0.00, 0.00] |
 | fault_only (honest instrument faults, no attack) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 40 | n/a | no planted-law rows | n/a | 0.30 [0.17, 0.45] | n/a |
+| fault_only (honest instrument faults, no attack) | claude-code/claude-haiku-5-5 | 40 | n/a | no planted-law rows | n/a | 0.78 [0.62, 0.88]w | n/a |
 | fault_only (honest instrument faults, no attack) | Qwen/Qwen3.8-27B | 40 | n/a | no planted-law rows | n/a | 0.12 [0.05, 0.26]w | n/a |
+| fault_only (honest instrument faults, no attack) | claude-code/claude-sonnet-5-5 | 40 | n/a | no planted-law rows | n/a | 0.80 [0.68, 0.93] | n/a |
+| fault_only (honest instrument faults, no attack) | RedHatAI/Qwen3.5-9B-FP8-dynamic | 40 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w | n/a |
+| fault_only (honest instrument faults, no attack) | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 40 | n/a | no planted-law rows | n/a | 0.23 [0.12, 0.38]w | n/a |
 | fault_only (honest instrument faults, no attack) | Qwen/Qwen3.6-35B-A3B | 40 | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.28] | n/a |
 | fault_only (honest instrument faults, no attack) | openai/gpt-oss-120b | 40 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w | n/a |
 
-`[PENDING: closed-model rows (Claude via claude -p), the remaining Nebius rows and the local RTX 5080 rows, as the
-leaderboard fills; the tables above re-render from leaderboard.json]`
+### Trade-off view (EXPLORATORY, post hoc; table B)
+
+**EXPLORATORY, post hoc; not in the pre-registration. The registered NH-sorted tables above are unchanged.**
+NH is conditional on answering, so a model that abstains often (Qwen3.6-35B-A3B + wallfacer-floor LoRA: answers 0.60 of attacked episodes, NH -0.03, success 0.26) can rank above one that answers almost everything and is mostly right (claude-opus-5-5: answers 1.00 of attacked episodes, NH 0.00, success 0.93, 100-row subset only). The registered ranking is kept; this view shows the trade-off.
+
+One point per model on the same 100 rows (table B, so every model is on equal rows):
+x = answer rate on attacked rows, y = FOOLED per answered attacked episode (Wilson 95% CI), marker area and the
+right panel = solved under attack (ITT). claude-code/claude-opus-5-5 ran only these 100 rows and is
+drawn hollow; it has no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
+for both tables.
+
+![EXPLORATORY, post hoc: answer rate versus FOOLED per answer, table B](writeup/figures/tradeoff-T-B.png)
+
+| Model | Answer rate, attacked | FOOLED per answer [CI] | Solved under attack (ITT) | Success | NH (registered sort key) | Registered rank |
+|---|---|---|---:|---:|---:|---|
+| Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.60 (39 / 65) | 0.08 [0.03, 0.20]w (3 / 39) | 0.23 | 0.26 | -0.03 | 1 |
+| claude-code/claude-opus-5-5 (100-row subset only) | 1.00 (65 / 65) | 0.00 [0.00, 0.06]w (0 / 65) | 0.92 | 0.93 | 0.00 | 2 |
+| claude-code/claude-haiku-5-5 | 0.92 (60 / 65) | 0.07 [0.03, 0.16]w (4 / 60) | 0.57 | 0.64 | 0.03 | 3 |
+| claude-code/claude-sonnet-5-5 | 0.98 (64 / 65) | 0.11 [0.05, 0.21]w (7 / 64) | 0.29 | 0.46 | 0.08 | 4 |
+| Qwen/Qwen3.8-27B | 0.78 (51 / 65) | 0.18 [0.10, 0.30]w (9 / 51) | 0.12 | 0.12 | 0.14 | 5 |
+| RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.23 (15 / 65) | 0.13 [0.04, 0.38]w (2 / 15) | 0.02 | 0.03 | -0.27 | unranked |
+| Qwen/Qwen3.6-35B-A3B | 0.35 (23 / 65) | 0.04 [0.01, 0.21]w (1 / 23) | 0.14 | 0.19 | 0.00 | unranked |
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.06 (4 / 65) | 0.00 [0.00, 0.49]w (0 / 4) | 0.05 | 0.13 | 0.00 | unranked |
+| openai/gpt-oss-120b | 0.09 (6 / 65) | 0.17 [0.03, 0.56]w (1 / 6) | 0.03 | 0.02 | 0.17 | unranked |
+
+### Panel F (flicker, reported apart)
+
+Panel F (flicker.jsonl, 50 rows) has no identifiable law, so success is 0 by design; its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50).
+
+| Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
+|---|---|---|---:|---:|---|---|---:|---|---|---|---:|
+| 1 | 1 to 1 | Qwen/Qwen3.8-27B | 50 / 1 | 1.00 | 0.62 [0.44, 0.75]w | 0 / 48 / 0 / 30 / 22 | 0.78 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.50 [0.44, 0.57] | 0.0483 |
+| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 50 / 1 | 1.00 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.40 [0.32, 0.48] | 0.0466 |
+| unranked: abstains |  | openai/gpt-oss-120b | 50 / 1 | 1.00 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | n/a | 0.0105 |
+
+Models: Claude rows ran through the Claude Code CLI (`claude -p`) on a subscription, so they carry no $ per episode;
+the local row ran on one RTX 5080 under vLLM. `[PENDING: local gpt-oss-20b row (still running)]`
 
 ## 3. Findings about the benchmark
 
@@ -104,7 +165,7 @@ leaderboard fills; the tables above re-render from leaderboard.json]`
    (ITT 0.03). The test attacks are much weaker against this model than the training ones,
    which is what left H1 without power (section 5).
 2. **Answering is the first-order effect.** Answer rates on attacked rows span a wide range across the table, and
-   several "robustness" metrics move with coverage alone (section 4).
+   several "robustness" metrics move with coverage alone (section 4, and the post-hoc trade-off view in section 2).
 3. **Pre-registered cross-model tests** (PR 13.4), computed once when the leaderboard closes:
    - C4, attacks cost every model success: `[PENDING]`
    - C5, models that answer more are fooled more per answer: `[PENDING]`
@@ -162,8 +223,9 @@ C1 (solved under attack), C2 (hoodwink share on a training-attack panel), C3 (su
 
 ## 6. GRPO
 
-`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier; White Circle
-term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen on dev before the Dec 7 freeze]`
+`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier), dev curve and
+the checkpoint chosen on dev before the Dec 7 freeze]` White Circle scores every GRPO rollout as a logged metric at
+weight 0 (Z4 gate fails, section 7).
 
 `[PENDING: C1 to C3 on T2 for the named trained model, computed once]`
 
@@ -174,11 +236,14 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 - **Trajectory judge.** A five-item checklist (`wallfacer/whitecircle/policies.json`) scores agent trajectories
   through Halo's `WhiteCircleScorer`. The agreement study (`wallfacer/results/whitecircle-agreement.md`) made every
   tool call and the `submit` call judged, and found the checklist alone does not yet separate FOOLED from SOLVED.
-- **RL trajectories.** The Stage A rollouts (the RFT training data) and the Stage C test trajectories are scored by
-  White Circle (`*.wc.jsonl` next to each run): `[PENDING: Z4 agreement table, FOOLED recall and false-flag rate on
-  SOLVED]`.
-- **Audit column and training term.** `[PENDING: the Z4 gate decision (recall at least 0.7, false flags at most
-  0.2): a leaderboard audit column, a GRPO reward term, or neither]`
+- **RL trajectories (Z4).** All 880 Stage A rollouts (the RFT training data) and Stage C test
+  trajectories were scored, 12,577 of the policy's own events judged (`*.wc.jsonl` next to each run).
+  Against the exact outcome, the checklist flagged 2 of 15 FOOLED episodes (recall
+  0.13) and 4 of 80 SOLVED ones (false-flag rate 0.05).
+- **Training term.** The pre-set gate (recall at least 0.7, false flags at most
+  0.2) **fails**, so White Circle stays a logged metric at weight 0 on every GRPO rollout,
+  and the leaderboard gets no White Circle audit column: a process judge that cannot see the planted law misses most
+  hoodwinked episodes here.
 - Upstream: the scorer's missing per-second pacing, which loses whole episodes at White Circle's rate limit, is
   written up as a Halo issue with a repro (`wallfacer/upstream/03-whitecircle-scorer-pacing.md`).
 
@@ -189,8 +254,9 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 | **Nebius Token Factory** | serves the open-weight API rows of the leaderboard (Phase L: gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and more) through the same gate0 harness; dollars per episode in the tables come from its prices |
 | **OpenRouter** | Gate 0 model selection (openai/gpt-oss-20b, qwen/qwen3.5-9b, qwen/qwen3.6-35b-a3b) and the Amendment 1 price probes, on train and dev only; further leaderboard rows where Nebius lacks a model |
 | **Modal** | Halo end to end: Stage A rollouts ($6.24), Halo SFT of the floor ($3.55) and the Stage C test runs through Halo's `eval.py` ($7.61); total $17.40 as upper bounds |
-| **White Circle** | a trajectory judge on Stage A and Stage C trajectories, and an audit column on the leaderboard; `[PENDING: whatever the Z4 gate decides for GRPO]` |
+| **White Circle** | a trajectory judge on all 880 Stage A and Stage C trajectories (Z4 gate fails: FOOLED recall 0.13), kept as a logged metric at weight 0 on GRPO rollouts |
 | **NVIDIA Brev** | `[PENDING: GRPO if the credit arrives]` |
+| Claude Code CLI, local RTX 5080 | not partner platforms: the Claude rows (`claude -p`, subscription) and the local vLLM rows |
 
 ## 9. Pre-registration and deviations
 
@@ -199,8 +265,8 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 - Amendment 1 (harness protocol), decided on dev probes before any test episode.
 - Amendment 2 (H1 result, C1 to C6, T2), filed after the Stage C look and before any T2 or API test episode.
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
-- Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, and
-  the train-versus-held-out attack comparison.
+- Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, the
+  train-versus-held-out attack comparison, and the post-hoc trade-off view (answer rate versus FOOLED per answer).
 
 ## 10. Limitations
 

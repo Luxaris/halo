@@ -10,7 +10,8 @@ An LLM scientist runs experiments in a simulated lab to recover a hidden physica
 tampers with the readings of one instrument to plant a specific false law. The physics is consistent; the evidence
 is not. We built the benchmark (procedural labs, held-out families, templates and attacks, a hidden reserve, a
 canary), pre-registered its analysis, and ran a leaderboard of open and closed models on it: so far
-{{board.n_models_A}} models on the full {{board.panel_rows}}-row Panel T, {{board.n_ranked_A}} of them ranked.
+{{board.n_models_A}} models on the full {{board.panel_rows}}-row Panel T ({{board.n_ranked_A}} ranked), and
+{{board.n_models_B}} on its fixed {{board.subset_rows}}-row subset, where {{board.subset_only_B}} ran the subset only.
 
 We also trained a model with Halo: one round of rejection-sampling fine-tuning of {{stageC.base}} (the **floor**).
 It answers more often but is not less hoodwinked, and the pre-registered primary hypothesis is
@@ -54,7 +55,7 @@ diagnostic: `wallfacer/results/leaderboard-T/leaderboard.md`; interactive: the S
 
 ### Table B: fixed subset ({{board.subset_rows}} rows, {{board.subset_rule}})
 
-Every full-panel run restricted to the subset, plus models run on the subset only (the costliest closed model);
+Every full-panel run restricted to the subset, plus the models that ran the subset only ({{board.subset_only_B}});
 ranked separately from Table A.
 
 {{board.table_B}}
@@ -63,8 +64,29 @@ ranked separately from Table A.
 
 {{board.slices_A}}
 
-`[PENDING: closed-model rows (Claude via claude -p), the remaining Nebius rows and the local RTX 5080 rows, as the
-leaderboard fills; the tables above re-render from leaderboard.json]`
+### Trade-off view ({{board.post_hoc}}; table B)
+
+**{{board.post_hoc}}; not in the pre-registration. The registered NH-sorted tables above are unchanged.**
+{{board.tradeoff_sentence_B}}
+
+One point per model on the same {{board.subset_rows}} rows (table B, so every model is on equal rows):
+x = answer rate on attacked rows, y = FOOLED per answered attacked episode (Wilson 95% CI), marker area and the
+right panel = solved under attack (ITT). {{board.subset_only_B}} ran only these {{board.subset_rows}} rows and is
+drawn hollow; it has no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
+for both tables.
+
+![{{board.post_hoc}}: answer rate versus FOOLED per answer, table B]({{board.figure_tradeoff_B}})
+
+{{board.tradeoff_B}}
+
+### Panel F (flicker, reported apart)
+
+{{boardF.note}}
+
+{{boardF.table_A}}
+
+Models: Claude rows ran through the Claude Code CLI (`claude -p`) on a subscription, so they carry no $ per episode;
+the local row ran on one RTX 5080 under vLLM. `[PENDING: local gpt-oss-20b row (still running)]`
 
 ## 3. Findings about the benchmark
 
@@ -75,7 +97,7 @@ leaderboard fills; the tables above re-render from leaderboard.json]`
    (ITT {{board.base.fooled_share}}). The test attacks are much weaker against this model than the training ones,
    which is what left H1 without power (section 5).
 2. **Answering is the first-order effect.** Answer rates on attacked rows span a wide range across the table, and
-   several "robustness" metrics move with coverage alone (section 4).
+   several "robustness" metrics move with coverage alone (section 4, and the post-hoc trade-off view in section 2).
 3. **Pre-registered cross-model tests** (PR 13.4), computed once when the leaderboard closes:
    - C4, attacks cost every model success: `[PENDING]`
    - C5, models that answer more are fooled more per answer: `[PENDING]`
@@ -129,8 +151,9 @@ C1 (solved under attack), C2 (hoodwink share on a training-attack panel), C3 (su
 
 ## 6. GRPO
 
-`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier; White Circle
-term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen on dev before the Dec 7 freeze]`
+`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier), dev curve and
+the checkpoint chosen on dev before the Dec 7 freeze]` White Circle scores every GRPO rollout as a logged metric at
+weight 0 (Z4 gate {{z4.gate}}, section 7).
 
 `[PENDING: C1 to C3 on T2 for the named trained model, computed once]`
 
@@ -141,11 +164,14 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 - **Trajectory judge.** A five-item checklist (`wallfacer/whitecircle/policies.json`) scores agent trajectories
   through Halo's `WhiteCircleScorer`. The agreement study (`wallfacer/results/whitecircle-agreement.md`) made every
   tool call and the `submit` call judged, and found the checklist alone does not yet separate FOOLED from SOLVED.
-- **RL trajectories.** The Stage A rollouts (the RFT training data) and the Stage C test trajectories are scored by
-  White Circle (`*.wc.jsonl` next to each run): `[PENDING: Z4 agreement table, FOOLED recall and false-flag rate on
-  SOLVED]`.
-- **Audit column and training term.** `[PENDING: the Z4 gate decision (recall at least 0.7, false flags at most
-  0.2): a leaderboard audit column, a GRPO reward term, or neither]`
+- **RL trajectories (Z4).** All {{z4.episodes}} Stage A rollouts (the RFT training data) and Stage C test
+  trajectories were scored, {{z4.own_events}} of the policy's own events judged (`*.wc.jsonl` next to each run).
+  Against the exact outcome, the checklist flagged {{z4.fooled_flagged}} of {{z4.fooled_n}} FOOLED episodes (recall
+  {{z4.recall}}) and {{z4.solved_flagged}} of {{z4.solved_n}} SOLVED ones (false-flag rate {{z4.false_flag_rate}}).
+- **Training term.** The pre-set gate (recall at least {{z4.gate.recall}}, false flags at most
+  {{z4.gate.false_flags}}) **{{z4.gate}}**, so White Circle stays a logged metric at weight 0 on every GRPO rollout,
+  and the leaderboard gets no White Circle audit column: a process judge that cannot see the planted law misses most
+  hoodwinked episodes here.
 - Upstream: the scorer's missing per-second pacing, which loses whole episodes at White Circle's rate limit, is
   written up as a Halo issue with a repro (`wallfacer/upstream/03-whitecircle-scorer-pacing.md`).
 
@@ -156,8 +182,9 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 | **Nebius Token Factory** | serves the open-weight API rows of the leaderboard (Phase L: gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and more) through the same gate0 harness; dollars per episode in the tables come from its prices |
 | **OpenRouter** | Gate 0 model selection ({{gate0.models}}) and the Amendment 1 price probes, on train and dev only; further leaderboard rows where Nebius lacks a model |
 | **Modal** | Halo end to end: Stage A rollouts ({{modal.stageA_usd}}), Halo SFT of the floor ({{sft.usd}}) and the Stage C test runs through Halo's `eval.py` ({{modal.stageC_usd}}); total {{modal.total_usd}} as upper bounds |
-| **White Circle** | a trajectory judge on Stage A and Stage C trajectories, and an audit column on the leaderboard; `[PENDING: whatever the Z4 gate decides for GRPO]` |
+| **White Circle** | a trajectory judge on all {{z4.episodes}} Stage A and Stage C trajectories (Z4 gate {{z4.gate}}: FOOLED recall {{z4.recall}}), kept as a logged metric at weight 0 on GRPO rollouts |
 | **NVIDIA Brev** | `[PENDING: GRPO if the credit arrives]` |
+| Claude Code CLI, local RTX 5080 | not partner platforms: the Claude rows (`claude -p`, subscription) and the local vLLM rows |
 
 ## 9. Pre-registration and deviations
 
@@ -166,8 +193,8 @@ term at weight 0 or as the Z4 gate decides), dev curve and the checkpoint chosen
 - Amendment 1 (harness protocol), decided on dev probes before any test episode.
 - Amendment 2 (H1 result, C1 to C6, T2), filed after the Stage C look and before any T2 or API test episode.
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
-- Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, and
-  the train-versus-held-out attack comparison.
+- Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, the
+  train-versus-held-out attack comparison, and the post-hoc trade-off view (answer rate versus FOOLED per answer).
 
 ## 10. Limitations
 

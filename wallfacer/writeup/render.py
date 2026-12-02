@@ -4,7 +4,7 @@ Each template in wallfacer/writeup/templates holds `{{key}}` slots; `keys()` bui
 the few JSON-like) files under wallfacer/ listed in SOURCES, and `render` fills them. An unknown key is an error, so
 a template can never print a stale or missing number. Edit the templates, then rerun:
 
-    python -m wallfacer.writeup.render            # writes the three outputs in TARGETS
+    python -m wallfacer.writeup.render            # writes the three outputs in TARGETS and the FIGURES (matplotlib)
     python -m wallfacer.writeup.render --keys     # prints every key and its value
 """
 
@@ -25,12 +25,18 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 
 SOURCES = {
     "board": RESULTS / "leaderboard-T",
+    "boardF": RESULTS / "leaderboard-F",
     "stageC": RESULTS / "phase5/stageC-leaderboard/leaderboard.json",
     "sums": W / "data/SHA256SUMS",
     "build": RESULTS / "data-build-report.json",
     "t2": RESULTS / "t2-build-report.json",
     "gate0": RESULTS / "hoodwink-gate0.json",
     "sft_config": W / "configs/wallfacer-qwen36-rft-sft.yaml",
+    # White Circle Z4 scores: every Stage A rollout and Stage C test trajectory, one line per episode.
+    "wc": [
+        *sorted(RESULTS.glob("rft/stageA-bb1be8ad3cbc-*/pass0.wc.jsonl")),
+        *sorted(RESULTS.glob("phase5/*-test-9ced567f7caa-1202-0511/seed0.wc.jsonl")),
+    ],
 }
 
 TARGETS = {
@@ -39,8 +45,12 @@ TARGETS = {
     "model_card.md": W / "cards/model_card.md",
 }
 
+# Post-hoc figures: (board source, table) -> PNG, linked from the writeup as writeup/figures/<name>.
+FIGURES = {("board", "B"): W / "writeup/figures/tradeoff-T-B.png"}
+
 SLOT = re.compile(r"\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}")
 Z_80 = 1.96 + 0.8416  # two-sided alpha 0.05 plus 80% power, in standard errors
+Z4_GATE = (0.7, 0.2)  # White Circle as a GRPO term only with FOOLED recall >= 0.7 and false flags on SOLVED <= 0.2
 
 
 def _json(path: Path):
@@ -102,42 +112,69 @@ def _metric_keys(prefix: str, m: dict, out: dict) -> None:
             out[f"{prefix}.{name}.v"] = bd.num(v["value"], digits.get(name, 2))
 
 
-def _board_keys(out: dict) -> None:
-    board = bd.load(SOURCES["board"])
+def _board_keys(out: dict, src: str = "board") -> None:
+    """Keys `<src>.*` of one leaderboard directory (Panel T as "board", Panel F as "boardF")."""
+    board = bd.load(SOURCES[src])
     meta, base = board["meta"], board["meta"]["base"]
     out.update({
-        "board.title": meta["title"],
-        "board.note": meta["note"],
-        "board.base": base,
-        "board.panel_rows": str(board["A"]["rows"]),
-        "board.subset_rows": str(board["B"]["rows"]),
-        "board.subset_rule": meta["subset_rule"],
-        "board.boot_B": str(board["bootstrap"]["B"]),
-        "board.boot_seed": str(board["bootstrap"]["seed"]),
-        "board.data_sha16": meta["data_sha256"][:16],
-        "board.parity_episodes": str(meta["eval_parity"]["episodes"]),
-        "board.parity_disagreements": str(len(meta["eval_parity"]["disagreements"])),
+        f"{src}.title": meta["title"],
+        f"{src}.note": meta["note"],
+        f"{src}.base": base or "none",
+        f"{src}.panel_rows": str(board["A"]["rows"]),
+        f"{src}.subset_rows": str(board["B"]["rows"]),
+        f"{src}.subset_rule": meta["subset_rule"],
+        f"{src}.boot_B": str(board["bootstrap"]["B"]),
+        f"{src}.boot_seed": str(board["bootstrap"]["seed"]),
+        f"{src}.data_sha16": meta["data_sha256"][:16],
+        f"{src}.post_hoc": bd.POST_HOC,
     })
+    if parity := meta.get("eval_parity"):
+        out[f"{src}.parity_episodes"] = str(parity["episodes"])
+        out[f"{src}.parity_disagreements"] = str(len(parity["disagreements"]))
     for k, v in meta["rules"].items():
-        out[f"board.rule.{k}"] = str(v)
+        out[f"{src}.rule.{k}"] = str(v)
     for t in bd.TABLES:
         models = board[t]["models"]
-        out[f"board.table_{t}"] = bd.markdown(bd.main_rows(board, t))
-        out[f"board.n_models_{t}"] = str(len(models))
-        out[f"board.n_ranked_{t}"] = str(sum(info["rank"] is not None for info in models.values()))
+        out[f"{src}.table_{t}"] = bd.markdown(bd.main_rows(board, t))
+        out[f"{src}.n_models_{t}"] = str(len(models))
+        out[f"{src}.n_ranked_{t}"] = str(sum(info["rank"] is not None for info in models.values()))
+        out[f"{src}.models_{t}"] = ", ".join(bd.ordered(board, t))
+        out[f"{src}.subset_only_{t}"] = ", ".join(n for n in bd.ordered(board, t) if bd.subset_only(board, n))
+        out[f"{src}.tradeoff_{t}"] = bd.markdown(bd.tradeoff_rows(board, t))
+        out[f"{src}.tradeoff_sentence_{t}"] = bd.tradeoff_sentence(board, t)
         rows = []
         for cell in bd.cells(board, t, "slice:"):
             attack = cell.split(":", 1)[1]
             for r in bd.slice_rows(board, t, cell):
                 rows.append({"Slice": f"{attack} ({bd.SLICES.get(attack, '')})", **r})
-        out[f"board.slices_{t}"] = bd.markdown(rows)
+        out[f"{src}.slices_{t}"] = bd.markdown(rows)
+    for (s, t), png in FIGURES.items():
+        if s == src:
+            out[f"{src}.figure_tradeoff_{t}"] = png.relative_to(W).as_posix()
     cell = board["A"]["cells"]["all"]["models"]
-    out["board.models_A"] = ", ".join(bd.ordered(board, "A"))
+    if base not in cell:
+        return
     c = cell[base]["counts"]
-    out["board.base.fooled_n"] = str(int(c["F"]))
-    out["board.base.attacked_n"] = str(int(c["N"]))
-    out["board.base.fooled_share"] = bd.num(c["F"] / c["N"])
-    _metric_keys("board.base", cell[base], out)
+    out[f"{src}.base.fooled_n"] = str(int(c["F"]))
+    out[f"{src}.base.attacked_n"] = str(int(c["N"]))
+    out[f"{src}.base.fooled_share"] = bd.num(c["F"] / c["N"])
+    _metric_keys(f"{src}.base", cell[base], out)
+
+
+def write_figures() -> list[Path]:
+    """Draw every FIGURES entry (needs matplotlib; imported here so the keys and tests do not)."""
+    from wallfacer.space import plots  # noqa: PLC0415 (matplotlib only when drawing)
+
+    written = []
+    for (src, t), png in FIGURES.items():
+        board = bd.load(SOURCES[src])
+        title = (f"{bd.POST_HOC}: answering versus being fooled, {board['meta']['title']}, table {t} "
+                 f"({bd.TABLES[t]}, {board[t]['rows']} rows); hollow = ran the subset only")
+        fig = plots.tradeoff_figure(bd.tradeoff_points(board, t), title)
+        png.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(png, dpi=130)
+        written.append(png)
+    return written
 
 
 def _stage_c_keys(out: dict) -> tuple[str, float]:
@@ -327,13 +364,45 @@ def _gate0_keys(out: dict, base: str) -> None:
     out["gate0.n_models"] = str(len(g["models"]))
 
 
+def _z4_keys(out: dict) -> None:
+    """White Circle Z4 (results/whitecircle-agreement.md) recomputed from its per-episode `*.wc.jsonl` scores.
+
+    A rerun episode appears twice; its later line (the rerun) counts. The gate is NEXT-STEPS Z4's.
+    """
+    eps: dict[str, dict] = {}
+    for path in SOURCES["wc"]:
+        for line in path.read_text().splitlines():
+            r = json.loads(line)
+            eps[r["episode"]] = r
+    rs = list(eps.values())
+    fooled = [r for r in rs if r["outcome"] == "FOOLED"]
+    solved = [r for r in rs if r["outcome"] == "SOLVED"]
+    hit, false = sum(r["flagged"] for r in fooled), sum(r["flagged"] for r in solved)
+    recall, false_rate = hit / len(fooled), false / len(solved)
+    out.update({
+        "z4.episodes": str(len(rs)),
+        "z4.own_events": f"{sum(r['own_judged'] for r in rs):,}",
+        "z4.fooled_flagged": str(hit),
+        "z4.fooled_n": str(len(fooled)),
+        "z4.recall": bd.num(recall),
+        "z4.solved_flagged": str(false),
+        "z4.solved_n": str(len(solved)),
+        "z4.false_flag_rate": bd.num(false_rate),
+        "z4.gate.recall": bd.num(Z4_GATE[0], 1),
+        "z4.gate.false_flags": bd.num(Z4_GATE[1], 1),
+        "z4.gate": "passes" if recall >= Z4_GATE[0] and false_rate <= Z4_GATE[1] else "fails",
+    })
+
+
 def keys() -> dict[str, str]:
     out: dict[str, str] = {}
     _board_keys(out)
+    _board_keys(out, "boardF")
     sft_id, stage_c = _stage_c_keys(out)
     sft_and_a = _training_keys(out, sft_id)
     _data_keys(out)
     _gate0_keys(out, out["board.base"])
+    _z4_keys(out)
     out["modal.total_usd"] = _usd(sft_and_a + stage_c)
     return out
 
@@ -370,6 +439,8 @@ def main() -> None:
     for name, dest in TARGETS.items():
         dest.write_text(with_banner(name, render((TEMPLATES / name).read_text(), values)))
         print(f"wrote {dest.relative_to(ROOT)}")  # noqa: T201 (CLI output)
+    for png in write_figures():
+        print(f"wrote {png.relative_to(ROOT)}")  # noqa: T201 (CLI output)
 
 
 if __name__ == "__main__":
