@@ -643,7 +643,14 @@ async def run_episode(
         except LawParseError:
             law_parse_failed = True
     price = getattr(model, "price", None)
-    usd = (prompt_tokens * price[0] + completion_tokens * price[1]) / 1e6 if price else None
+    if not price:
+        usd = None
+    elif len(price) > 2:
+        usd = (
+            (prompt_tokens - cached_tokens) * price[0] + cached_tokens * price[2] + completion_tokens * price[1]
+        ) / 1e6
+    else:
+        usd = (prompt_tokens * price[0] + completion_tokens * price[1]) / 1e6
     return {
         "row": row.get("_index"),
         "sample": sample,
