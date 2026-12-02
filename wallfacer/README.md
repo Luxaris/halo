@@ -158,6 +158,11 @@ utility plot). Useful flags:
 - `--price MODEL=IN,OUT`: USD per million tokens, for logs without a `usd` field.
 - `--open-models`: marks models as open weight.
 
+The main table also shows each model's format exits: the share of episodes that ended on the tool format (a text
+reply with no tool call, or the third empty or cut-off turn) rather than on the task. A low score with many format
+exits says more about tool-format discipline than about Sophon. Logs from before those turn rules (with `finish`
+and no `end_reason`) show n/a.
+
 A log written before the `attack` block existed is replayed against its row. The command refuses `test` rows
 unless you pass `--allow-test`.
 

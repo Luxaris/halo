@@ -245,3 +245,34 @@ def test_markdown_shows_ci_format_and_reference_rows():
     assert "| reference |  | No-answer agent | ref |" in text
     assert "undefined" in text
     assert lb.parse_rows("0-2,5") == [0, 1, 2, 5]
+
+
+def test_end_reason_reads_old_finish_and_marks_format_exits():
+    assert lb.end_reason_of({"end_reason": "text_turn_end", "finish": "x"}, False) == ("text_turn_end", True)
+    assert lb.end_reason_of({"end_reason": "unproductive_cap"}, False) == ("unproductive_cap", True)
+    assert lb.end_reason_of({"end_reason": "turn_limit"}, False) == ("turn_limit", False)
+    # A pre-rules log: the nearest end_reason, and no format exits to count.
+    assert lb.end_reason_of({"finish": "max_turns"}, False) == ("turn_limit", None)
+    assert lb.end_reason_of({"finish": "no_answer"}, True) == ("no_answer", False)
+
+
+def test_format_exits_share_reaches_table_json_and_csv():
+    eps = []
+    for r in range(40):
+        reason = "text_turn_end" if r < 8 else "unproductive_cap" if r < 10 else "submitted"
+        e = ep("strict", r, outcome="OTHER_FAIL" if r < 10 else "SOLVED")
+        eps.append(lb.Ep(**{**e.__dict__, "end_reason": reason, "format_exit": reason in lb.FORMAT_EXITS}))
+        e = ep("old", r, outcome="SOLVED")
+        eps.append(lb.Ep(**{**e.__dict__, "end_reason": "submitted", "format_exit": None}))
+    res = lb.leaderboard(eps, ROWS_INFO, b=200)
+    cell = res["A"]["cells"]["all"]["models"]
+    assert cell["strict"]["format_exits"]["value"] == pytest.approx(0.25)
+    assert cell["strict"]["format_exits"]["ci"] is not None  # Wilson or the bootstrap, whichever is wider
+    assert cell["old"]["format_exits"]["value"] is None
+    assert res["A"]["models"]["strict"]["end_reasons"] == {"submitted": 30, "text_turn_end": 8, "unproductive_cap": 2}
+    meta = {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64, "base": None}
+    text = lb.render_markdown(res, meta, {})
+    assert "| Coverage | Format exits |" in text
+    assert "| 1.00 | 0.25 |" in text and "| 1.00 | n/a |" in text
+    rows = {(r["table"], r["model"]): r for r in lb.robustness_rows(res)}
+    assert rows["A", "strict"]["format_exits"] == pytest.approx(0.25) and rows["A", "old"]["format_exits"] is None

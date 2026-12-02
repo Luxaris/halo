@@ -356,7 +356,7 @@ def test_episode_follows_halos_turn_rules_and_counts_turns(gate0, monkeypatch):
                ("submit", {"flagged_observations": []}), ("run_experiment", repr(one)), submit),  # the 6th is dropped
         _calls(gate0, ("run_experiment", one), submit),
     ])  # fmt: skip
-    model.model = "qwen/qwen3.5-9b"
+    model.model, model.price = "qwen/qwen3.5-9b", gate0.list_price("https://openrouter.ai/api/v1", "qwen/qwen3.5-9b")
     model.replies[3].prompt_tokens, model.replies[3].served_model = 1_000_000, "qwen/qwen3.5-9b-fp8"
     harness = {"git_commit": "abc", "temperature": 1.0}
     result = asyncio.run(gate0.run_episode({"answer": "{}", "prompt": "brief"}, 0, model, None, 5, harness))
@@ -381,7 +381,7 @@ def test_episode_follows_halos_turn_rules_and_counts_turns(gate0, monkeypatch):
     ]  # fmt: skip
     assert result["score"]["success"]
     assert (result["law_parse_failed"], result["retries"]) == (False, 0)
-    assert result["usd"] == pytest.approx(gate0.PRICES_PER_M["qwen/qwen3.5-9b"][0])
+    assert result["usd"] == pytest.approx(model.price[0])
     assert result["served_model"] == ["qwen/qwen3.5-9b-fp8"] and result["provider"] == []
     assert (result["git_commit"], result["temperature"]) == ("abc", 1.0)
 
@@ -603,6 +603,43 @@ def test_pool_cap_stops_a_concurrent_run_and_two_runs_share_the_total(gate0, mon
     assert set(ledger[0]) == {"ts", "model", "run_id", "usd"} and ledger[0]["model"] == "dry-run"
     with pytest.raises(SystemExit):
         gate0._parse(["--dry-run", "--pool", "nebius"])  # a pool needs its cap
+
+
+def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_path):
+    # One model id, two providers, two prices; an unlisted model has none.
+    assert gate0.list_price("https://api.tokenfactory.nebius.com/v1", "openai/gpt-oss-120b") == (0.15, 0.60)
+    assert gate0.list_price("https://openrouter.ai/api/v1", "openai/gpt-oss-120b") == (0.03, 0.187)
+    assert gate0.list_price("https://api.openai.com/v1", "openai/gpt-oss-120b") is None
+
+    budget = gate0.RunBudget(1.0, 0.1)
+    assert budget.reserve()
+    budget.record(0.3)
+    assert [budget.reserve() for _ in range(3)] == [True, True, False]  # 0.3 spent + 3 x 0.3 > 1
+    budget.release()
+    assert budget.reserve() and not budget.reserve()
+    assert gate0.RunBudget(0.25, 0.1, seen_worst=0.3).reserve() is False  # the pool's worst seeds the run's
+
+    monkeypatch.setattr(gate0, "LEDGER_DIR", tmp_path)
+    monkeypatch.setattr(gate0, "LabSpec", SimpleNamespace(from_json=lambda s: None))
+    monkeypatch.setattr(gate0, "ScriptedModel", lambda spec, sample: None)
+    monkeypatch.setattr(gate0, "git_commit", lambda: None)
+
+    async def episode(row, sample, model, runner, max_turns, harness):
+        await asyncio.sleep(0.01)
+        return {"error": None, "usd": 0.125, "row": row["_index"], "sample": sample, "max_usd": harness["max_usd"]}
+
+    monkeypatch.setattr(gate0, "run_episode", episode)
+    flags = ["--dry-run", "--concurrency", "8", "--samples", "4", "--usd-guess", "0.125"]
+    rows = [{"_index": i, "answer": "{}"} for i in range(4)]
+    alone = asyncio.run(gate0._run(gate0._parse([*flags, "--max-usd", "0.5"]), rows, None))
+    assert len(alone) == 4 and {r["max_usd"] for r in alone} == {0.5}  # 16 asked for; $0.50 holds 4
+    pool = ["--pool", "nebius", "--pool-cap", "1"]
+    tight_run = asyncio.run(gate0._run(gate0._parse([*flags, *pool, "--max-usd", "0.25"]), rows, None))
+    assert len(tight_run) == 2  # the run's $0.25, with the pool's $1 barely touched
+    tight_pool = asyncio.run(gate0._run(gate0._parse([*flags, *pool, "--max-usd", "5"]), rows, None))
+    assert len(tight_pool) == 6  # the $0.75 left in the pool
+    ledger = [json.loads(line) for line in (tmp_path / "nebius.jsonl").read_text().splitlines()]
+    assert sum(e["usd"] for e in ledger) == 1.0
 
 
 def test_watcher_stops_on_lost_signal_and_eval_plateau_only():

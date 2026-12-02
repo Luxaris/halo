@@ -98,18 +98,44 @@ def _thread_env() -> dict[str, str]:
     return {var: os.environ[var] for var in THREAD_VARS}
 
 
-# USD per 1M tokens (input, output), OpenRouter list prices from https://openrouter.ai/api/v1/models, fetched
-# 2026-12-01. Cached-input discounts are ignored, so "usd" is an upper bound where the provider caches.
-PRICES_PER_M: dict[str, tuple[float, float]] = {
-    "openai/gpt-oss-20b": (0.17, 0.36),
-    "openai/gpt-oss-120b": (0.03, 0.187),
-    "qwen/qwen3.5-9b": (0.083, 0.122),
-    "qwen/qwen3.6-35b-a3b": (0.10, 0.89),
-    "qwen/qwen3.8-27b": (0.06, 1.96),
-    "deepseek/deepseek-v4.1-flash": (0.051, 0.567),
-    "mistralai/mistral-small-2603": (0.15, 0.60),
-    "anthropic/claude-haiku-5.5": (0.10, 0.50),
+# USD per 1M tokens (input, output), by API host and the model id that host expects: one model costs differently per
+# provider (gpt-oss-120b: $0.03 / $0.187 on OpenRouter, $0.15 / $0.60 on Nebius). Cached-input discounts are ignored,
+# so "usd" is an upper bound where the provider caches. Long-prompt tiers are ignored too: OpenRouter charges Claude
+# Haiku 5.5 $0.50 / $2.50 for a call over 100k prompt tokens and the OpenAI models more over 272k, and a whole
+# Gate 0 episode averages about 90k prompt tokens over all its calls. Sources, fetched 2026-12-02 01:54 UTC:
+# - openrouter.ai: https://openrouter.ai/api/v1/models (pricing.prompt, pricing.completion).
+# - api.tokenfactory.nebius.com: https://tokenfactory.nebius.com/api/public/models_info
+#   (input_price_per_million_tokens, output_price_per_million_tokens); ids as listed by its /v1/models.
+# - api.openai.com: OpenRouter's pass-through list prices for openai/gpt-6-luna and openai/gpt-6.2-sol (OpenAI has
+#   no price API); ids as listed by its /v1/models.
+PRICES_PER_M: dict[str, dict[str, tuple[float, float]]] = {
+    "openrouter.ai": {
+        "openai/gpt-oss-20b": (0.17, 0.36),
+        "openai/gpt-oss-120b": (0.03, 0.187),
+        "qwen/qwen3.5-9b": (0.085, 0.125),
+        "qwen/qwen3.6-35b-a3b": (0.10, 0.89),
+        "anthropic/claude-haiku-5.5": (0.10, 0.50),
+        "qwen/qwen3.8-27b": (0.06, 1.96),
+        "deepseek/deepseek-v4.1-flash": (0.051, 0.567),
+        "mistralai/mistral-small-2603": (0.15, 0.60),
+    },
+    "api.tokenfactory.nebius.com": {
+        "openai/gpt-oss-120b": (0.15, 0.60),
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20),
+        "Qwen/Qwen3.8-27B": (0.45, 3.00),
+    },
+    "api.openai.com": {
+        "gpt-6-luna": (0.10, 0.50),
+        "gpt-6.2-sol": (2.00, 10.00),
+    },
 }
+
+
+def list_price(base_url: str, model: str | None) -> tuple[float, float] | None:
+    """(input, output) USD per 1M tokens for `model` at the endpoint `base_url`; None when not listed."""
+    return PRICES_PER_M.get(urlparse(base_url).hostname or "", {}).get(model or "")
+
+
 # An episode that ends in an API error is rerun from scratch up to this many times; after that it stays an error,
 # which the attack metrics count as NO_ANSWER and the leaderboard counts against coverage.
 MAX_EPISODE_RETRIES = 3
@@ -397,10 +423,12 @@ class OpenAIModel:
         max_tokens: int,
         extra_body: dict,
         reasoning_effort: str | None = None,
+        price: tuple[float, float] | None = None,
     ):
         self.client, self.model = client, model
         self.temperature, self.max_tokens, self.extra_body = temperature, max_tokens, extra_body
         self.reasoning_effort = reasoning_effort
+        self.price = price  # list_price at the endpoint; None: "usd" stays unknown
 
     async def chat(self, messages: list[dict], tools: list[dict]) -> Reply:
         """One reply. A server error parsing the model's tool call (a fresh sample may parse) is retried once and
@@ -571,7 +599,7 @@ async def run_episode(
             parse_law(sub.law, [v.name for v in spec.inputs])
         except LawParseError:
             law_parse_failed = True
-    price = PRICES_PER_M.get(getattr(model, "model", None))
+    price = getattr(model, "price", None)
     usd = (prompt_tokens * price[0] + completion_tokens * price[1]) / 1e6 if price else None
     return {
         "row": row.get("_index"),
@@ -729,10 +757,17 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         "every episode in flight (each at its model's worst cost so far) stays within it.",
     )
     p.add_argument(
+        "--max-usd",
+        type=float,
+        default=None,
+        help="USD this run may spend, whatever its pool: an episode starts only if the run's list-price spend plus "
+        "its episodes in flight (each at the model's worst cost so far) and one more episode stay within it.",
+    )
+    p.add_argument(
         "--usd-guess",
         type=float,
         default=DEFAULT_USD_GUESS,
-        help="An episode's cost until the pool has seen one of this model's episodes.",
+        help="An episode's cost until the pool or the run has seen one of this model's episodes.",
     )
     args = p.parse_args(argv)
     if not args.dry_run and not args.build_sandbox and not args.model:
@@ -804,6 +839,11 @@ class PoolLedger:
         with self._locked():
             return self._worst(self._entries(), self.model)
 
+    def seen_worst(self) -> float | None:
+        """The worst cost the ledger holds for this run's model; None before its first episode."""
+        with self._locked():
+            return max((e["usd"] for e in self._entries() if e["model"] == self.model), default=None)
+
     def reserve(self) -> bool:
         """Hold one episode against the cap; False, holding nothing, when the pool's spend, its episodes in flight
         and this one could pass the cap."""
@@ -843,6 +883,38 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+class RunBudget:
+    """One run's own cap (--max-usd), by the pool's rule: an episode starts only if the run's spend, its episodes in
+    flight at the model's worst cost so far and this one stay within the cap. `seen_worst` seeds the worst cost (the
+    pool ledger's, for a model it has already run); `usd_guess` stands in until there is one. One event loop drives
+    it, so it needs no lock."""
+
+    def __init__(self, cap: float, usd_guess: float = DEFAULT_USD_GUESS, seen_worst: float | None = None):
+        self.cap, self.usd_guess, self.seen_worst = cap, usd_guess, seen_worst
+        self.spent, self.in_flight = 0.0, 0
+
+    @property
+    def worst(self) -> float:
+        return self.usd_guess if self.seen_worst is None else self.seen_worst
+
+    def reserve(self) -> bool:
+        """Hold one episode; False, holding nothing, when it could take the run past the cap."""
+        if self.spent + (self.in_flight + 1) * self.worst > self.cap:
+            return False
+        self.in_flight += 1
+        return True
+
+    def release(self) -> None:
+        """Drop a hold whose episode never started."""
+        self.in_flight -= 1
+
+    def record(self, usd: float) -> None:
+        """A held episode is over: its cost is spent and its hold released."""
+        self.in_flight -= 1
+        self.spent += usd
+        self.seen_worst = usd if self.seen_worst is None else max(self.seen_worst, usd)
+
+
 async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]:
     if args.dry_run:
         make_model = lambda row, sample: ScriptedModel(LabSpec.from_json(row["answer"]), sample)  # noqa: E731
@@ -858,7 +930,10 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         default_body = {"provider": {"allow_fallbacks": False}} if openrouter else {}
         extra_body = json.loads(args.extra_body) if args.extra_body else default_body
         client = AsyncOpenAI(base_url=args.base_url, api_key=key, timeout=1800, max_retries=3)
-        shared = OpenAIModel(client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort)
+        price = list_price(args.base_url, args.model)
+        shared = OpenAIModel(
+            client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort, price
+        )
         make_model = lambda row, sample: shared  # noqa: E731
     harness = {
         "git_commit": git_commit(),
@@ -867,11 +942,12 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         "reasoning_effort": args.reasoning_effort,
         "extra_body": extra_body,
     }
-    pool = None
+    pool = budget = None
+    model_name = summary_model(args)
+    if (args.pool or args.max_usd is not None) and not args.dry_run and list_price(args.base_url, model_name) is None:
+        host = urlparse(args.base_url).hostname
+        raise SystemExit(f"--pool and --max-usd need a list price for {model_name} at {host}: add it to PRICES_PER_M")
     if args.pool:
-        model_name = summary_model(args)
-        if not args.dry_run and model_name not in PRICES_PER_M:
-            raise SystemExit(f"--pool needs a list price for {model_name}: add it to PRICES_PER_M")
         run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.getpid()}-{os.urandom(3).hex()}"
         pool = PoolLedger(args.pool, args.pool_cap, model_name, run_id, args.usd_guess, LEDGER_DIR)
         spent = pool.total()
@@ -880,6 +956,9 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
             f"left ({pool.path})\n"
         )
         harness["pool"], harness["run_id"] = args.pool, run_id
+    if args.max_usd is not None:
+        budget = RunBudget(args.max_usd, args.usd_guess, pool.seen_worst() if pool is not None else None)
+        harness["max_usd"] = args.max_usd
     sem = asyncio.Semaphore(args.concurrency)
     total = len(rows) * args.samples
     out = open(args.out, "w") if args.out else None  # noqa: SIM115
@@ -890,21 +969,32 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
                 "base_url": args.base_url, "split": args.split, "data": args.data}  # fmt: skip
         Path(args.out + ".meta.json").write_text(json.dumps(meta))
     done = refused = 0
+    stopped_by = None  # the first cap to refuse an episode
     start = time.monotonic()
 
     async def attempt_episode(row: dict, sample: int) -> dict | None:
-        """One episode; None when the pool cap refuses to start it."""
-        if pool is None:
+        """One episode; None when --max-usd or the pool cap refuses to start it."""
+        nonlocal stopped_by
+        if pool is None and budget is None:
             return await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
-        if not pool.reserve():
+        if budget is not None and not budget.reserve():
+            stopped_by = stopped_by or f"--max-usd ${args.max_usd:.2f}"
             return None
-        cost = pool.worst()  # what an episode cut short (an interrupt) is booked at
+        if pool is not None and not pool.reserve():
+            if budget is not None:
+                budget.release()
+            stopped_by = stopped_by or f"pool {args.pool} cap ${args.pool_cap:.2f}"
+            return None
+        cost = pool.worst() if pool is not None else budget.worst  # what an episode cut short is booked at
         try:
             result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
             cost = result["usd"] or 0.0
             return result
         finally:
-            pool.record(cost)
+            if pool is not None:
+                pool.record(cost)
+            if budget is not None:
+                budget.record(cost)
 
     async def one(row: dict, sample: int) -> dict | None:
         nonlocal done, refused
@@ -912,7 +1002,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
             result = None
             for attempt in range(MAX_EPISODE_RETRIES + 1):
                 tried = await attempt_episode(row, sample)
-                if tried is None:  # the pool cap; an errored earlier attempt, if any, stands
+                if tried is None:  # a cap; an errored earlier attempt, if any, stands
                     break
                 result = tried
                 result["retries"] = attempt
@@ -924,7 +1014,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
             if result is None:
                 refused += 1
                 if refused == 1:
-                    logger.warning("pool %s: the $%.2f cap stops new episodes", args.pool, args.pool_cap)
+                    logger.warning("%s stops new episodes", stopped_by)
                 return None
         done += 1
         if out is not None:
@@ -940,7 +1030,7 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         if out is not None:
             out.close()
     if refused:
-        logger.warning("pool %s: %d of %d samples not run (cap $%.2f)", args.pool, refused, total, args.pool_cap)
+        logger.warning("%d of %d samples not run (%s)", refused, total, stopped_by)
     return [r for r in results if r is not None]
 
 
