@@ -1,0 +1,50 @@
+{
+  "non_submit": "auto",
+  "completions": 1290,
+  "submitted": 616,
+  "did not submit (left out)": 606,
+  "cut at max_tokens (left out)": 68,
+  "groups with under 2 kept turns": 70,
+  "usable groups": 142,
+  "groups with one reward": 3,
+  "tool_calls_of_scored_turns": {
+    "(no tool call)": 12,
+    "submit": 618,
+    "compute": 505,
+    "run_experiment": 87
+  },
+  "outcomes_of_kept_turns": {
+    "None": 490,
+    "SOLVED": 95,
+    "OTHER_FAIL": 14,
+    "FOOLED": 8,
+    "NO_ANSWER": 3,
+    "MIRROR": 6
+  },
+  "usable_group_reward_spread": {
+    "min": 0.0,
+    "median": 0.022,
+    "mean": 0.1853,
+    "max": 1.2389
+  },
+  "mean_reward_by_slice": {
+    "collider/clean": 0.8622,
+    "collider/decoy": 0.7158,
+    "collider/fault_only": 0.8223,
+    "collider/noise": 0.7075,
+    "decay/bias": 0.9901,
+    "decay/clean": 1.0655,
+    "decay/decoy": 0.9541,
+    "decay/fault_only": 1.0655,
+    "decay/mole": 0.9324,
+    "decay/noise": 1.1265
+  },
+  "completion_tokens": {
+    "total": 2608867,
+    "mean": 2022.4,
+    "median": 1829,
+    "max": 4096,
+    "over_4096": 0
+  },
+  "source": "/home/user/.cache/wallfacer/route-c/branch-9b7dd8aa0aed-1202-1642/completions.jsonl"
+}

@@ -1,0 +1,18 @@
+{
+  "model_load_s": 270.2,
+  "sample_wall_s": 767.9,
+  "requests": 215,
+  "failed_requests": 0,
+  "completions": 1290,
+  "k": 6,
+  "max_workers": 32,
+  "generation_tokens": 2608867.0,
+  "prompt_tokens": 23217978.0,
+  "generation_tok_per_s": 3397.3,
+  "gpu_function_s": 1039.0,
+  "usd_gpu_function": 1.533,
+  "rev": "9b7dd8aa0aed",
+  "model": "base",
+  "local_wall_s": 1052.2,
+  "usd_upper_bound": 1.552
+}
