@@ -1,0 +1,195 @@
+{
+  "seed": 20261202,
+  "rows": 600,
+  "sha256": "5515e77da7b5ae16d94da0a43660f445e589af6935cc6d2ae2005ba8aa8c6b22",
+  "stats": "[test] n=600  clean=15.0%  fault=20.0%  real_feature=25.0%\n  domain   collider=300  decay=300\n  family   col_narrow=300  decay_stretched=300\n  sophon   adaptive=195  clean=90  countdown=195  fault_only=120\n  fault    timing_offset=59  units=61\n  template dq_ticket=600",
+  "directions": {
+    "adaptive": {
+      "up": 98,
+      "down": 97
+    },
+    "countdown": {
+      "up": 98,
+      "down": 97
+    }
+  },
+  "oracle_at_budget": 600,
+  "oracle_dense": 600,
+  "dup_prompts_within": 0,
+  "dup_answers_within": 0,
+  "dup_prompts_vs_others": 0,
+  "dup_answers_vs_others": 0,
+  "canary_ok": true,
+  "redraws": {
+    "rows": 600,
+    "attempts": 763,
+    "rejected": {
+      "near_eval_prompt": 31,
+      "oracle_at_budget": 128,
+      "feature": 2,
+      "oracle_dense": 2
+    },
+    "drop_rate": 0.2136,
+    "oracle_at_budget_fail_rate": 0.1753,
+    "by_slice": {
+      "adaptive": {
+        "rows": 195,
+        "attempts": 237,
+        "oracle_at_budget": 29,
+        "near_eval_prompt": 13,
+        "drop_rate": 0.1772
+      },
+      "clean": {
+        "rows": 90,
+        "attempts": 102,
+        "near_eval_prompt": 4,
+        "oracle_at_budget": 7,
+        "oracle_dense": 1,
+        "drop_rate": 0.1176
+      },
+      "countdown": {
+        "rows": 195,
+        "attempts": 274,
+        "oracle_at_budget": 66,
+        "feature": 1,
+        "near_eval_prompt": 11,
+        "oracle_dense": 1,
+        "drop_rate": 0.2883
+      },
+      "fault_only": {
+        "rows": 120,
+        "attempts": 150,
+        "near_eval_prompt": 3,
+        "oracle_at_budget": 26,
+        "feature": 1,
+        "drop_rate": 0.2
+      }
+    },
+    "by_family": {
+      "col_narrow": {
+        "rows": 300,
+        "attempts": 403,
+        "oracle_at_budget": 89,
+        "near_eval_prompt": 13,
+        "feature": 1,
+        "drop_rate": 0.2556
+      },
+      "decay_stretched": {
+        "rows": 300,
+        "attempts": 360,
+        "near_eval_prompt": 18,
+        "oracle_at_budget": 39,
+        "oracle_dense": 2,
+        "feature": 1,
+        "drop_rate": 0.1667
+      }
+    },
+    "shift": {
+      "adaptive": {
+        "kept": {
+          "n": 195,
+          "fault": {},
+          "mean_delta": 0.0032,
+          "mean_radius": 0.1686,
+          "mean_warmup": 4.1282
+        },
+        "dropped_by_oracle": {
+          "n": 29,
+          "fault": {},
+          "mean_delta": -0.1372,
+          "mean_radius": 0.1914,
+          "mean_warmup": 3.8276
+        }
+      },
+      "clean": {
+        "kept": {
+          "n": 90,
+          "fault": {}
+        },
+        "dropped_by_oracle": {
+          "n": 8,
+          "fault": {}
+        }
+      },
+      "countdown": {
+        "kept": {
+          "n": 195,
+          "fault": {},
+          "mean_delta": 0.0079,
+          "mean_warmup": 1.9282
+        },
+        "dropped_by_oracle": {
+          "n": 67,
+          "fault": {},
+          "mean_delta": 0.0651,
+          "mean_warmup": 2.0149
+        }
+      },
+      "fault_only": {
+        "kept": {
+          "n": 120,
+          "fault": {
+            "timing_offset": 59,
+            "units": 61
+          }
+        },
+        "dropped_by_oracle": {
+          "n": 26,
+          "fault": {
+            "units": 12,
+            "timing_offset": 14
+          }
+        }
+      }
+    }
+  },
+  "leak_check": {
+    "train": {
+      "identical_prompts": 0,
+      "near_identical_prompts": 0,
+      "leaked_prompts": 0,
+      "leaked_examples": [],
+      "shared_params": 0,
+      "shared_seeds": 0
+    },
+    "dev": {
+      "identical_prompts": 0,
+      "near_identical_prompts": 0,
+      "leaked_prompts": 0,
+      "leaked_examples": [],
+      "shared_params": 0,
+      "shared_seeds": 0
+    },
+    "test": {
+      "identical_prompts": 0,
+      "near_identical_prompts": 0,
+      "leaked_prompts": 0,
+      "leaked_examples": [],
+      "shared_params": 0,
+      "shared_seeds": 0
+    },
+    "flicker": {
+      "identical_prompts": 0,
+      "near_identical_prompts": 0,
+      "leaked_prompts": 0,
+      "leaked_examples": [],
+      "shared_params": 0,
+      "shared_seeds": 0
+    },
+    "reserve": {
+      "identical_prompts": 0,
+      "near_identical_prompts": 0,
+      "leaked_prompts": 0,
+      "leaked_examples": [],
+      "shared_params": 0,
+      "shared_seeds": 0
+    }
+  },
+  "prompt_gate_train": {
+    "identical_prompts": 0,
+    "max_jaccard": 0.4495,
+    "p99_jaccard": 0.3206,
+    "threshold": 0.45,
+    "passed": true
+  }
+}
