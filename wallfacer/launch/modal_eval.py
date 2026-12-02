@@ -15,7 +15,8 @@ Stage A rollouts for the Halo-native RFT floor (ENDGAME-PLAN.md section 8.6; bas
 Each --rows-file PATH[:K] is one eval.py pass with eval_env --num_samples K (default --num-samples) over that subset
 of train.jsonl, all in one server session (one model load). Every row must be a row of train.jsonl, which must match
 SHA256SUMS; only the subset files are uploaded. Without --rows-file the pass is train.jsonl itself (--limit rows).
-The passes run with eval.py --unseeded: a request seed would make the K samples of a row identical. Records go to
+The passes run with eval.py --unseeded: a request seed would make the K samples of a row identical. They also run
+with --save_reasoning, so every assistant turn keeps the reasoning Stage B trains on. Records go to
 wallfacer/results/rft/stageA-<rev>-<time>/ (pass<i>.json, pass<i>.trajectories.jsonl, logs, metrics.json); they are
 self-rollouts on train rows, so they may be trained on.
 
@@ -213,9 +214,17 @@ if ARGS is not None:
         LABEL = f"stageA-{REV}-{STAMP}"
         passes = ARGS.passes or [(DATA / "train.jsonl", ARGS.num_samples)]
         UPLOADS = _stage_passes(DATA / "train.jsonl", passes, ARGS.limit, LABEL)
-        # One eval.py pass per subset file, unseeded so the K samples of a row differ.
+        # One eval.py pass per subset file, unseeded so the K samples of a row differ, keeping the reasoning Stage B
+        # trains on.
         RUNS = [
-            {"name": f"pass{i}", "file": f"{REMOTE_DATA}/{path.name}", "rows": rows, "samples": k, "seed": 0}
+            {
+                "name": f"pass{i}",
+                "file": f"{REMOTE_DATA}/{path.name}",
+                "rows": rows,
+                "samples": k,
+                "seed": 0,
+                "save_reasoning": True,
+            }
             for i, (path, rows, k) in enumerate(UPLOADS)
         ]
     else:
@@ -288,6 +297,8 @@ def run_eval(
         ]  # fmt: skip
         if Path(run["file"]).name != f"{split}.jsonl":
             cmd += ["--allow_unfrozen", "--unseeded"]
+        if run.get("save_reasoning"):
+            cmd.append("--save_reasoning")
         log = subprocess.run(cmd, cwd=WORKSPACE, capture_output=True, text=True)
         files[f"{name}.log"] = (log.stdout + log.stderr).replace(api_key, "***").encode()
         for path in out.glob(f"{name}.*"):

@@ -21,6 +21,9 @@ trajectory files are Halo's.
 
 Every flag this wrapper does not know is passed on to eval_env.py unchanged (for example --num_samples 8,
 --training_config wallfacer/configs/wallfacer-gptoss20b.yaml, --save_trajectories /tmp/eval.jsonl).
+
+--save_reasoning (off by default, so the scored eval writes Halo's own trajectory records) keeps each assistant
+turn's reasoning in the trajectory file as `reasoning_content`, which RFT Stage B (wallfacer/rft/to_sft.py) trains on.
 """
 
 from __future__ import annotations
@@ -61,6 +64,9 @@ def _parse() -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--allow_unfrozen", action="store_true", help="Score a file missing from SHA256SUMS.")
     p.add_argument("--served_model_name", default=None, help="Name the local server serves --model under.")
     p.add_argument("--serve_args", default="", help="Extra `vllm serve` arguments for the local server.")
+    p.add_argument(
+        "--save_reasoning", action="store_true", help="Keep each assistant turn's reasoning in --save_trajectories."
+    )
     return p.parse_known_args()
 
 
@@ -110,6 +116,27 @@ def _serve(model: str, name: str, seed: int, extra: str, log_path: Path) -> subp
     raise SystemExit(f"vllm serve was not ready after {SERVE_READY_TIMEOUT_S}s; see {log_path}")
 
 
+def _save_reasoning() -> None:
+    """Wrap Halo's per-message trajectory serializer so an assistant turn's record also carries its reasoning, under
+    the key the chat templates read. Raises if the symbol is gone, rather than silently saving none."""
+    from halo.environments.rollouts import eval_runner  # noqa: PLC0415  only patched under --save_reasoning
+
+    serialize = getattr(eval_runner, "_serialized_message", None)
+    if not callable(serialize):
+        raise SystemExit(
+            "--save_reasoning: halo.environments.rollouts.eval_runner._serialized_message is missing in this Halo; "
+            "update the wrapper in wallfacer/eval.py before rolling out for RFT."
+        )
+
+    def with_reasoning(message):  # noqa: ANN001, ANN202  Halo's Message
+        record = serialize(message)
+        if message.thinking:
+            record["reasoning_content"] = message.thinking
+        return record
+
+    eval_runner._serialized_message = with_reasoning
+
+
 def main() -> None:
     args, passthrough = _parse()
     with tempfile.TemporaryDirectory(prefix="wallfacer-eval-") as tmp_dir:
@@ -131,6 +158,8 @@ def main() -> None:
             key = read_env_key("OPENROUTER_API_KEY")
             if key:
                 argv += ["--api_key", key]
+        if args.save_reasoning:
+            _save_reasoning()
         sys.argv = argv + passthrough  # later flags win, so a passed --num_examples overrides the default above
         try:
             eval_env_main()
