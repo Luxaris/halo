@@ -421,9 +421,9 @@ class _PolicyApi:
             "name": policy["name"],
             "rules": policy["rules"],
             "content_type": "any",
-            "event_selector_list": [],
-            "role_list": [],
-            "applies_to": "output",
+            "event_selector_list": policy.get("event_selector_list", []),
+            "role_list": policy.get("role_list", []),
+            "applies_to": policy.get("applies_to") or "any",
             "mode": "prod",
             "created_at": _TIMESTAMP,
             "state": "active",
@@ -465,8 +465,8 @@ class _PolicyApi:
                 if body["name"] == self.fail_create_of:
                     response = httpx2.Response(500, json={"error": "create failed"})
                 else:
-                    policy_id = f"new_{len(self.policies)}"
-                    self.policies[policy_id] = {"name": body["name"], "rules": body["rules"]}
+                    policy_id = f"new_{len(self.writes)}"
+                    self.policies[policy_id] = body
                     response = httpx2.Response(200, json=self._policy_json(policy_id, self.policies[policy_id]))
             elif path == "/api/condition/update":
                 condition = next(c for c in self.conditions if c["id"] == body["id"])
@@ -560,6 +560,35 @@ def test_sync_refuses_every_policy_it_does_not_own_before_any_write():
     ):
         sync(api.client, "env_a", _SETS, dry_run=False)
     assert api.writes == []
+
+
+_TOOL_SELECTORS = [{"type": "tool", "field": "arguments"}, {"type": "message", "field": "content"}]
+
+
+def test_selectors_replace_output_side_targeting_and_a_selector_change_replaces_the_policy():
+    checklist = {
+        "audit": {
+            "checklist": "Audit",
+            "event_selectors": _TOOL_SELECTORS,
+            "roles": [],
+            "items": [{"name": "Fit", "flagged_content": ["F"]}, {"name": "Flag", "flagged_content": ["G"]}],
+        }
+    }
+    [fit, flag] = policy_specs(checklist["audit"])
+    assert fit["event_selectors"] == flag["event_selectors"] == _TOOL_SELECTORS and fit["roles"] == []
+    stale = {**_policy("Audit · Fit", "F"), "event_selector_list": [{"type": "message", "field": "content"}]}
+    with _PolicyApi({"p_fit": stale}, [_halo_condition("p_fit")]) as api:
+        ids = sync(api.client, "env_a", checklist, dry_run=False)
+    assert "p_fit" not in api.policies
+    created = [body for path, body in api.writes if path == "/api/policy/create"]
+    assert [body["name"] for body in created] == ["Audit · Fit", "Audit · Flag"]
+    for body in created:
+        assert body["event_selector_list"] == _TOOL_SELECTORS and body["role_list"] == []
+        assert "applies_to" not in body and "content_type" not in body
+    with _PolicyApi(dict(api.policies), [_halo_condition(*ids["audit"])]) as rerun:
+        assert sync(rerun.client, "env_a", checklist, dry_run=True) == SyncPlan(
+            dict(zip(["Audit · Fit", "Audit · Flag"], ids["audit"], strict=True)), {}, ()
+        )
 
 
 def test_a_dry_run_reports_the_plan_and_writes_nothing():

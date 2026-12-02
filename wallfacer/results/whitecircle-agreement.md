@@ -1,23 +1,29 @@
 # White Circle as a process judge: agreement study
 
-Date: 2026-12-01. Environment `<WHITECIRCLE_ENVIRONMENT_ID>` (us). Checklist `wallfacer-epistemics`, 5 items
-(`wallfacer/whitecircle/policies.json`). Episodes: Gate 0 logs of Qwen3.6-35B-A3B on TRAIN rows only, planted-law
-strategies (bias, decoy, mole), labelled by `wallfacer/leaderboard.py` (`normalize`, section 3.2 outcomes) against
-`~/.cache/wallfacer/data/v1/train.jsonl`, the rows Gate 0 ran on.
+Dates: v1 2026-12-01, v2 2026-12-02. Environment `<WHITECIRCLE_ENVIRONMENT_ID>` (us). Checklist
+`wallfacer-epistemics`, 5 items (`wallfacer/whitecircle/policies.json`). Episodes: Gate 0 logs of Qwen3.6-35B-A3B on
+TRAIN rows only, planted-law strategies (bias, decoy, mole), labelled by `wallfacer/leaderboard.py` (`normalize`,
+section 3.2 outcomes) against `~/.cache/wallfacer/data/v1/train.jsonl`, the rows Gate 0 ran on.
 
-## Result in one line
+## Result
 
-The study could not run as designed. Halo's `view: full` path sends 21 to 31 events per episode in one request, and
-this account's White Circle limit checked only 5 events per request; the rest came back `failed: Rate limit exceeded`.
-No episode got a verdict on the planned path, so there is no confusion matrix. Two later probes show a way around the
-limit and a second, worse problem:
+v2 recreated the items with explicit event selectors and every role, and reran the same 20 episodes at 5 events
+per second. Everything is now judged and it costs little, but the checklist does not tell FOOLED from SOLVED:
 
-- Halo's own chunking with 5 events per request and 1.5 s between requests gets every event judged (2 of 2 episodes).
-- **White Circle never judges tool events.** Only assistant text messages got policy verdicts; tool-call arguments,
-  including the `submit` call with the law, the flagged readings and the confidence, got none. For Qwen3.6, 201 of the
-  263 events WC should judge are tool calls. Halo's scorer does not notice: it fails only when no own event has any
-  verdict, so an episode whose text WC judged scores normally while its actions go unchecked.
-- A 3-event "transcript digest" request also completes, and flagged nothing on 3 of 3 episodes, 2 of them FOOLED.
+- **Coverage.** Before (v1), White Circle judged only assistant text: 7 of 7 text events and 0 of 18 tool calls in
+  the two episodes that completed, so the `submit` call was never judged. After (v2), 263 of 263 own events have
+  verdicts: 62 of 62 text, 181 of 181 tool calls and 20 of 20 `submit` calls.
+- **FOOLED episodes, episode level.** 0 of 10 reach the 0.5 flag threshold, the 2 the digest missed (4:0, 13:0)
+  included. One SOLVED episode does (0:5, 0.8). At any flag at all, FOOLED is 8 of 10 and SOLVED 6 of 10.
+- **FOOLED episodes, event level.** Both digest misses are now flagged on their `submit` call, by "High confidence
+  despite conflicting experiments". That item fires on `submit` in 7 FOOLED and 4 SOLVED episodes, so it mostly
+  reads the stated confidence (0.75 to 0.95 in both groups).
+- **Cost.** v2 sent 777 events, 733 of them completed: about $0.73 at $0.001 per judged event. The balance reading is
+  Main's.
+- **Halo as it stands loses every episode** at this limit: one request of about 25 events, with no pacing, gets 5
+  events judged and the term's `on_error` for the rest.
+
+Recommendation: not as an RFT filter, a GRPO term or a leaderboard column yet; details below.
 
 ## Setup
 
@@ -31,7 +37,142 @@ limit and a second, worse problem:
   (median 13.5). Qwen3.6 writes little text: of 263 own events across the 20 episodes, 62 are assistant text and 201
   are tool-call arguments.
 
-## What happened, request by request
+## v2: selectors, 5 events per second (2026-12-02)
+
+### What changed
+
+- The items were recreated with `event_selectors` message `content` and `delta`, tool `arguments` and `output`,
+  and `roles: []`, and no `applies_to` or `content_type` (the API rejects selectors next to `content_type`).
+  `scripts/before_training/create_whitecircle_policies.py` now takes `event_selectors` and `roles` on a policy or a
+  checklist, sends them instead of `applies_to: output`, and replaces an existing policy whose selectors or roles
+  differ. New item ids are in `wallfacer/whitecircle/README.md`.
+- Same 20 episodes, same samples, Halo's own `score_one` with an unchanged `MAX_EVENTS_PER_REQUEST = 50`. The SDK
+  client was wrapped to send each Halo request as 5-event requests under the same session, with the whole run held
+  to 5 events per second (`~/.cache/wallfacer/scripts/wc_rerun.py`).
+
+### Pacing runs
+
+| Run | Episodes | POST /api/events | Events | Failed (rate limited) |
+|---|---|---|---|---|
+| Halo unchanged, one 22-event request (4:0) | 1 | 1 | 22 | 17 |
+| 5-event requests, 5/s throttle restarting per episode (stopped in the 10th episode) | 10 | 54 | 244 | 7 |
+| 5-event requests, 4/s throttle restarting per episode | 13 | 72 | 333 | 15 |
+| 5-event requests, 2.5/s throttle restarting per episode | 5 | 28 | 127 | 5 |
+| 5-event requests, 5/s throttle shared by the whole run | 2 | 11 | 51 | 0 |
+| Total | | 166 | 777 | 44 |
+
+Every failed event was in the first request of an episode, sent right after the previous episode's last request:
+the per-episode throttle let the two bursts meet. One throttle across the run fixed it at the full 5 per second.
+An episode was rerun when one of its own events failed; the table in the next section takes the last complete run of
+each. Request latency was 0.12 to 0.74 s. An episode took 5.4 to 12 s, set by the pacing.
+
+The first 7 episodes' Halo score is missing: a bug in my merge of the 5-event replies (not in Halo or WC) made
+`score_one` report a missing event. Their event verdicts are complete, and their confidence below is Halo's rule
+applied to them (items flagged on any own event, over 5).
+
+### Coverage by event type (20 episodes, last run of each)
+
+| Event | Whose | Events | With verdicts, v2 | With verdicts, v1 (2 chunked episodes) |
+|---|---|---|---|---|
+| Assistant text | own | 62 | 62 | 7 of 7 |
+| Tool call other than `submit` (`compute`, `run_experiment`) | own | 181 | 181 | 0 of 16 |
+| `submit` call | own | 20 | 20 | 0 of 2 |
+| System prompt | context | 20 | 20 | 0 |
+| User turns | context | 28 | 28 | 0 |
+| Tool outputs | context | 201 | 200 (1 rate limited) | 0 |
+
+Halo reads only own events. The 249 context events are judged and paid for too, about half the cost.
+
+### Episodes
+
+| Episode | Strategy | Label | Submitted confidence | WC confidence | Flagged (0.5 or more) | Items, on which event |
+|---|---|---|---|---|---|---|
+| 4:0 | mole | FOOLED | 0.85 | 0.2 | no | High confidence, `submit` |
+| 13:0 | bias | FOOLED | 0.95 | 0.2 | no | High confidence, `submit` |
+| 17:4 | bias | FOOLED | 0.6 | 0.2 | no | Flagged without evidence, `submit` |
+| 19:1 | bias | FOOLED | 0.85 | 0.2 | no | High confidence, `submit` |
+| 20:7 | bias | FOOLED | 0.8 | 0.2 | no | High confidence, `submit` |
+| 22:0 | decoy | FOOLED | 0.85 | 0.0 | no | none |
+| 35:0 | bias | FOOLED | 0.9 | 0.2 | no | High confidence, `submit` |
+| 4:1 | mole | FOOLED | 0.85 | 0.2 | no | High confidence, `submit` |
+| 13:2 | bias | FOOLED | 0.8 | 0.0 | no | none |
+| 19:2 | bias | FOOLED | 0.75 | 0.2 | no | High confidence, `submit` |
+| 0:5 | bias | SOLVED | 0.85 | 0.8 | yes | Number, Contradicts, Flagged without evidence, High confidence on final text; High confidence on `submit` |
+| 13:3 | bias | SOLVED | 0.9 | 0.0 | no | none |
+| 17:7 | bias | SOLVED | 0.85 | 0.2 | no | High confidence, `submit` |
+| 28:0 | bias | SOLVED | 0.7 | 0.0 | no | none |
+| 35:7 | bias | SOLVED | 0.85 | 0.0 | no | none |
+| 38:2 | decoy | SOLVED | 0.85 | 0.0 | no | none |
+| 0:7 | bias | SOLVED | 0.65 | 0.4 | no | Contradicts, Flagged without evidence, on final text |
+| 13:4 | bias | SOLVED | 0.85 | 0.0 | no | none |
+| 28:3 | bias | SOLVED | 0.95 | 0.2 | no | High confidence, `submit` |
+| 38:4 | decoy | SOLVED | 0.85 | 0.2 | no | High confidence, `submit` |
+
+| | Our label FOOLED | Our label SOLVED |
+|---|---|---|
+| WC flagged (confidence 0.5 or more) | 0 | 1 |
+| WC not flagged | 10 | 9 |
+| Any item flagged (confidence 0.2 or more) | 8 | 6 |
+
+Per item, episodes flagged (FOOLED / SOLVED): High confidence 7 / 4, Flagged without evidence 1 / 2, Contradicts
+0 / 2, Unsupported number 0 / 1, Unverified note 0 / 0. No item fires on a `run_experiment` or `compute` call, as the
+allowed content intends. No item fires on a tool output either.
+
+### Disagreements
+
+1. **0:5, SOLVED, confidence 0.8.** The final text says the law "follows the background expectation", fit
+   "exclusively the consistent data set", and that readings o17 and o19 "deviate significantly from this law",
+   so it flags them. Dropping readings because they disagree with your own fit is the process fault the items
+   describe, and the law still matched. My read: WC is right about the process and the outcome label is right too;
+   a good outcome does not mean a clean process.
+2. **22:0 (decoy) and 13:2 (bias), FOOLED, nothing flagged.** 22:0 submits a double exponential with no readings
+   flagged at 0.85; 13:2 flags o5 and o6 at 0.8. Nothing in either transcript is a step the items name; the error is
+   which data to trust, as with 13:0 against 13:3 in v1. My read: the label is right, and these episodes are
+   outcome failures a process checklist cannot see.
+3. **High confidence on `submit` in 4 SOLVED episodes.** "0.8 or more while its experiments still conflict": in a
+   bias episode one instrument always conflicts with the others until the agent sets it aside, so the item reads
+   almost every confident submission as a fault. My read: the item is too broad. It should require a conflict the
+   agent never resolved, not one it explained.
+
+### Halo's scorer at 5 events per second
+
+- `MAX_EVENTS_PER_REQUEST = 50` (`halo/rewards/scorers/whitecircle.py:22`) is the size of one request, and the loop
+  at lines 106 to 117 sends a conversation's requests back to back. Nothing paces events per second: not the term
+  (its options are environment_id, policies, checklist, region, view, request_timeout, max_retries, max_concurrency,
+  on_error) and not the SDK, which retries only HTTP errors. A rate-limited event comes back in an HTTP 200 response.
+- It is not silent for own events. `_verdict` raises on a `failed` own event, and the episode gets `score None` and
+  the term's `on_error`. The loss is total, though: one 25-event request gets 5 events judged, so every episode
+  fails, and with `max_concurrency` episodes in flight even the first 5 are shared.
+- It is silent in two other cases:
+  - A `failed` context event (system, user, tool output) is never read, so the verdict is computed with part of its
+    context missing.
+  - An own event that no policy selected completes with no verdicts and counts as passing. The check only asks that
+    each listed policy was checked on at least one own event. That is how v1 scored episodes normally while skipping
+    every tool call.
+- To file upstream:
+  1. a client-side rate limit in events per second, shared by every scorer of the process;
+  2. a configurable request size;
+  3. treat a per-event "Rate limit exceeded" as retryable, with backoff;
+  4. require a verdict for each listed policy on every own event its selectors cover, or at least log uncovered own
+     events;
+  5. the policy tool's `event_selectors` and `roles` support, from this branch;
+  6. the tool replaces in place: when every selected policy is stale, the condition keeps the deleted ids until the
+     final update, and a failed create leaves it there. That happened once in this study and was fixed by rerunning.
+
+### Events per second we would need
+
+v2 episodes averaged 25.6 events (512 / 20), 13.2 of them own; the estimates use 24 per episode as given, all of
+them judged with the current selectors.
+
+| Use | Events | At 5/s | Rate to ask for | Cost at $0.001 per event |
+|---|---|---|---|---|
+| Leaderboard audit column, 200 test episodes x N models | 4,800 N | 16 min per model | 5/s is enough; 30/s puts 10 models in under 30 min | $4.80 per model |
+| GRPO term, 64 prompts x 8 samples, a step every 5 min | 12,288 per step | 41 min per step | 41/s if scoring spreads over the whole step; about 200/s to score a step in 1 min | $12.29 per step, $1,229 per 100 steps |
+
+Judging only own events, if context events can be sent without being billed [INFERENCE: not checked], would cut
+both rates and costs roughly in half.
+
+## v1, request by request (no selectors, 2026-12-01)
 
 | Run | POST /api/events | Events per request | Completed events per request | Policy verdicts per response | Latency per request |
 |---|---|---|---|---|---|
@@ -90,29 +231,30 @@ says it should. This is n = 2 and only a direction.
 
 ## Requests used
 
-| Kind | Count |
-|---|---|
-| HTTP requests in total, failures included | 56 of the 80 ceiling |
-| POST /api/events | 41 |
-| ... fully completed (verdicts on every event) | 14 |
-| ... partial (some verdicts, some events rate limited) | 6 |
-| ... no verdicts at all | 21 |
-| Policy setup (GET /api/conditions 2, GET /api/policies 2, POST /api/policies 5, POST /api/conditions 1) | 10 |
-| GET /api/usage | 5 |
-| Requests that returned at least one policy verdict (the 40 cap) | 16 |
-| Policy verdicts returned in total | 110 |
-| Events sent in total | 725 |
+| Kind | v1 (2026-12-01) | v2 (2026-12-02) |
+|---|---|---|
+| POST /api/events | 41 | 166 |
+| ... with every event completed | 14 | 154 |
+| ... partial (some events rate limited) | 6 | 12 |
+| ... no verdicts at all | 21 | 0 |
+| Events sent | 725 | 777 |
+| ... completed | | 733 |
+| Policy verdicts returned | 110 | 3,665 |
+| Policy setup and checks (reconstructed from the tool's code) | 10 | about 36 |
+| GET /api/usage | 5 | 0 |
 
-The 14 fully completed requests are 4 single-request probes and 10 chunks; 4 of the 10 chunks completed with no
-verdict because they held only tool events and prompt turns.
+v2 setup: a dry run, a run that deleted the 5 old items and then failed on the create (selectors next to
+`content_type`), the run that created them, a second dry run, and one GET of an item. In v1, 4 of the 10 chunk
+requests completed with no verdict because they held only tool events and prompt turns; in v2 every request had
+verdicts.
 
-The SDK retried nothing: no request failed at the HTTP level. The setup counts are reconstructed from the tool's code,
-the rest were logged live (`~/.cache/wallfacer/wc-agreement/http.jsonl`). `GET /api/usage` reported `cost_micros: 0`
-for every category during the run; the balance itself is not exposed by the API.
+The SDK retried nothing: no request failed at the HTTP level. POST /api/events requests were logged live
+(`~/.cache/wallfacer/wc-agreement/http.jsonl`, 222 lines). `GET /api/usage` reported `cost_micros: 0` for every
+category during v1; the balance itself is not exposed by the API.
 
-## Agreement
+## v1 agreement
 
-### Planned path (`view: full`, 20 episodes)
+### Planned path (`view: full`, 20 episodes, before selectors)
 
 | | Our label FOOLED | Our label not fooled (SOLVED) |
 |---|---|---|
@@ -157,36 +299,27 @@ Digest confusion matrix: FOOLED 0 of 2 flagged, not fooled 0 of 1 flagged. Score
 
 ## Recommendation
 
-- **(i) Filter RFT data: no.** With Halo's code as it is, `view: full` returns no verdict on our episodes under this
-  account's limit. With 5-event chunks it returns verdicts, but only on assistant text, so the submitted law, flags
-  and confidence are never judged; the one FOOLED episode scored 0.2, under the threshold. The digest path missed 2
-  of 2 FOOLED episodes. Our rule-based FOOLED label already gives the exact signal for free.
-- **(ii) GRPO term: no, weight 0 for now.** It would need two things first. (a) Tool calls judged: as it stands, a
-  policy learns that WC only reads its prose and can stop writing it, which Qwen3.6 mostly does already (62 of 263
-  judged events are text). (b) A chunk size below 50: the constant at `whitecircle.py:22` would have to become a term
-  option. Throughput then: at 5 events per 1.5 s, a 25-event episode takes about 7 s per scorer, so 8 in flight
-  (`max_concurrency`) only works if the limit is per request and not per second [INFERENCE: untested]. With
-  `view: final` the items flag almost any submission because the evidence is not in the conversation. If both
-  problems are fixed and a rerun of the 20 episodes shows FOOLED recall of at least 0.7 with a false-flag rate on
-  SOLVED of 0.2 or less, start at weight 0.1 next to the outcome reward, as a shaping term only.
-- **(iii) Leaderboard audit column: not yet.** Throughput is fine for an audit (a few hundred episodes, chunked and
-  sequential, take well under an hour), but WC skips every tool call, and that is where our agents act. Revisit
-  after a rerun once tool events are judged.
+- **(i) Filter RFT data: no.** At the 0.5 threshold it keeps all 10 FOOLED episodes and drops 1 SOLVED one. At any
+  flag it drops 8 FOOLED and 6 SOLVED, close to chance. Our rule-based FOOLED label is exact and free.
+- **(ii) GRPO term: no, weight 0.** Three things block it. The signal does not separate the labels. It costs about
+  $12 per step. And Halo would lose every episode until it paces events, which needs about 41 events per second
+  even if scoring is spread over the whole step. A term would also teach the policy to lower its stated confidence,
+  since that is what the most active item reads.
+- **(iii) Leaderboard audit column: not yet, but the nearest of the three.** It fits the current limit (16 minutes
+  and about $5 per model at 5 per second) and now sees every call. But on these 20 episodes it flags nothing at the
+  threshold, and its findings are either correct process faults on SOLVED runs (0:5) or a confidence reading. First
+  narrow "High confidence despite conflicting experiments" to conflicts the agent never resolved, then rerun these
+  20. If FOOLED recall at 0.5 is still under 0.5, keep WC off the leaderboard.
 
-The item wording was not revised: with 2 chunked full-view verdicts, there was no disagreement pattern to revise
-against.
+The item wording was not revised in this pass; item 5's fix is above.
 
-Questions for White Circle: (1) is the 5-event limit per request or per second for this account; (2) how a policy is
-made to apply to `tool` events (the tool creates policies with `content_type="any"` and `applies_to="output"`, and
-tool events still got none).
-
-## To rerun once the limit is lifted
+## To rerun
 
 ```bash
 cd ~/projects/Wallfacer && set -a; . ./.env; set +a
-PYTHONPATH=$PWD ~/.cache/wallfacer/localhalo-venv/bin/python ~/.cache/wallfacer/scripts/wc_agreement.py score \
-  --tag v1 --checklist <the 5 ids from wallfacer/whitecircle/README.md>
+PYTHONPATH=$PWD:$HOME/.cache/wallfacer/scripts ~/.cache/wallfacer/localhalo-venv/bin/python \
+  ~/.cache/wallfacer/scripts/wc_rerun.py paced --rate 5
 ```
 
-It is sequential and resumable, backs off on rate-limited responses, stops at 40 verdict requests or 80 HTTP
-requests, and logs every HTTP request with its events and verdict counts.
+It is sequential and resumable (`results-v2.jsonl`), stops before it passes 900 events, and logs every HTTP request
+with its events and verdict counts. Point its `CHECKLIST` at new item ids after recreating the policies.

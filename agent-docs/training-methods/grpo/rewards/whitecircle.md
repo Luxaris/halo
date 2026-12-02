@@ -63,6 +63,11 @@ for a separate fault, so that one fault matches one item.
 - `view: final` sends the prompt and one assistant message with the final answer. `view: full` sends every turn: an
   assistant tool call becomes a `tool` event with its `arguments`, a tool output a `tool` event with its `output`.
   `view: digest` raises an error.
+- A policy the tool creates without selectors applies to the output side (`applies_to: output`), and the API counts
+  tool-call arguments as input: under `view: full` it then judges the assistant's text and none of its calls. To judge
+  calls, give the policy, or its checklist, `event_selectors` (each a `type` and an optional `field`, such as
+  `{"type": "tool", "field": "arguments"}`) and `roles` (an empty list is every role). The tool then sends those in
+  place of `applies_to` and `content_type`, and replaces an existing policy whose selectors or roles differ.
 - A conversation of more than 50 events (the API limit per request) is sent in consecutive requests of at most 50
   events under the same session.
 - Requests go through the `whitecircle` SDK (installed in the training images via the `whitecircle` extra;

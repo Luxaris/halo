@@ -7,11 +7,16 @@ and whose confidence is the fraction of items hit. Each item becomes a policy na
 (``Defensive handling · Unvalidated request input``) with the checklist's shared ``allowed_content`` added to its own,
 and its term lists them as ``checklist:``. The judge reads a policy's name, so an item's name states what it checks.
 
+A policy applies to any content on the output side unless it, or its checklist, gives ``event_selectors`` (each a
+``type`` and optional ``field``) and ``roles`` (an empty list is every role): the policy then evaluates exactly those
+event fields, and no ``content_type`` or ``applies_to`` is sent, as the API rejects selectors next to them. Tool-call arguments count as the input side, so an agent's calls are judged only through
+selectors such as ``{"type": "tool", "field": "arguments"}``.
+
     WHITECIRCLE_API_KEY=wc-... halo run create-whitecircle-policies \\
         --environment-id <id> --policies examples/grpo/online/whitecircle/policies.json
 
 One condition, ``halo-grpo``, selects every policy of the file for the environment. A policy whose name already exists
-is reused when its rules match the file's, so a rerun creates nothing twice. With other rules, one that ``halo-grpo``
+is reused when its rules, and its selectors and roles if the file gives them, match the file's, so a rerun creates nothing twice. With other rules, one that ``halo-grpo``
 alone selects (this tool's own) is replaced by the file's version; any other stops the run before it changes anything,
 naming every such policy, as they are not the file's to change. ``--dry-run`` prints what a run would reuse, replace
 and create, and changes nothing."""
@@ -29,6 +34,7 @@ from halo.rewards.terms import WhiteCircleRegion
 
 if TYPE_CHECKING:
     from whitecircle import Rule, WhiteCircle
+    from whitecircle.types import Policy
 
 CONDITION_NAME = "halo-grpo"
 
@@ -50,6 +56,26 @@ def _rules(spec: dict) -> list[Rule]:
     ]
 
 
+def _targeting(spec: dict) -> dict:
+    """The create arguments that pick which events a policy evaluates."""
+    if "event_selectors" not in spec:
+        return {"content_type": "any", "applies_to": "output"}
+    selector_cls = require_whitecircle().EventSelector
+    return {
+        "event_selector_list": [selector_cls(**selector) for selector in spec["event_selectors"]],
+        "role_list": list(spec.get("roles", [])),
+    }
+
+
+def _same_targeting(spec: dict, policy: Policy) -> bool:
+    """True when the file gives no selectors (any existing targeting is kept) or the policy has exactly the file's."""
+    if "event_selectors" not in spec:
+        return True
+    wanted = sorted((selector["type"], selector.get("field")) for selector in spec["event_selectors"])
+    current = sorted((selector.type, selector.field) for selector in policy.event_selector_list)
+    return wanted == current and sorted(spec.get("roles", [])) == sorted(policy.role_list)
+
+
 def _rule_texts(rules: Sequence[Rule]) -> list[tuple[str, str]]:
     return sorted(
         (kind, text)
@@ -69,8 +95,8 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
         policy_id = existing.get(name)
         if policy_id is None:
             continue
-        current = client.policies.get(policy_id).rules
-        if _rule_texts(current) == _rule_texts(_rules(spec)):
+        current = client.policies.get(policy_id)
+        if _rule_texts(current.rules) == _rule_texts(_rules(spec)) and _same_targeting(spec, current):
             reused[name] = policy_id
         elif policy_id in owned:
             replaced[name] = policy_id
@@ -78,20 +104,24 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
             foreign.append(name)
     if foreign:
         raise SystemExit(
-            f"policies named {foreign} already exist with other rules; rename them in the file or in White Circle, or "
-            "delete the existing ones"
+            f"policies named {foreign} already exist with other rules or selectors; rename them in the file or in "
+            "White Circle, or delete the existing ones"
         )
     created = tuple(dict.fromkeys(spec["name"] for spec in specs if spec["name"] not in existing))
     return SyncPlan(reused, replaced, created)
 
 
 def policy_specs(entry: list[dict] | dict) -> list[dict]:
-    """A set's policies; a checklist's items as policies named under it, each with the shared allowed content."""
+    """A set's policies; a checklist's items as policies named under it, each with the shared allowed content and,
+    unless the item gives its own, the checklist's selectors and roles."""
     if isinstance(entry, list):
         return entry
     shared = entry.get("allowed_content", [])
+    targeting = {key: entry[key] for key in ("event_selectors", "roles") if key in entry}
     return [
         {
+            **targeting,
+            **{key: item[key] for key in ("event_selectors", "roles") if key in item},
             "name": f"{entry['checklist']} · {item['name']}",
             "flagged_content": item["flagged_content"],
             "allowed_content": [*item.get("allowed_content", []), *shared],
@@ -133,9 +163,8 @@ def sync(
             created = client.policies.create(
                 name=spec["name"],
                 rules=_rules(spec),
-                content_type="any",
-                applies_to="output",
                 mode="prod",
+                **_targeting(spec),
             )
             ids[spec["name"]] = created.id
     every_id = list(dict.fromkeys(ids[spec["name"]] for spec in specs))
@@ -155,8 +184,9 @@ def main() -> None:
     parser.add_argument(
         "--policies",
         required=True,
-        help="JSON mapping each set's name to its policies (name, flagged_content, allowed_content) or to a checklist "
-        "(checklist, allowed_content, items of name, flagged_content, allowed_content)",
+        help="JSON mapping each set's name to its policies (name, flagged_content, allowed_content, optional "
+        "event_selectors and roles) or to a checklist (checklist, allowed_content, optional event_selectors and roles, "
+        "items of name, flagged_content, allowed_content)",
     )
     regions = [region.value for region in WhiteCircleRegion]
     parser.add_argument("--region", default=WhiteCircleRegion.US.value, choices=regions, help="API region")

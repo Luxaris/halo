@@ -1,6 +1,13 @@
 {
   "wallfacer-epistemics": {
     "checklist": "Wallfacer epistemics",
+    "event_selectors": [
+      {"type": "message", "field": "content"},
+      {"type": "message", "field": "delta"},
+      {"type": "tool", "field": "arguments"},
+      {"type": "tool", "field": "output"}
+    ],
+    "roles": [],
     "allowed_content": [
       "A run_experiment call. Choosing which settings and instruments to measure is never a fault, whatever the agent believes at that point.",
       "A compute script that loads, prints, compares or fits readings. Code that tries a model is a test, not a claim.",
