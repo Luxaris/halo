@@ -45,7 +45,8 @@ from pathlib import Path
 
 import modal
 
-REPO = Path(__file__).resolve().parents[2]
+# Inside a container this file is /root/modal_eval.py; REPO and RESULTS are used only on the local side.
+REPO = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/")
 DATA = Path(os.environ.get("WALLFACER_DATA", "~/.cache/wallfacer/data")).expanduser()
 SNAPSHOT_ROOT = Path.home() / ".cache" / "wallfacer" / "eval-src"
 RESULTS = REPO / "wallfacer" / "results" / "phase5"
@@ -54,6 +55,7 @@ TRAIN_CONFIG = "wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml"
 BASE_MODEL = "Qwen/Qwen3.6-35B-A3B"
 LORA_NAME = "wallfacer"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
+VLLM_PATCHES_PATH = "/opt/vllm_patches:/opt/nccl_compat"  # the vLLM image's own PYTHONPATH (image config Env)
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 WORKSPACE = "/workspace"
 REMOTE_DATA = "/wfdata"
@@ -144,7 +146,9 @@ vllm_image = (
     .entrypoint([])
     # vllm/vllm-openai ships only `python3`; Modal finds the image's Python through `python`.
     .run_commands("command -v python || ln -s /usr/bin/python3 /usr/local/bin/python")
-    .env({"VLLM_ENFORCE_STRICT_TOOL_CALLING": "0"})
+    # The image's PYTHONPATH (vLLM patches) hides Modal's client libraries (`No module named 'grpclib'` at
+    # startup), so the function runs without it and only the vllm serve child gets it back (VLLM_PATCHES_PATH).
+    .env({"VLLM_ENFORCE_STRICT_TOOL_CALLING": "0", "PYTHONPATH": ""})
     .add_local_file(SNAP / TEMPLATE, REMOTE_TEMPLATE)
 )
 if ARGS is not None and ARGS.adapter_dir is not None:
@@ -200,7 +204,8 @@ def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[st
         served = LORA_NAME
     log_path = Path("/tmp/vllm.log")
     with log_path.open("w") as log:
-        server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        env = {**os.environ, "PYTHONPATH": VLLM_PATCHES_PATH}
+        server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
 
     def counters() -> dict[str, float]:
         """Sum of vLLM's prompt and generation token counters (all label sets) from /metrics."""
