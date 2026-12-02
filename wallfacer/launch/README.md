@@ -128,9 +128,17 @@ eval "$M --model lora --adapter-dir ~/.cache/wallfacer/adapters/<run>-<N> --max-
 ```
 
 $12 per model gives a 2.26 h hard limit; both models stay inside the plan's $25 Modal cap. Records land in
-`wallfacer/results/phase5/<model>-<rev>-<time>/`: per seed the eval_env report (`seed<k>.json`), the trajectories
-(`seed<k>.trajectories.jsonl`) and the eval log, plus the vLLM log tail. The plan's 1440 gate0 leaderboard episodes
-are a separate run against a served model and are not in this script.
+`wallfacer/results/phase5/<model>-<split>-<rev>-<time>/`: per seed the eval_env report (`seed<k>.json`), the
+trajectories (`seed<k>.trajectories.jsonl`) and the eval log, the vLLM log tail, and `metrics.json` (model load
+seconds, generation tok/s from vLLM's `/metrics`, wall seconds per episode, GPU seconds and $). The plan's 1440 gate0
+leaderboard episodes are a separate run against a served model and are not in this script.
+
+Throughput smoke first (base model, first 10 dev rows, one seed, $2 hard cap; `--smoke` refuses the test split):
+
+```bash
+MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_eval.py \
+    --smoke --limit 10 --go
+```
 
 ## Not verified (needs spending or a GPU)
 

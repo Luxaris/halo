@@ -2,14 +2,18 @@
 scores it on the frozen test split for N seeds.
 
     MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_eval.py \
-        --model base|lora [--adapter-dir DIR] [--seeds 3] [--num-rows 200] [--max-usd 25] [--go]
+        --model base|lora [--adapter-dir DIR] [--seeds 3] [--limit 200] [--max-usd 25] [--go]
 
-Without --go (the default) it builds the local snapshot, checks the test file's sha256 and prints the plan, the hard
-timeout and the cost bound; nothing runs on Modal.
+Throughput smoke (base model, dev split, one seed, $2 cap; refuses the test split):
+
+    ... modal_eval.py --smoke --limit 10 [--go]
+
+Without --go (the default) it builds the local snapshot, checks the episode file's sha256 and prints the plan, the
+hard timeout and the cost bound; nothing runs on Modal.
 
 - Code: wallfacer/ and the Qwen3.6 chat template as committed at HEAD (git archive, so worktree edits stay out),
   shipped with add_local_dir / add_local_file. No Modal Volume anywhere.
-- Episodes: test.jsonl from $WALLFACER_DATA (default ~/.cache/wallfacer/data), checked here against HEAD's
+- Episodes: <split>.jsonl (test, or dev for --smoke) from $WALLFACER_DATA (default ~/.cache/wallfacer/data), checked here against HEAD's
   wallfacer/data/SHA256SUMS and again by eval.py in the container, shipped with add_local_file.
 - Adapter (--model lora): a local copy of the checkpoint directory, fetched first from the private bucket with
   `hf buckets sync hf://buckets/Brownian/wallfacer-runs/runs/<run>/checkpoint-<N> <dir>` (free to download).
@@ -18,6 +22,10 @@ timeout and the cost bound; nothing runs on Modal.
   eval.py once per seed against the tunnel. Both get the same hard timeout.
 - Timeout: --max-usd / (H200 $4.99/h + the eval container's 4 CPU x $0.047/h + 16 GiB x $0.008/h), so the GPU and
   the CPU container together stay under the cap even if both run to the limit.
+- Metrics (every run, saved as metrics.json and printed): model load seconds (vllm serve start to /health), vLLM
+  generation and prompt tokens over the eval from the server's /metrics counters (tok/s = generated tokens / eval wall
+  seconds), wall seconds per episode, GPU function seconds and the $ they cost, plus the local wall clock of the whole
+  call (which also covers image pull and container start, so it is the upper bound).
 - Records: per seed the eval_env report (--output_path) and trajectories (--save_trajectories), plus the vLLM log
   tail, written under wallfacer/results/phase5/<run>/.
 """
@@ -26,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -47,23 +56,45 @@ LORA_NAME = "wallfacer"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 WORKSPACE = "/workspace"
-REMOTE_TEST = "/wfdata/test.jsonl"
+REMOTE_DATA = "/wfdata"
 REMOTE_ADAPTER = "/adapter"
 REMOTE_TEMPLATE = "/wf/qwen3.6-reasoning-effort.jinja"
 PORT = 8000
 EVAL_CPU, EVAL_MEM_GIB = 4, 16
-USD_PER_HOUR = 4.99 + EVAL_CPU * 0.047 + EVAL_MEM_GIB * 0.008
+GPU_USD_PER_HOUR = 4.99
+CPU_USD_PER_HOUR = EVAL_CPU * 0.047 + EVAL_MEM_GIB * 0.008
+USD_PER_HOUR = GPU_USD_PER_HOUR + CPU_USD_PER_HOUR
+SMOKE_MAX_USD = 2.0
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--model", choices=("base", "lora"), required=True, help="Base model, or base + --adapter-dir.")
+    p.add_argument("--model", choices=("base", "lora"), default="base", help="Base model, or base + --adapter-dir.")
     p.add_argument("--adapter-dir", type=Path, default=None, help="Local LoRA checkpoint dir (with --model lora).")
-    p.add_argument("--seeds", type=int, default=3, help="Seeds 0..N-1, one eval.py pass each.")
-    p.add_argument("--num-rows", type=int, default=200, help="Test rows per seed (eval.py --num_rows).")
-    p.add_argument("--max-usd", type=float, default=25.0, help="Cost cap; sets the hard timeout of both functions.")
+    p.add_argument("--seeds", type=int, default=None, help="Seeds 0..N-1, one eval.py pass each (default 3; smoke 1).")
+    p.add_argument("--split", choices=("test", "dev"), default=None, help="Episode file (default test; smoke dev).")
+    p.add_argument("--limit", type=int, default=None, help="First N rows per seed (default 200; smoke 10).")
+    p.add_argument(
+        "--max-usd", type=float, default=None, help="Cost cap; sets both hard timeouts (default 25; smoke 2)."
+    )
+    p.add_argument("--smoke", action="store_true", help="Throughput smoke: base, dev, 1 seed, at most $2.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
+    if args.smoke:
+        if args.split == "test":
+            p.error("--smoke never touches the test split")
+        if args.model != "base":
+            p.error("--smoke runs the base model only")
+        if args.seeds not in (None, 1):
+            p.error("--smoke runs one seed")
+        if args.max_usd is not None and args.max_usd > SMOKE_MAX_USD:
+            p.error(f"--smoke is capped at ${SMOKE_MAX_USD:.0f}")
+        args.split, args.seeds, args.limit = "dev", 1, args.limit or 10
+        args.max_usd = args.max_usd or SMOKE_MAX_USD
+    args.split = args.split or "test"
+    args.seeds = args.seeds or 3
+    args.limit = args.limit or 200
+    args.max_usd = args.max_usd or 25.0
     if (args.model == "lora") != (args.adapter_dir is not None):
         p.error("--adapter-dir goes with --model lora, and only with it")
     if args.adapter_dir is not None and not (args.adapter_dir / "adapter_config.json").is_file():
@@ -85,25 +116,28 @@ def _snapshot() -> tuple[str, Path]:
     return rev, snap
 
 
-def _check_test_file(snap: Path) -> str:
+def _check_episode_file(snap: Path, split: str) -> tuple[str, int]:
+    """sha256 of <split>.jsonl against HEAD's SHA256SUMS; returns (digest, row count)."""
     sums = {}
     for line in (snap / "wallfacer" / "data" / "SHA256SUMS").read_text().splitlines():
         if line.strip():
             digest, name = line.split(maxsplit=1)
             sums[name.strip()] = digest
-    got = hashlib.sha256((DATA / "test.jsonl").read_bytes()).hexdigest()
-    if sums.get("test.jsonl") != got:
-        raise SystemExit(f"{DATA / 'test.jsonl'} sha256 {got} != HEAD's SHA256SUMS ({sums.get('test.jsonl')})")
-    return got
+    path = DATA / f"{split}.jsonl"
+    blob = path.read_bytes()
+    got = hashlib.sha256(blob).hexdigest()
+    if sums.get(path.name) != got:
+        raise SystemExit(f"{path} sha256 {got} != HEAD's SHA256SUMS ({sums.get(path.name)})")
+    return got, sum(1 for line in blob.splitlines() if line.strip())
 
 
 ARGS = _parse(sys.argv[1:]) if modal.is_local() and __name__ == "__main__" else None
 if ARGS is not None:
     REV, SNAP = _snapshot()
-    TEST_SHA = _check_test_file(SNAP)
+    DATA_SHA, DATA_ROWS = _check_episode_file(SNAP, ARGS.split)
     TIMEOUT_S = int(ARGS.max_usd / USD_PER_HOUR * 3600)
 else:  # inside a container (or imported): the definitions below only have to name the same functions
-    REV, SNAP, TEST_SHA, TIMEOUT_S = "", SNAPSHOT_ROOT / "unused", "", 3600
+    REV, SNAP, DATA_SHA, DATA_ROWS, TIMEOUT_S = "", SNAPSHOT_ROOT / "unused", "", 0, 3600
 
 vllm_image = (
     modal.Image.from_registry(VLLM_IMAGE)
@@ -119,20 +153,21 @@ eval_image = (
     .env({"PYTHONPATH": WORKSPACE, "OMP_NUM_THREADS": str(EVAL_CPU), "HALO_IN_CONTAINER": "1"})
     .add_local_dir(SNAP / "wallfacer", f"{WORKSPACE}/wallfacer")
     .add_local_file(SNAP / TEMPLATE, f"{WORKSPACE}/{TEMPLATE}")
-    .add_local_file(DATA / "test.jsonl", REMOTE_TEST)
 )
+if ARGS is not None:
+    eval_image = eval_image.add_local_file(DATA / f"{ARGS.split}.jsonl", f"{REMOTE_DATA}/{ARGS.split}.jsonl")
 app = modal.App("wallfacer-phase5-eval")
 
 
 @app.function(image=eval_image, cpu=EVAL_CPU, memory=EVAL_MEM_GIB * 1024, timeout=TIMEOUT_S)
-def run_eval(base_url: str, api_key: str, served: str, seeds: int, num_rows: int) -> dict[str, bytes]:
+def run_eval(base_url: str, api_key: str, served: str, split: str, seeds: int, num_rows: int) -> dict[str, bytes]:
     out = Path("/tmp/phase5")
     out.mkdir(parents=True, exist_ok=True)
     files: dict[str, bytes] = {}
     for seed in range(seeds):
         cmd = [
             "python", "wallfacer/eval.py", "--model", served, "--seed", str(seed), "--base_url", base_url,
-            "--split", "test", "--dataset", REMOTE_TEST, "--num_rows", str(num_rows), "--api_key", api_key,
+            "--split", split, "--dataset", f"{REMOTE_DATA}/{split}.jsonl", "--num_rows", str(num_rows), "--api_key", api_key,
             "--training_config", TRAIN_CONFIG, "--output_path", str(out / f"seed{seed}.json"),
             "--save_trajectories", str(out / f"seed{seed}.trajectories.jsonl"),
         ]  # fmt: skip
@@ -147,7 +182,10 @@ def run_eval(base_url: str, api_key: str, served: str, seeds: int, num_rows: int
 
 
 @app.function(image=vllm_image, gpu="H200", timeout=TIMEOUT_S)
-def serve_and_eval(lora: bool, seeds: int, num_rows: int) -> dict[str, bytes]:
+def serve_and_eval(lora: bool, split: str, seeds: int, num_rows: int) -> dict[str, bytes]:
+    import urllib.request  # noqa: PLC0415 - container-only path
+
+    t_start = time.monotonic()
     api_key = secrets.token_urlsafe(24)
     cmd = [
         "vllm", "serve", BASE_MODEL, "--port", str(PORT), "--api-key", api_key, "--max-model-len", "32768",
@@ -161,9 +199,21 @@ def serve_and_eval(lora: bool, seeds: int, num_rows: int) -> dict[str, bytes]:
     log_path = Path("/tmp/vllm.log")
     with log_path.open("w") as log:
         server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
-    try:
-        import urllib.request  # noqa: PLC0415 - container-only path
 
+    def counters() -> dict[str, float]:
+        """Sum of vLLM's prompt and generation token counters (all label sets) from /metrics."""
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{PORT}/metrics", headers={"Authorization": f"Bearer {api_key}"}
+        )
+        text = urllib.request.urlopen(req, timeout=10).read().decode()
+        out = {"prompt_tokens": 0.0, "generation_tokens": 0.0}
+        for line in text.splitlines():
+            for key in out:
+                if line.startswith(f"vllm:{key}_total"):
+                    out[key] += float(line.rsplit(maxsplit=1)[1])
+        return out
+
+    try:
         while True:
             if server.poll() is not None:
                 return {"vllm.log": log_path.read_bytes()[-200_000:], "FAILED": b"vllm serve exited"}
@@ -171,28 +221,60 @@ def serve_and_eval(lora: bool, seeds: int, num_rows: int) -> dict[str, bytes]:
                 urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5)
                 break
             except OSError:
-                time.sleep(10)
+                time.sleep(5)
+        load_s = time.monotonic() - t_start
+        before = counters()
+        t_eval = time.monotonic()
         with modal.forward(PORT) as tunnel:
-            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, seeds, num_rows)
+            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, seeds, num_rows)
+        eval_s = time.monotonic() - t_eval
+        after = counters()
     finally:
         server.terminate()
         server.wait(timeout=60)
+    gpu_s = time.monotonic() - t_start
+    gen = after["generation_tokens"] - before["generation_tokens"]
+    metrics = {
+        "model_load_s": round(load_s, 1),
+        "eval_wall_s": round(eval_s, 1),
+        "episodes": seeds * num_rows,
+        "wall_s_per_episode": round(eval_s / (seeds * num_rows), 2),
+        "generation_tokens": gen,
+        "prompt_tokens": after["prompt_tokens"] - before["prompt_tokens"],
+        "generation_tok_per_s": round(gen / eval_s, 1),
+        "gpu_function_s": round(gpu_s, 1),
+        "usd_gpu_function": round(gpu_s * GPU_USD_PER_HOUR / 3600, 3),
+        "usd_eval_container": round(eval_s * CPU_USD_PER_HOUR / 3600, 3),
+    }
+    files["metrics.json"] = json.dumps(metrics, indent=2).encode()
     files["vllm.log"] = log_path.read_bytes()[-200_000:].replace(api_key.encode(), b"***")
     return files
 
 
 def main() -> None:
     assert ARGS is not None
-    label = f"{ARGS.model}-{REV}-{time.strftime('%m%d-%H%M', time.gmtime())}"
+    rows = min(ARGS.limit, DATA_ROWS)
+    kind = "smoke" if ARGS.smoke else ARGS.model
+    label = f"{kind}-{ARGS.split}-{REV}-{time.strftime('%m%d-%H%M', time.gmtime())}"
     print(f"Phase 5 eval {label}: {BASE_MODEL}" + (f" + LoRA {ARGS.adapter_dir}" if ARGS.adapter_dir else ""))  # noqa: T201
-    print(f"  code: wallfacer/ at HEAD {REV} ({SNAP}); test.jsonl sha256 {TEST_SHA} (matches SHA256SUMS)")  # noqa: T201
-    print(f"  seeds 0..{ARGS.seeds - 1} x {ARGS.num_rows} rows; hard timeout {TIMEOUT_S} s on each function")  # noqa: T201
+    print(f"  code: wallfacer/ at HEAD {REV} ({SNAP})")  # noqa: T201
+    print(f"  {ARGS.split}.jsonl sha256 {DATA_SHA} (matches SHA256SUMS), {DATA_ROWS} rows")  # noqa: T201
+    print(f"  seeds 0..{ARGS.seeds - 1} x {rows} rows; hard timeout {TIMEOUT_S} s on each function")  # noqa: T201
     print(f"  cost bound: {TIMEOUT_S / 3600:.2f} h x ${USD_PER_HOUR:.3f}/h = ${TIMEOUT_S / 3600 * USD_PER_HOUR:.2f}")  # noqa: T201
     if not ARGS.go:
         print("dry run: pass --go to run on Modal")  # noqa: T201
         return
+    t0 = time.monotonic()
     with modal.enable_output(), app.run():
-        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.seeds, ARGS.num_rows)
+        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, ARGS.seeds, rows)
+    local_s = time.monotonic() - t0
+    if "metrics.json" in files:
+        metrics = json.loads(files["metrics.json"])
+        metrics["local_wall_s"] = round(local_s, 1)
+        metrics["usd_upper_bound"] = round(local_s * USD_PER_HOUR / 3600, 3)
+        files["metrics.json"] = json.dumps(metrics, indent=2).encode()
+        for key, value in metrics.items():
+            print(f"  {key}: {value}")  # noqa: T201
     dest = RESULTS / label
     dest.mkdir(parents=True, exist_ok=True)
     for name, blob in files.items():

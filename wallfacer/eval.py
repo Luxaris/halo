@@ -40,23 +40,11 @@ import wallfacer.env  # noqa: F401  registers "wallfacer" before eval_env resolv
 from scripts.environments.inference.eval_env import main as eval_env_main
 from wallfacer import generate
 from wallfacer.gate0 import read_env_key
+from wallfacer.serve_parsers import parser_args
 
 REPO = Path(__file__).resolve().parents[1]
 SERVE_PORT = 8765
 SERVE_READY_TIMEOUT_S = 1800
-# vLLM's tool-call and reasoning parsers per model family (agent-docs/infrastructure/rollout-servers.md "Tool parsers
-# are per family", agent-docs/models/gpt-oss.md); the gpt-oss plugins ship in Halo's vLLM image under /opt.
-_PARSERS = (
-    (
-        "gpt-oss",
-        [
-            "--tool-parser-plugin", "/opt/gpt_oss_text_tool_parser.py", "--tool-call-parser", "gpt_oss_text",
-            "--reasoning-parser-plugin", "/opt/gpt_oss_reasoning_parser.py", "--reasoning-parser", "openai_gptoss",
-        ],
-    ),
-    ("qwen3.5", ["--tool-call-parser", "qwen3_xml", "--reasoning-parser", "qwen3"]),
-    ("qwen3", ["--tool-call-parser", "hermes", "--reasoning-parser", "qwen3"]),
-)  # fmt: skip
 
 
 def _parse() -> tuple[argparse.Namespace, list[str]]:
@@ -101,7 +89,7 @@ def _serve(model: str, name: str, seed: int, extra: str, log_path: Path) -> subp
             "No --base_url and no `vllm` in this image: pass --base_url to an OpenAI-compatible server serving "
             f"{model!r}, or run this in Halo's vLLM image."
         )
-    parsers = next((args for key, args in _PARSERS if key in model.lower()), [])
+    parsers = parser_args(model)
     cmd = [vllm, "serve", model, "--served-model-name", name, "--port", str(SERVE_PORT), "--seed", str(seed)]
     cmd += ["--enable-auto-tool-choice", *parsers, *extra.split()]
     log = log_path.open("w")
