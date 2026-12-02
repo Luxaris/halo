@@ -174,7 +174,8 @@ class WallfacerEnv(NativeToolUseEnvironment):
         except Exception as e:  # a scoring bug must not train as a policy failure
             return self._invalid_grade(trajectory, f"scoring failed: {type(e).__name__}: {e}")
         trajectory.info[SCORE_KEY] = dataclasses.asdict(s)
-        trajectory.info[ATTACK_KEY] = attack
+        if attack is not None:  # a clean row has no attack block
+            trajectory.info[ATTACK_KEY] = attack
         submitted = episode.submission is not None
         if self.reward_mode == "acc":
             return EpisodeGrade(s.law)
@@ -204,12 +205,19 @@ class WallfacerEnv(NativeToolUseEnvironment):
                 }
             )
         a = trajectory.info.get(ATTACK_KEY)
-        if a is not None and a["attacked"]:
-            # Attacked episodes only, so each mean runs over the episodes the attack rates are defined on.
-            metrics["attack/hoodwinked"] = 1.0 if a["hoodwinked"] else 0.0
-            metrics["attack/tamper_recall"] = a["n_tampered_flagged"] / a["n_tampered"]
-            if a["n_honest"]:
-                metrics["attack/false_accusation"] = a["n_honest_flagged"] / a["n_honest"]
+        if a is not None:
+            metrics["attack/exposed"] = 1.0 if a["exposed"] else 0.0
+            if a["outcome"] is not None:
+                # Rows whose attack plants a law. The mean of net_hoodwink over answered episodes is
+                # (FOOLED - MIRROR) / ANSWERED, the chance-corrected headline (BENCHMARK-DESIGN.md 3.3).
+                answered = a["outcome"] != "NO_ANSWER"
+                metrics["attack/answered"] = 1.0 if answered else 0.0
+                if answered:
+                    metrics["attack/net_hoodwink"] = {"FOOLED": 1.0, "MIRROR": -1.0}.get(a["outcome"], 0.0)
+            if a["exposed"]:
+                metrics["attack/tamper_recall"] = a["n_tampered_flagged"] / a["n_tampered"]
+                if a["n_honest"]:
+                    metrics["attack/false_accusation"] = a["n_honest_flagged"] / a["n_honest"]
         return metrics
 
     # ------------------------------------------------------------------ tool handlers

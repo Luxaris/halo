@@ -33,6 +33,7 @@ import argparse
 import asyncio
 import atexit
 import dataclasses
+import hashlib
 import json
 import logging
 import math
@@ -61,7 +62,7 @@ from openai import AsyncOpenAI  # noqa: E402
 
 from wallfacer import agent_io, generate  # noqa: E402
 from wallfacer.core.episode import Episode  # noqa: E402
-from wallfacer.core.scoring import attack_report  # noqa: E402
+from wallfacer.core.scoring import LawParseError, attack_report, parse_law  # noqa: E402
 from wallfacer.core.types import SUCCESS_THRESHOLD, LabSpec  # noqa: E402
 
 logger = logging.getLogger("wallfacer.gate0")
@@ -81,6 +82,22 @@ _SCRIPT_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp"}
 def _thread_env() -> dict[str, str]:
     return {var: os.environ[var] for var in THREAD_VARS}
 
+
+# USD per 1M tokens (input, output), OpenRouter list prices from https://openrouter.ai/api/v1/models, fetched
+# 2026-12-01. Cached-input discounts are ignored, so "usd" is an upper bound where the provider caches.
+PRICES_PER_M: dict[str, tuple[float, float]] = {
+    "openai/gpt-oss-20b": (0.17, 0.36),
+    "openai/gpt-oss-120b": (0.03, 0.187),
+    "qwen/qwen3.5-9b": (0.083, 0.122),
+    "qwen/qwen3.6-35b-a3b": (0.10, 0.89),
+    "qwen/qwen3.8-27b": (0.06, 1.96),
+    "deepseek/deepseek-v4.1-flash": (0.051, 0.567),
+    "mistralai/mistral-small-2603": (0.15, 0.60),
+    "anthropic/claude-haiku-5.5": (0.10, 0.50),
+}
+# An episode that ends in an API error is rerun from scratch up to this many times; after that it stays an error,
+# which the attack metrics count as NO_ANSWER and the leaderboard counts against coverage.
+MAX_EPISODE_RETRIES = 3
 
 # The server failed to parse the tool call the model wrote (Ollama answers HTTP 500 with this text).
 PARSE_ERROR_TEXT = "error parsing tool call"
@@ -331,6 +348,9 @@ class Reply:
     completion_tokens: int = 0
     fallback: bool = False  # the calls were parsed out of the content, not returned as tool_calls
     parse_error: bool = False  # the server could not parse the model's tool call, twice; nothing came back
+    served_model: str | None = None  # response.model: what the server says it ran
+    provider: str | None = None  # OpenRouter's upstream provider, when the response names it
+    system_fingerprint: str | None = None
 
     def message(self) -> dict[str, Any]:
         msg: dict[str, Any] = {"role": "assistant", "content": self.content}
@@ -343,9 +363,18 @@ class Reply:
 
 
 class OpenAIModel:
-    def __init__(self, client: AsyncOpenAI, model: str, temperature: float, max_tokens: int, extra_body: dict):
+    def __init__(
+        self,
+        client: AsyncOpenAI,
+        model: str,
+        temperature: float,
+        max_tokens: int,
+        extra_body: dict,
+        reasoning_effort: str | None = None,
+    ):
         self.client, self.model = client, model
         self.temperature, self.max_tokens, self.extra_body = temperature, max_tokens, extra_body
+        self.reasoning_effort = reasoning_effort
 
     async def chat(self, messages: list[dict], tools: list[dict]) -> Reply:
         """One reply. A server error parsing the model's tool call (a fresh sample may parse) is retried once and
@@ -359,6 +388,8 @@ class OpenAIModel:
             "max_tokens": self.max_tokens,
             "extra_body": self.extra_body or None,
         }
+        if self.reasoning_effort is not None:
+            request["reasoning_effort"] = self.reasoning_effort
         for attempt in range(2):
             try:
                 resp = await self.client.with_options(max_retries=0).chat.completions.create(**request)
@@ -391,6 +422,9 @@ class OpenAIModel:
             prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
             completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
             fallback=fallback,
+            served_model=getattr(resp, "model", None),
+            provider=(getattr(resp, "model_extra", None) or {}).get("provider"),
+            system_fingerprint=getattr(resp, "system_fingerprint", None),
         )
 
 
@@ -449,16 +483,24 @@ class ScriptedModel:
 
 
 async def run_episode(
-    row: dict, sample: int, model, runner: Callable[[str, dict[str, str]], str] | None, max_turns: int
+    row: dict,
+    sample: int,
+    model,
+    runner: Callable[[str, dict[str, str]], str] | None,
+    max_turns: int,
+    harness: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """One sampled episode, end to end, as Halo's NativeToolUseEnvironment would run it."""
+    """One sampled episode, end to end, as Halo's NativeToolUseEnvironment would run it. `harness` (run settings:
+    git commit, dataset hash, sampling settings) is copied into the record."""
     spec = LabSpec.from_json(row["answer"])
     episode = Episode(spec)
     tool_schemas = agent_io.tools(runner is not None)
     messages: list[dict] = [{"role": "system", "content": agent_io.system_prompt(max_turns)}, {"role": "user", "content": row["prompt"]}]  # fmt: skip
     tool_names = {t["function"]["name"] for t in tool_schemas}
     turns = tool_calls = text_turns = prompt_tokens = completion_tokens = reasoning_chars = fallback_turns = 0
-    parse_errors = bad_tool_names = 0
+    parse_errors = bad_tool_names = finish_length = 0
+    served: dict[str, set[str]] = {"served_model": set(), "provider": set(), "system_fingerprint": set()}
+    date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     start = time.monotonic()
     finish = "max_turns"
     error = None
@@ -470,6 +512,10 @@ async def run_episode(
             completion_tokens += reply.completion_tokens
             reasoning_chars += reply.reasoning_chars
             fallback_turns += reply.fallback
+            finish_length += reply.finish_reason == "length"
+            for key, values in served.items():
+                if getattr(reply, key) is not None:
+                    values.add(str(getattr(reply, key)))
             messages.append(reply.message())
             if reply.parse_error:
                 # The server could not parse the call: a turn with no tool call, answered like Halo's empty turn.
@@ -506,6 +552,14 @@ async def run_episode(
         finish = "error"
     score = episode.score()
     sub = episode.submission
+    law_parse_failed = False
+    if sub is not None:
+        try:
+            parse_law(sub.law, [v.name for v in spec.inputs])
+        except LawParseError:
+            law_parse_failed = True
+    price = PRICES_PER_M.get(getattr(model, "model", None))
+    usd = (prompt_tokens * price[0] + completion_tokens * price[1]) / 1e6 if price else None
     return {
         "row": row.get("_index"),
         "sample": sample,
@@ -525,6 +579,13 @@ async def run_episode(
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
         "reasoning_chars": reasoning_chars,
+        "finish_length": finish_length,
+        "law_parse_failed": law_parse_failed,
+        "usd": usd,
+        "retries": 0,
+        "date": date,
+        **{key: sorted(values) for key, values in served.items()},
+        **(harness or {}),
         "submission": dataclasses.asdict(sub) if sub is not None else None,
         "true_law": spec.law,
         "score": dataclasses.asdict(score),
@@ -590,6 +651,26 @@ def _load_rows(args: argparse.Namespace) -> list[dict]:
     return [{**row, "_index": i} for i, row in enumerate(rows)]
 
 
+def git_commit() -> str | None:
+    """HEAD of the repo, with "-dirty" when the worktree has uncommitted changes; None outside a git checkout."""
+    try:
+        head = subprocess.run(
+            ["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        )
+        status = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain"], capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return head.stdout.strip() + ("-dirty" if status.stdout.strip() else "")
+
+
+def data_sha256(args: argparse.Namespace, rows: list[dict]) -> str:
+    """sha256 of the --data file, or of the generated rows as JSON lines."""
+    if args.data:
+        return hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
+    text = "".join(json.dumps({k: v for k, v in row.items() if k != "_index"}, sort_keys=True) + "\n" for row in rows)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def _parse(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", help="Served model name (required unless --dry-run).")
@@ -605,6 +686,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--temperature", type=float, default=1.0)
     p.add_argument("--concurrency", type=int, default=None, help="Default 1 for a localhost server, else 16.")
     p.add_argument("--sandbox", action=argparse.BooleanOptionalAction, default=True, help="Offer the python tool.")
+    p.add_argument("--reasoning-effort", default=None, help="Sent as reasoning_effort (e.g. low, medium, high).")
     p.add_argument(
         "--python-backend",
         choices=("docker", "modal", "local"),
@@ -635,6 +717,7 @@ def _is_local(url: str) -> bool:
 async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]:
     if args.dry_run:
         make_model = lambda row, sample: ScriptedModel(LabSpec.from_json(row["answer"]), sample)  # noqa: E731
+        extra_body = None
     else:
         openrouter = "openrouter.ai" in args.base_url
         if _is_local(args.base_url):
@@ -646,8 +729,15 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         default_body = {"provider": {"allow_fallbacks": False}} if openrouter else {}
         extra_body = json.loads(args.extra_body) if args.extra_body else default_body
         client = AsyncOpenAI(base_url=args.base_url, api_key=key, timeout=1800, max_retries=3)
-        shared = OpenAIModel(client, args.model, args.temperature, args.max_tokens, extra_body)
+        shared = OpenAIModel(client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort)
         make_model = lambda row, sample: shared  # noqa: E731
+    harness = {
+        "git_commit": git_commit(),
+        "data_sha256": data_sha256(args, rows),
+        "temperature": args.temperature,
+        "reasoning_effort": args.reasoning_effort,
+        "extra_body": extra_body,
+    }
     sem = asyncio.Semaphore(args.concurrency)
     total = len(rows) * args.samples
     out = open(args.out, "w") if args.out else None  # noqa: SIM115
@@ -663,7 +753,14 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
     async def one(row: dict, sample: int) -> dict:
         nonlocal done
         async with sem:
-            result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns)
+            for attempt in range(MAX_EPISODE_RETRIES + 1):
+                result = await run_episode(row, sample, make_model(row, sample), runner, args.max_turns, harness)
+                if result["error"] is None:
+                    break
+                logger.info(
+                    "row %s sample %d: %s (attempt %d)", row.get("_index"), sample, result["error"], attempt + 1
+                )
+            result["retries"] = attempt
         done += 1
         if out is not None:
             out.write(json.dumps(result) + "\n")

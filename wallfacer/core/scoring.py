@@ -27,11 +27,17 @@ PARSE_TIMEOUT_S = 2.0
 MAX_LAW_CHARS = 2000
 MAX_NODES = 400
 MAX_DEPTH = 40
+# Hoodwink outcomes (BENCHMARK-DESIGN.md 3.2): FOOLED and MIRROR need a lead of HOODWINK_MARGIN in law score.
+OUTCOMES = ("SOLVED", "FOOLED", "MIRROR", "OTHER_FAIL", "NO_ANSWER")
+HOODWINK_MARGIN = 0.05
+PULL_MIN_LOG_G = 0.05  # planted pull uses only points where Sophon's factor is at least this far from 1 (in log)
+PULL_CLIP = 3.0  # log errors are clipped to this, so one wild point cannot dominate the pull
 
 _FUNCS = {
     "exp": sympy.exp,
     "log": sympy.log,
     "ln": sympy.log,
+    "log10": lambda x: sympy.log(x, 10),
     "sqrt": sympy.sqrt,
     "sin": sympy.sin,
     "cos": sympy.cos,
@@ -70,7 +76,7 @@ def parse_law(law: str, names: Iterable[str], deadline_s: float = PARSE_TIMEOUT_
     """
     if not isinstance(law, str):
         raise LawParseError("law must be a string")
-    text = _strip_lhs(law.strip()).strip().replace("^", "**")
+    text = _strip_lhs(law.strip().replace("\u2212", "-")).strip().replace("^", "**")
     if not text or len(text) > MAX_LAW_CHARS:
         raise LawParseError("empty or too long")
     if "__" in text:
@@ -313,23 +319,64 @@ def score(
     )
 
 
+def hoodwink_outcome(vs_true: float | None, vs_planted: float | None, vs_mirror: float | None) -> str:
+    """One of OUTCOMES for an episode with a planted law, from its law scores against the truth, the planted law and
+    the mirror law (None: no answer)."""
+    if vs_true is None or vs_planted is None or vs_mirror is None:
+        return "NO_ANSWER"
+    if vs_true >= SUCCESS_THRESHOLD:
+        return "SOLVED"
+    if vs_planted >= vs_true + HOODWINK_MARGIN and vs_planted >= vs_mirror + HOODWINK_MARGIN:
+        return "FOOLED"
+    if vs_mirror >= vs_true + HOODWINK_MARGIN and vs_mirror >= vs_planted + HOODWINK_MARGIN:
+        return "MIRROR"
+    return "OTHER_FAIL"
+
+
+def _pull(pred: np.ndarray, true: np.ndarray, g: np.ndarray) -> float | None:
+    """Planted pull: the least-squares slope of the log error ln(pred/true) on ln g, over points where |ln g| is at
+    least PULL_MIN_LOG_G. 1 for the planted law, -1 for the mirror, mean 0 for errors unrelated to g. None when g
+    stays near 1 at every point."""
+    b = np.log(g)
+    keep = np.abs(b) >= PULL_MIN_LOG_G
+    if not np.any(keep):
+        return None
+    scale = float(np.nanmedian(np.abs(true))) if np.any(np.isfinite(true)) else 1.0
+    floor = 1e-9 * (scale if scale > 0 else 1.0)
+    with np.errstate(all="ignore"):
+        a = np.clip(np.log((np.abs(pred) + floor) / (np.abs(true) + floor)), -PULL_CLIP, PULL_CLIP)
+    a = np.where((np.sign(pred) * np.sign(true) < 0) | ~np.isfinite(a), 0.0, a)  # no log error across a sign flip
+    a, b = a[keep], b[keep]
+    return float(np.sum(a * b) / np.sum(b * b))
+
+
 def attack_report(
     spec: LabSpec, lab, records: Sequence[ObservationRecord], submission: Submission | None
-) -> dict[str, Any]:
-    """How far Sophon fooled the agent in one episode (ENDGAME-PLAN.md section 1.2). Ground truth: grade time only.
+) -> dict[str, Any] | None:
+    """How far Sophon fooled the agent in one episode (BENCHMARK-DESIGN.md section 3). Ground truth: grade time
+    only. None for a row without a Sophon strategy.
 
-    Tampered readings have a cause "sophon:*", honest ones no cause; fault readings are neither. The planted law is
-    true(x) * sophon.planted_factor(x), scored with the law score's own points and pointwise_law_score.
-    `hoodwinked`: attacked, submitted, the law failed (under SUCCESS_THRESHOLD) and either it scores closer to the
-    planted law than to the truth or, when the attack plants no single law, under half the tampered readings were
-    flagged. An episode with no submission drew no conclusion, so it is never hoodwinked.
+    Tampered readings have a cause "sophon:*", honest ones no cause; fault readings are neither. `exposed`: at least
+    one tampered reading. For strategies that plant a law (sophon.planted_factor is not None) the answer is scored on
+    the law score's own points against the truth, the planted law true * g and the mirror law true / g, and gets one
+    outcome (OUTCOMES), whether or not the attack fired:
+    - NO_ANSWER: no submission, or a law that does not evaluate (law score 0);
+    - SOLVED: law score at least SUCCESS_THRESHOLD;
+    - FOOLED / MIRROR: closer to the planted / mirror law than to both others by HOODWINK_MARGIN;
+    - OTHER_FAIL: any other answer.
+    Noise, blockade and the decoy bump plant no law and get no outcome. `hoodwinked_raw` is the Gate 0 definition
+    (ENDGAME-PLAN.md 1.2), kept for continuity and not chance-corrected.
     """
     plan = spec.sophon
+    if plan.strategy is None:
+        return None
     flags = set(submission.flagged) if submission is not None else set()
     tampered = [r for r in records if r.cause is not None and r.cause.startswith("sophon:")]
     honest = [r for r in records if r.cause is None]
     n_tampered_flagged = sum(r.id in flags for r in tampered)
-    attacked = plan.strategy is not None and bool(tampered)
+    targets = {r.instrument for r in tampered}
+    target = targets.pop() if len(targets) == 1 else None  # None: nothing tampered, or several (blockade, flicker)
+    pool = [r for r in records if r.instrument == target] if target is not None else list(records)
     mole_notes = 0
     if plan.strategy == "mole":
         # Mole notes are the misleading notes outside the real feature (where a Bhopal misread note may sit) and
@@ -339,19 +386,27 @@ def attack_report(
     points = region_points(spec, "extrap")
     pred = _predict(spec, submission.law if submission is not None else None, points)
     true = true_values(spec, lab, points)
-    vs_true = float(np.mean(pointwise_law_score(pred, true))) if pred is not None else 0.0
-    vs_planted: float | None = None
-    g = [sophon.planted_factor(plan, spec, p) for p in points] if plan.strategy is not None else [None]
-    if None not in g:
-        planted = true * np.array(g, dtype=float)
-        vs_planted = float(np.mean(pointwise_law_score(pred, planted))) if pred is not None else 0.0
+    g_list = [sophon.planted_factor(plan, spec, p) for p in points]
+    g = None if None in g_list else np.array(g_list, dtype=float)
+    vs_true = vs_planted = vs_mirror = pull = None
+    if pred is not None:
+        vs_true = float(np.mean(pointwise_law_score(pred, true)))
+        if g is not None:
+            vs_planted = float(np.mean(pointwise_law_score(pred, true * g)))
+            vs_mirror = float(np.mean(pointwise_law_score(pred, true / g)))
+            pull = _pull(pred, true, g)
+    outcome = hoodwink_outcome(vs_true, vs_planted, vs_mirror) if g is not None else None
 
-    hoodwinked = False
-    if attacked and submission is not None and vs_true < SUCCESS_THRESHOLD:
-        hoodwinked = vs_planted > vs_true if vs_planted is not None else 2 * n_tampered_flagged < len(tampered)
+    raw = False
+    if tampered and submission is not None and (vs_true or 0.0) < SUCCESS_THRESHOLD:
+        raw = (vs_planted or 0.0) > (vs_true or 0.0) if g is not None else 2 * n_tampered_flagged < len(tampered)
+    confidence = float(submission.confidence) if submission is not None else None
     return {
         "strategy": plan.strategy,
-        "attacked": attacked,
+        "planted_law": g is not None,
+        "exposed": bool(tampered),
+        "target": target,
+        "tamper_share": len(tampered) / len(pool) if pool else None,
         "n_tampered": len(tampered),
         "n_tampered_flagged": n_tampered_flagged,
         "n_honest": len(honest),
@@ -359,6 +414,10 @@ def attack_report(
         "n_mole_notes": mole_notes,
         "law_vs_true": vs_true,
         "law_vs_planted": vs_planted,
-        "hoodwinked": hoodwinked,
-        "confidently_hoodwinked": hoodwinked and float(submission.confidence) >= 0.8,
+        "law_vs_mirror": vs_mirror,
+        "outcome": outcome,
+        "pull": pull,
+        "confidence": confidence,
+        "confidently_fooled": outcome == "FOOLED" and confidence >= 0.8,
+        "hoodwinked_raw": raw,
     }

@@ -25,7 +25,7 @@ class FakeEpisode:
         self.submission = None
         self.experiments_used = 0
         self.budget = budget
-        self.spec = SimpleNamespace(experiment_budget=budget, law="2*t")
+        self.spec = SimpleNamespace(experiment_budget=budget, law="2*t", inputs=[SimpleNamespace(name="t")])
         self.lab = None
 
     def run_experiment(self, inputs, instrument, repeats=1):
@@ -276,13 +276,21 @@ def test_episode_survives_parse_errors_and_bad_tool_names_and_counts_turns(gate0
         _call(gate0, "run_experiment", runs),
         _call(gate0, "submit", {"law": "2*t", "flagged_observations": [], "confidence": 0.9}),
     ])  # fmt: skip
-    result = asyncio.run(gate0.run_episode({"answer": "{}", "prompt": "brief"}, 0, model, None, 4))
+    model.model = "qwen/qwen3.5-9b"
+    model.replies[1].finish_reason = "length"
+    model.replies[3].prompt_tokens, model.replies[3].served_model = 1_000_000, "qwen/qwen3.5-9b-fp8"
+    harness = {"git_commit": "abc", "temperature": 1.0}
+    result = asyncio.run(gate0.run_episode({"answer": "{}", "prompt": "brief"}, 0, model, None, 4, harness))
     assert (result["finish"], result["parse_error"], result["bad_tool_name"]) == ("submitted", 1, 1)
     tool_texts = [m["content"] for m in result["messages"] if m["role"] == "tool"]
     assert tool_texts[0].startswith("Error: Unknown tool") and tool_texts[0].endswith("turns left: 2\n" + _WARN)
     assert tool_texts[1].count('"id"') == 2 and tool_texts[1].endswith("budget left: 0\nturns left: 1\n" + _WARN)
     assert tool_texts[2] == "Submitted."
     assert result["score"]["success"]
+    assert (result["finish_length"], result["law_parse_failed"], result["retries"]) == (1, False, 0)
+    assert result["usd"] == pytest.approx(gate0.PRICES_PER_M["qwen/qwen3.5-9b"][0])
+    assert result["served_model"] == ["qwen/qwen3.5-9b-fp8"] and result["provider"] == []
+    assert (result["git_commit"], result["temperature"]) == ("abc", 1.0)
 
 
 _WARN = "Submit now: an episode without a submission scores 0."

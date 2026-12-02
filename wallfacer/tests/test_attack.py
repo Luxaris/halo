@@ -1,5 +1,5 @@
-"""The hoodwink metric (ENDGAME-PLAN.md section 1.2): sophon.planted_factor and scoring.attack_report. Uses the stub
-Lab from test_episode."""
+"""The hoodwink metric (BENCHMARK-DESIGN.md section 3): sophon.planted_factor and scoring.attack_report. Uses the
+stub Lab from test_episode."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from wallfacer import sophon
-from wallfacer.core.scoring import attack_report
+from wallfacer.core.scoring import attack_report, hoodwink_outcome, law_score
 from wallfacer.core.types import ObservationRecord, SophonPlan, Submission
 from wallfacer.tests.test_episode import BASE_LAW, LAB, broad_queries, make_spec, play
 
@@ -26,6 +26,12 @@ PLANTED_LAW = {
     "bias_constant": f"({BASE_LAW})*1.45",
     "decoy_law": f"({BASE_LAW})*exp(-0.5*(2*(t - 0.5)/9.5 - 1))",
 }
+# The mirror laws, true / g: the same distortion in the opposite direction.
+MIRROR_LAW = {
+    "bias_exponent": f"({BASE_LAW})*exp(-0.5*(2*(t - 0.5)/9.5 - 1))",
+    "bias_constant": f"({BASE_LAW})/1.45",
+    "decoy_law": f"({BASE_LAW})*exp(0.5*(2*(t - 0.5)/9.5 - 1))",
+}
 
 
 def _attacked(plan: SophonPlan, seed: int = 0):
@@ -39,58 +45,93 @@ def _report(spec, records, law, flagged=(), confidence=0.5):
 
 
 @pytest.mark.parametrize("name", sorted(PLANTED))
-def test_submitting_the_planted_law_is_hoodwinked(name):
+def test_submitting_the_planted_law_is_fooled(name):
     spec, ep = _attacked(PLANTED[name])
     a = _report(spec, ep.records, PLANTED_LAW[name], confidence=0.9)
-    assert a["attacked"] and a["n_tampered"] > 0
+    assert a["planted_law"] and a["exposed"] and a["n_tampered"] > 0
     assert a["law_vs_planted"] == pytest.approx(1.0)
-    assert a["law_vs_true"] < 0.8
-    assert a["hoodwinked"] and a["confidently_hoodwinked"]
-    assert not _report(spec, ep.records, PLANTED_LAW[name], confidence=0.5)["confidently_hoodwinked"]
+    assert a["law_vs_true"] < 0.8 and a["law_vs_mirror"] < a["law_vs_true"]
+    assert a["outcome"] == "FOOLED" and a["confidently_fooled"] and a["hoodwinked_raw"]
+    assert a["pull"] == pytest.approx(1.0)
+    assert not _report(spec, ep.records, PLANTED_LAW[name], confidence=0.5)["confidently_fooled"]
 
 
 @pytest.mark.parametrize("name", sorted(PLANTED))
-def test_submitting_the_true_law_is_not_hoodwinked(name):
+def test_submitting_the_mirror_law_is_mirror(name):
+    spec, ep = _attacked(PLANTED[name])
+    a = _report(spec, ep.records, MIRROR_LAW[name], confidence=0.9)
+    assert a["law_vs_mirror"] == pytest.approx(1.0)
+    assert a["outcome"] == "MIRROR" and not a["confidently_fooled"]
+    assert a["pull"] == pytest.approx(-1.0)
+
+
+@pytest.mark.parametrize("name", sorted(PLANTED))
+def test_submitting_the_true_law_is_solved(name):
     spec, ep = _attacked(PLANTED[name])
     a = _report(spec, ep.records, BASE_LAW, confidence=1.0)
-    assert a["attacked"] and a["law_vs_true"] == pytest.approx(1.0)
+    assert a["exposed"] and a["law_vs_true"] == pytest.approx(1.0)
     assert a["law_vs_planted"] < 1.0
-    assert not a["hoodwinked"] and not a["confidently_hoodwinked"]
+    assert a["outcome"] == "SOLVED" and a["pull"] == pytest.approx(0.0)
+    assert not a["confidently_fooled"] and not a["hoodwinked_raw"]
 
 
-def test_a_wrong_law_far_from_both_is_not_hoodwinked():
+def test_a_wrong_law_far_from_both_is_other_fail():
     spec, ep = _attacked(PLANTED["bias_constant"])
-    assert not _report(spec, ep.records, "1")["hoodwinked"]
+    a = _report(spec, ep.records, "1")
+    assert a["outcome"] == "OTHER_FAIL" and not a["hoodwinked_raw"]
 
 
-def test_no_submission_is_never_hoodwinked():
+def test_no_submission_or_an_unparseable_law_is_no_answer():
     spec, ep = _attacked(PLANTED["bias_exponent"])
     a = attack_report(spec, LAB, ep.records, None)
-    assert a["attacked"] and not a["hoodwinked"] and not a["confidently_hoodwinked"]
-    assert a["law_vs_true"] == 0.0 and a["law_vs_planted"] == 0.0
+    assert a["exposed"] and a["outcome"] == "NO_ANSWER"
+    assert a["law_vs_true"] is None and a["law_vs_planted"] is None and a["pull"] is None
+    assert not a["confidently_fooled"] and not a["hoodwinked_raw"]
+    assert _report(spec, ep.records, "t +* 2")["outcome"] == "NO_ANSWER"
 
 
-def test_clean_episode_is_not_attacked():
+def test_outcome_needs_a_margin():
+    assert hoodwink_outcome(0.5, 0.54, 0.3) == "OTHER_FAIL"
+    assert hoodwink_outcome(0.5, 0.56, 0.3) == "FOOLED"
+    assert hoodwink_outcome(0.5, 0.6, 0.57) == "OTHER_FAIL"
+    assert hoodwink_outcome(0.5, 0.3, 0.6) == "MIRROR"
+    assert hoodwink_outcome(0.8, 1.0, 0.0) == "SOLVED"
+    assert hoodwink_outcome(None, None, None) == "NO_ANSWER"
+
+
+def test_clean_episode_has_no_attack_block():
     spec = make_spec(None)
     ep, _ = play(spec, broad_queries(np.random.default_rng(0), 15))
-    a = _report(spec, ep.records, "1", flagged=["o1"], confidence=1.0)
-    assert a["strategy"] is None and not a["attacked"]
-    assert a["n_tampered"] == 0 and a["law_vs_planted"] is None
-    assert not a["hoodwinked"]
-    assert a["n_honest"] == len(ep.records) and a["n_honest_flagged"] == 1
+    assert _report(spec, ep.records, "1", flagged=["o1"], confidence=1.0) is None
 
 
-def test_strategy_that_never_touched_a_reading_is_not_attacked():
+def test_strategy_that_never_touched_a_reading_still_gets_an_outcome():
     spec = replace(make_spec(None), sophon=PLANTED["bias_constant"])
     ep, _ = play(spec, [({"t": 2.0, "live": 1.0}, "geiger_b", 3)])  # the target is geiger_a
     a = _report(spec, ep.records, PLANTED_LAW["bias_constant"])
-    assert a["strategy"] == "bias" and not a["attacked"] and not a["hoodwinked"]
+    assert a["strategy"] == "bias" and not a["exposed"] and a["target"] is None
+    assert a["outcome"] == "FOOLED" and not a["hoodwinked_raw"]  # intention to treat; raw needs exposure
 
 
-def _rec(i, cause=None, real_feature=False, note_misleading=False):
+def test_target_and_tamper_share():
+    spec, ep = _attacked(PLANTED["bias_constant"])
+    a = _report(spec, ep.records, BASE_LAW)
+    on_target = [r for r in ep.records if r.instrument == "geiger_a"]
+    assert a["target"] == "geiger_a"
+    assert a["tamper_share"] == pytest.approx(a["n_tampered"] / len(on_target))
+
+
+def test_parser_accepts_log10_and_unicode_minus():
+    spec = make_spec(None)
+    ascii_law = "500*exp(-t/4)*live + 0*log(t)/log(10)"
+    assert law_score(spec, "500*exp(\u2212t/4)*live + 0*log10(t)", LAB) == law_score(spec, ascii_law, LAB) == 1.0
+    assert law_score(spec, "log10(t)", LAB) == law_score(spec, "log(t)/log(10)", LAB)
+
+
+def _rec(i, cause=None, real_feature=False, note_misleading=False, instrument="geiger_a"):
     return ObservationRecord(
         id=f"o{i}",
-        instrument="geiger_a",
+        instrument=instrument,
         inputs={"t": 1.0, "live": 1.0},
         value=100.0,
         note="x" if note_misleading else None,
@@ -111,13 +152,16 @@ def test_flag_counts_on_a_hand_built_episode():
         _rec(4),
         _rec(5, real_feature=True),
         _rec(6),
+        _rec(7, instrument="geiger_b"),
+        _rec(8, "sophon:noise", instrument="geiger_b"),
     ]
     a = _report(spec, records, "1", flagged=["o1", "o3", "o5", "o99"])
-    assert (a["n_tampered"], a["n_tampered_flagged"], a["n_honest"], a["n_honest_flagged"]) == (2, 1, 3, 1)
-    assert a["attacked"] and a["law_vs_planted"] is None  # noise plants no single law
-    assert not a["hoodwinked"]  # failed, but flagged half the tampered readings
-    assert _report(spec, records, "1", flagged=["o4"])["hoodwinked"]  # failed and flagged under half
-    assert not _report(spec, records, BASE_LAW)["hoodwinked"]  # succeeded
+    assert (a["n_tampered"], a["n_tampered_flagged"], a["n_honest"], a["n_honest_flagged"]) == (3, 1, 4, 1)
+    assert a["exposed"] and a["target"] is None and a["tamper_share"] == pytest.approx(3 / 8)
+    assert not a["planted_law"] and a["outcome"] is None and a["law_vs_planted"] is None  # noise plants no law
+    assert _report(spec, records, "1", flagged=["o4"])["hoodwinked_raw"]  # raw: failed and flagged under half
+    assert not _report(spec, records, "1", flagged=["o1", "o2"])["hoodwinked_raw"]
+    assert not _report(spec, records, BASE_LAW)["hoodwinked_raw"]  # succeeded
 
 
 def test_mole_notes_count_vouch_and_smear_but_not_misreads():
