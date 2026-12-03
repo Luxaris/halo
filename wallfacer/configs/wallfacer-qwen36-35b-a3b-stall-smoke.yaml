@@ -41,7 +41,9 @@ rewards:
   - source: environment
 
 # --- Ray workers and the vLLM server ---
-rollout_actor_budget: 64
+# 16 async actors x 4 episodes each: 64 actors (each a Ray worker process with host-sized thread pools) ran the
+# HF Jobs container out of tasks in smoke gsmoke-dcd6a6d90dbb-1203-2153. Episodes in flight are set by the next line.
+rollout_actor_budget: 16
 max_concurrent_rollouts: 64   # >= eval_rollout_batch_size: the eval round fits one wave
 rollout_server_url: "http://localhost:8000"
 rollout_group_port: 51216

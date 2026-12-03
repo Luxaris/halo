@@ -1,0 +1,41 @@
+{
+  "pass": false,
+  "checks": {
+    "weight_sync": {
+      "value": null,
+      "rule": "step 1 logged and a step >= 1 logs phase_time/sync_s > 0 (value: the first such step)",
+      "pass": false
+    },
+    "invalid_episodes": {
+      "value": null,
+      "pass_if": "< 0.1",
+      "rule": "mean episode/error_rate",
+      "pass": false
+    },
+    "parse_error_turns": {
+      "value": null,
+      "pass_if": "< 0.05",
+      "rule": "sum episode/unparsed_call_turns / sum episode/turns",
+      "pass": false
+    },
+    "within_group_std": {
+      "value": null,
+      "pass_if": "> 0.05",
+      "rule": "mean reward/within_group_std",
+      "pass": false
+    },
+    "peak_mem_frac": {
+      "value": 0.5177,
+      "pass_if": "< 0.9",
+      "rule": "max(cuda_peak_frac, nvidia-smi peak)",
+      "pass": true
+    },
+    "usd_per_step": {
+      "value": null,
+      "pass_if": "<= 2.5",
+      "rule": "median of 0 steady step seconds x $10/h",
+      "pass": false
+    }
+  },
+  "train_steps": 0
+}

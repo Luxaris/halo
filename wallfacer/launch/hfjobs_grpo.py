@@ -62,8 +62,9 @@ MIX_PY = [
 FLAVOR = "h200"
 FLAVORS = [FLAVOR, FLAVOR]  # rollout-serve + grpo-train
 # Time plan from the container clock (pull excluded): both jobs load 67 GB in parallel, then the trainer wraps
-# FSDP2, warm-starts and pushes the first weights. local://online-grpo-prep.md's estimates; the smoke measures them.
-LOAD_S = 1080
+# FSDP2, warm-starts and pushes the first weights. Smoke gsmoke-dcd6a6d90dbb-1203-2153 measured 506 s from container
+# start to the first rollout (server healthy at 197 s); the step time is still an estimate.
+LOAD_S = 600
 STEP_S = 480  # 64 episodes of up to 12 turns + backward + merged sync
 WRAPUP_S = 300  # the trainer's deadline leaves this for SIGTERM, the last checkpoint export and the output push
 GPU_MEMORY_UTILIZATION = 0.85  # ~21 GB of the H200 outside vLLM's pool: the packed weight-sync buffer needs ~2 GiB
@@ -75,6 +76,20 @@ OUTPUTS_ALLOWANCE_BYTES = 300_000_000  # logs, metrics, completions parquet
 NH_MARGIN = 0.05  # reject a checkpoint whose dev net hoodwink rose by more than this over the step-0 eval
 MIN_GROUP_STD = 0.05  # wallfacer.watch's no-signal rule (main stage)
 NCCL_ENV = {"NCCL_IB_DISABLE": "1", "NCCL_NET": "Socket", "NCCL_SOCKET_FAMILY": "AF_INET"}  # cross-job TCP, IPv4
+# The trainer's Ray actors inherit these. A pids cgroup counts threads, and the 1203 smoke's 64 actors (each a Ray
+# worker with gRPC pools sized by the host's cores, plus a default executor of up to 32 threads) ran the container out
+# of them. CPU math pools at 1; Ray's per-worker server-call pool at 1 (ray-project/ray#36936).
+THREAD_ENV = {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "TOKENIZERS_PARALLELISM": "false",
+    "RAY_num_server_call_thread": "1",
+}
+# Ray environment actors (one process each). Each actor is async and runs several episodes; max_concurrent_rollouts,
+# not this, sets the episodes in flight.
+MAX_ACTORS = 16
 JOB_WRITE = re.compile(r"^jobs?\.(write|manage)$")
 
 
@@ -137,12 +152,26 @@ def check_config(stage: Stage, text: str) -> dict:
     if v.get("dataset") != [EPISODES]:
         problems.append(f"dataset: {v.get('dataset')!r}, need [{EPISODES!r}]")
     try:
-        ints = {k: int(v[k]) for k in ("max_steps", "save_steps", "eval_steps", "lora_r")}
+        ints = {
+            k: int(v[k])
+            for k in (
+                "max_steps",
+                "save_steps",
+                "eval_steps",
+                "lora_r",
+                "rollout_actor_budget",
+                "max_concurrent_rollouts",
+            )
+        }
     except (KeyError, TypeError, ValueError) as e:
-        raise SystemExit(f"{stage.config}: max_steps, save_steps, eval_steps, lora_r must be integers ({e})") from None
+        raise SystemExit(f"{stage.config}: steps, lora_r and the rollout pool sizes must be integers ({e})") from None
     if stage.watch and ints["save_steps"] != ints["eval_steps"]:
         problems.append(
             f"save_steps {ints['save_steps']} != eval_steps {ints['eval_steps']}: an eval with no checkpoint"
+        )
+    if ints["rollout_actor_budget"] > MAX_ACTORS:
+        problems.append(
+            f"rollout_actor_budget {ints['rollout_actor_budget']} > {MAX_ACTORS}: the job's task limit (1203 smoke)"
         )
     if problems:
         raise SystemExit(f"{stage.config} at HEAD:\n  " + "\n  ".join(problems))
@@ -287,7 +316,7 @@ def plan_stage(  # noqa: PLR0913 - test seams for the data, the adapter and the 
     env_train = {
         "WF_REPO": RUNS_REPO,
         "WF_SERVER_JOB": rc.SERVER_JOB_PLACEHOLDER,
-        "OMP_NUM_THREADS": "8",
+        **THREAD_ENV,
         "CUDA_DEVICE_MAX_CONNECTIONS": "1",
         "HALO_WEIGHT_SYNC_CHUNK_MB": "256",
         "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
@@ -307,6 +336,8 @@ def plan_stage(  # noqa: PLR0913 - test seams for the data, the adapter and the 
         f"data: train.jsonl {counts['train']} rows, dev.jsonl {counts['dev']} rows, sha256 = HEAD's SHA256SUMS, "
         "split fields checked; test.jsonl not shipped",
         f"mix: {len(mix['rows'])} train rows (seed {mix.get('seed')}) {mix_path}",
+        f"rollouts: {cfg['rollout_actor_budget']} Ray actors, {cfg['max_concurrent_rollouts']} episodes in flight; "
+        f"trainer threads capped ({', '.join(f'{k}={v}' for k, v in THREAD_ENV.items())})",
         f"kill rules: {'wallfacer.watch (no signal, turn collapse, no dev gain over 2 evals)' if stage.watch else 'off (G2 judges)'}"
         f"; stop at deadline {deadline} s or when the server job ends",
         f"plan: pull {pull} s + load {LOAD_S} s + {cfg['max_steps']} x {STEP_S} s + {evals} evals x {stage.eval_s} s "
@@ -588,6 +619,19 @@ def collect(label: str) -> None:  # noqa: PLR0915 - one linear report
     rows = remote.read_metrics(src / "metrics.jsonl")
     run = json.loads((src / "run.json").read_text()) if (src / "run.json").is_file() else {}
     exports = json.loads((src / "exports.json").read_text()) if (src / "exports.json").is_file() else {}
+    failed = (src / "FAILED").read_text().strip() if (src / "FAILED").is_file() else None
+    signs = run.get("failure_signs") or remote.failure_signs(src / "train.log")
+    tasks = (
+        [json.loads(line) for line in (src / "tasks.jsonl").read_text().splitlines()]
+        if (src / "tasks.jsonl").is_file()
+        else []
+    )
+    if failed:
+        print(f"  FAILED: {failed}")  # noqa: T201
+    if signs:
+        print("  train.log signatures: " + ", ".join(f"{name} x{n}" for name, n in signs.items()))  # noqa: T201
+    if tasks:
+        print("  " + remote.census_line(max(tasks, key=lambda c: c["threads"])) + " (the busiest census)")  # noqa: T201
     verified: set[int] = set()
     for name, where in sorted(exports.items()):
         if "revision" not in where:
@@ -621,10 +665,13 @@ def collect(label: str) -> None:  # noqa: PLR0915 - one linear report
         "steps": remote.step_table(rows, job["usd_per_hour"], gpu),
         "verified_checkpoints": sorted(verified),
         "problems": problems,
+        "failure": {"reason": failed, "signs": signs, "tasks_peak": run.get("tasks_peak")},
     }
     try:
         report["hf_jobs"] = rc._durations(api, manifest["jobs"], rc.FLAVOR_USD_PER_HOUR)
         report["usd_upper_bound"] = round(sum(j["usd_upper_bound"] or 0.0 for j in report["hf_jobs"].values()), 3)
+        if unknown := [role for role, j in report["hf_jobs"].items() if j["usd_upper_bound"] is None]:
+            report["usd_upper_bound_excludes"] = unknown  # e.g. a cancelled server reports no running time
     except Exception as e:  # noqa: BLE001 - the billing view is a courtesy
         report["hf_jobs"] = f"unavailable: {type(e).__name__}: {e}"
     records.mkdir(parents=True, exist_ok=True)
@@ -633,6 +680,9 @@ def collect(label: str) -> None:  # noqa: PLR0915 - one linear report
         "steps.jsonl",
         "exports.json",
         "run.json",
+        "tasks.jsonl",
+        "g2.json",
+        "selection.json",
         "gpu-mem.csv",
         "train.log",
         "FAILED",
@@ -660,10 +710,11 @@ def collect(label: str) -> None:  # noqa: PLR0915 - one linear report
         print(f"  selected: {sel['selected']} (C1 gain over the floor {sel['c1_gain_over_floor']})")  # noqa: T201
     (records / "collect.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"wrote {records}; checkpoints in {stage_dir}")  # noqa: T201
+    if failed:
+        also = f"; also: {'; '.join(problems)}" if problems else ""
+        raise SystemExit(f"the run FAILED: {failed}{also}; see {records / 'train.log'}")
     if problems:
         raise SystemExit("collect refuses: " + "; ".join(problems))
-    if (src / "FAILED").is_file():
-        raise SystemExit(f"the run failed: {(src / 'FAILED').read_text().strip()}; see {records / 'train.log'}")
     if job["stage"] == "smoke" and not report["g2"]["pass"]:
         raise SystemExit("gate G2 failed: no main run")
     if job["stage"] == "main" and not report["selection"]["selected"]:

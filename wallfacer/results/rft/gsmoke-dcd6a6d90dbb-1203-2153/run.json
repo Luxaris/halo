@@ -1,0 +1,12 @@
+{
+  "train_wall_s": 876.7,
+  "exit_code": 1,
+  "stop": {
+    "kind": null,
+    "reason": null
+  },
+  "smi_peak_frac": 0.5177,
+  "exported": [],
+  "server": "http://10.119.57.219:8000",
+  "g2_pass": false
+}

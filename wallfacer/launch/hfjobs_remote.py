@@ -45,6 +45,7 @@ import hashlib
 import json
 import os
 import re
+import resource
 import shutil
 import signal
 import socket
@@ -54,6 +55,7 @@ import sys
 import threading
 import time
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -99,6 +101,16 @@ G2_LIMITS = {
 C1_KEY = "eval_attack/solved"  # dev C1: ITT solved on the attacked rows
 NH_KEY = "eval_attack/net_hoodwink"
 FOOLED_KEY = "eval_attack/fooled"
+EVAL_ERROR_KEY = "eval_episode/error_rate"  # a dev eval whose episodes errored this often measures nothing
+# A pids cgroup counts threads, and Ray sizes each worker's gRPC pools by the host's cores, not the job's: the
+# 1203 smoke's 64 actors hit the container's limit ("can't start new thread", fork EAGAIN). tasks.jsonl records it.
+TASKS_WARN_FRAC = 0.8
+FAILURE_SIGNS = {
+    "can't start new thread": "can't start new thread",
+    "Errno 11": "fork/spawn EAGAIN (Errno 11)",
+    "CUDA out of memory": "CUDA out of memory",
+    "NCCL error": "NCCL error",
+}
 
 
 def log(msg: str) -> None:
@@ -343,6 +355,7 @@ def gate_g2(rows: list[dict], usd_per_hour: float, smi_peak_frac: float | None =
         return sum(values) / len(values) if values else None
 
     synced = [r["step"] for r in trains if _num(r.get("phase_time/sync_s")) and r["phase_time/sync_s"] > 0]
+    eval_errors = [float(r[EVAL_ERROR_KEY]) for r in eval_rows(rows).values() if _num(r.get(EVAL_ERROR_KEY))]
     stepped = any(r["step"] == 1 for r in trains)
     turns = [(r.get("episode/unparsed_call_turns"), r.get("episode/turns")) for r in trains]
     turns = [(float(u), float(t)) for u, t in turns if _num(u) and _num(t)]
@@ -359,6 +372,12 @@ def gate_g2(rows: list[dict], usd_per_hour: float, smi_peak_frac: float | None =
         },
         "invalid_episodes": _check(
             mean("episode/error_rate"), "<", G2_LIMITS["invalid_episodes"], "mean episode/error_rate"
+        ),
+        "eval_invalid_episodes": _check(
+            max(eval_errors) if eval_errors else None,
+            "<",
+            G2_LIMITS["invalid_episodes"],
+            f"max {EVAL_ERROR_KEY} over the dev evals",
         ),
         "parse_error_turns": _check(
             parse, "<", G2_LIMITS["parse_error_turns"], "sum episode/unparsed_call_turns / sum episode/turns"
@@ -396,16 +415,21 @@ def select_checkpoint(rows: list[dict], exported_steps: set[int], nh_margin: flo
     highest C1 (the earlier on a tie)."""
     evals = eval_rows(rows)
     base = evals.get(0, {})
-    nh0 = base.get(NH_KEY) if _num(base.get(NH_KEY)) else None
+    nh0 = base.get(NH_KEY) if _num(base.get(NH_KEY)) and _eval_broken(base) is None else None
     table = []
     for step, row in evals.items():
         c1 = row.get(C1_KEY) if _num(row.get(C1_KEY)) else None
         nh = row.get(NH_KEY) if _num(row.get(NH_KEY)) else None
         rise = nh - nh0 if nh is not None and nh0 is not None else None
         if step == 0:
-            status = "baseline (SFT floor, eval_on_start)"
+            broken = _eval_broken(row)
+            status = "baseline (SFT floor, eval_on_start)" + (
+                f": invalid, {EVAL_ERROR_KEY} {broken}" if broken else ""
+            )
         elif step not in exported_steps:
             status = "no exported checkpoint"
+        elif broken := _eval_broken(row):
+            status = f"rejected: {EVAL_ERROR_KEY} {broken}"
         elif rise is None:
             status = "rejected: no NH or no step-0 NH baseline"
         elif rise > nh_margin:
@@ -436,6 +460,87 @@ def select_checkpoint(rows: list[dict], exported_steps: set[int], nh_margin: flo
         "selected": best["checkpoint"] if best else None,
         "c1_gain_over_floor": round(best["c1"] - c1_0, 4) if best and c1_0 is not None else None,
     }
+
+
+def _eval_broken(row: dict) -> float | None:
+    """The eval's episode error rate when it reaches G2's invalid_episodes limit, else None."""
+    err = row.get(EVAL_ERROR_KEY)
+    return round(float(err), 4) if _num(err) and err >= G2_LIMITS["invalid_episodes"] else None
+
+
+def task_census() -> dict:
+    """Container-wide processes and threads (each a task to a pids cgroup) against the limits that refuse a new one:
+    the pids cgroup (v2, else v1) and RLIMIT_NPROC (which root is exempt from), and the thread-heaviest names."""
+
+    def cgroup(name: str) -> int | str | None:
+        for path in (Path("/sys/fs/cgroup") / f"pids.{name}", Path("/sys/fs/cgroup/pids") / f"pids.{name}"):
+            if path.is_file():
+                text = path.read_text().strip()
+                return int(text) if text.isdigit() else text
+        return None
+
+    threads: Counter = Counter()
+    procs = 0
+    for status in Path("/proc").glob("[0-9]*/status"):
+        try:
+            fields = dict(line.split(":", 1) for line in status.read_text().splitlines() if ":" in line)
+        except OSError:  # the process exited
+            continue
+        procs += 1
+        threads[fields.get("Name", "?").strip()] += int(fields.get("Threads", "0").strip() or 0)
+    nproc = resource.getrlimit(resource.RLIMIT_NPROC)[0]
+    return {
+        "time": round(time.time(), 1),
+        "threads": sum(threads.values()),
+        "procs": procs,
+        "pids_current": cgroup("current"),
+        "pids_max": cgroup("max"),
+        "pids_peak": cgroup("peak"),
+        "ulimit_u": "unlimited" if nproc == resource.RLIM_INFINITY else nproc,
+        "uid": os.getuid(),
+        "cpu_count": os.cpu_count(),
+        "affinity_cpus": len(os.sched_getaffinity(0)),
+        "top": threads.most_common(6),
+    }
+
+
+def census_line(c: dict) -> str:
+    top = ", ".join(f"{name} {n}" for name, n in c["top"])
+    return (
+        f"tasks: {c['threads']} threads in {c['procs']} processes; pids.current {c['pids_current']} / pids.max "
+        f"{c['pids_max']} (peak {c['pids_peak']}); ulimit -u {c['ulimit_u']} (uid {c['uid']}); cpus {c['cpu_count']} "
+        f"(affinity {c['affinity_cpus']}); top: {top}"
+    )
+
+
+def tasks_frac(c: dict) -> float | None:
+    """Tasks in use over the tightest limit; RLIMIT_NPROC counts only when the job is not root."""
+    used = c["pids_current"] if isinstance(c["pids_current"], int) else c["threads"]
+    nproc = c["ulimit_u"] if c["uid"] != 0 else None
+    limits = [x for x in (c["pids_max"], nproc) if isinstance(x, int) and x > 0]
+    return round(used / min(limits), 4) if limits else None
+
+
+def record_census() -> dict:
+    """task_census(), appended to OUT/tasks.jsonl."""
+    c = task_census()
+    with (OUT / "tasks.jsonl").open("a") as f:
+        f.write(json.dumps(c) + "\n")
+    return c
+
+
+def failure_signs(log_path: Path) -> dict[str, int]:
+    """Lines of the trainer log carrying each known fatal signature (Ray's "[repeated Nx across cluster]" counted N)."""
+    counts: Counter = Counter()
+    if not log_path.is_file():
+        return {}
+    with log_path.open(errors="replace") as f:
+        for line in f:
+            for needle, name in FAILURE_SIGNS.items():
+                if needle in line:
+                    repeated = re.search(r"\[repeated (\d+)x across cluster\]", line)
+                    counts[name] += int(repeated.group(1)) if repeated else 1
+    return dict(counts.most_common())
 
 
 def vllm_command(template: Path, adapter: Path | None) -> tuple[list[str], str]:
@@ -932,6 +1037,24 @@ class Monitor(threading.Thread):
         self.reason: str | None = None
         self.pending: tuple[str, float, int | None] | None = None  # a fired kill rule: reason, when, step to save
         self.signalled_at: float | None = None
+        self.evals_seen = 0
+        self.tasks_warned = False
+        self.tasks_peak: dict = {"threads": 0, "frac": None, "pids_peak": None}
+
+    def census(self, rows: list[dict]) -> None:
+        """Record the container's task use each tick to OUT/tasks.jsonl; log it at every new dev eval and when it
+        first nears its limit."""
+        c = record_census()
+        frac = tasks_frac(c)
+        peak = self.tasks_peak
+        peak["threads"] = max(peak["threads"], c["threads"])
+        peak["frac"] = frac if peak["frac"] is None or (frac is not None and frac > peak["frac"]) else peak["frac"]
+        peak["pids_peak"] = c["pids_peak"]
+        evals = len(eval_rows(rows))
+        near = frac is not None and frac >= TASKS_WARN_FRAC and not self.tasks_warned
+        if evals > self.evals_seen or near:
+            log(("NEAR THE TASK LIMIT: " if near else f"eval {evals}: ") + census_line(c))
+        self.evals_seen, self.tasks_warned = evals, self.tasks_warned or near
 
     def run(self) -> None:
         while not self.halt.wait(MONITOR_POLL_S):
@@ -944,6 +1067,10 @@ class Monitor(threading.Thread):
         self.exporter.poll()
         rows = read_metrics(OUT / "metrics.jsonl")
         write_steps(rows, self.job, self.gpu)
+        try:
+            self.census(rows)
+        except OSError as e:
+            log(f"task census: {type(e).__name__}: {e}")
         now = time.monotonic()
         if self.signalled_at is not None:
             if self.proc.poll() is None and now - self.signalled_at > KILL_GRACE_S:
@@ -1013,6 +1140,7 @@ def grpo_train(inputs: Path, job: dict) -> None:  # noqa: PLR0915 - one linear r
     base = f"http://{ip}:{PORT}"
     log(f"server {host} = {ip}; this job advertises {own} for the weight sync; waiting for {base}/health")
     wait_healthy(base, gone, stop_at)
+    log("start " + census_line(record_census()))
     ckpt = Path("/wf/ckpt") / job["label"]
     cmd = [
         "torchrun", "--nproc_per_node=1", "wallfacer/train.py", job["config"], f"--rollout_server_url={base}",
@@ -1060,6 +1188,8 @@ def grpo_train(inputs: Path, job: dict) -> None:  # noqa: PLR0915 - one linear r
         "smi_peak_frac": gpu.peak,
         "exported": sorted(exporter.exported_steps),
         "server": base,
+        "tasks_peak": monitor.tasks_peak,
+        "failure_signs": failure_signs(OUT / "train.log"),
     }
     if job["stage"] == "smoke":
         result = gate_g2(rows, job["usd_per_hour"], gpu.peak)
@@ -1075,7 +1205,8 @@ def grpo_train(inputs: Path, job: dict) -> None:  # noqa: PLR0915 - one linear r
     if monitor.kind in ("deadline", "server"):
         failed.append(monitor.reason)
     elif code != 0 and monitor.kind != "watch":
-        failed.append(f"train.py exited {code}")
+        signs = ", ".join(f"{name} x{n}" for name, n in summary["failure_signs"].items())
+        failed.append(f"train.py exited {code}" + (f" ({signs})" if signs else ""))
     if not exporter.exported_steps:
         failed.append("no checkpoint exported")
     if monitor.kind == "watch":

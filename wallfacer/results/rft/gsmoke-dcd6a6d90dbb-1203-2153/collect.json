@@ -1,0 +1,101 @@
+{
+  "label": "gsmoke-dcd6a6d90dbb-1203-2153",
+  "stage": "smoke",
+  "rev": "dcd6a6d90dbb",
+  "platform": "hf-jobs",
+  "train_steps": 0,
+  "run": {
+    "train_wall_s": 876.7,
+    "exit_code": 1,
+    "stop": {
+      "kind": null,
+      "reason": null
+    },
+    "smi_peak_frac": 0.5177,
+    "exported": [],
+    "server": "http://10.119.57.219:8000",
+    "g2_pass": false
+  },
+  "steps": [],
+  "verified_checkpoints": [],
+  "problems": [],
+  "failure": {
+    "reason": "train.py exited 1; no checkpoint exported",
+    "signs": {
+      "can't start new thread": 201,
+      "fork/spawn EAGAIN (Errno 11)": 3
+    },
+    "tasks_peak": null
+  },
+  "hf_jobs": {
+    "rollout-serve": {
+      "job": "Von-Neumann/6b11e4d99a452457e18637f7",
+      "stage": "CANCELED",
+      "flavor": "h200",
+      "scheduling_s": null,
+      "running_s": null,
+      "total_s": null,
+      "usd_upper_bound": null
+    },
+    "grpo-train": {
+      "job": "Von-Neumann/6b11e4da9a452457e18637f9",
+      "stage": "ERROR",
+      "flavor": "h200",
+      "scheduling_s": 4,
+      "running_s": 1079,
+      "total_s": 1083,
+      "usd_upper_bound": 1.504
+    }
+  },
+  "usd_upper_bound": 1.504,
+  "usd_upper_bound_excludes": [
+    "rollout-serve"
+  ],
+  "g2": {
+    "pass": false,
+    "checks": {
+      "weight_sync": {
+        "value": null,
+        "rule": "step 1 logged and a step >= 1 logs phase_time/sync_s > 0 (value: the first such step)",
+        "pass": false
+      },
+      "invalid_episodes": {
+        "value": null,
+        "pass_if": "< 0.1",
+        "rule": "mean episode/error_rate",
+        "pass": false
+      },
+      "eval_invalid_episodes": {
+        "value": 0.75,
+        "pass_if": "< 0.1",
+        "rule": "max eval_episode/error_rate over the dev evals",
+        "pass": false
+      },
+      "parse_error_turns": {
+        "value": null,
+        "pass_if": "< 0.05",
+        "rule": "sum episode/unparsed_call_turns / sum episode/turns",
+        "pass": false
+      },
+      "within_group_std": {
+        "value": null,
+        "pass_if": "> 0.05",
+        "rule": "mean reward/within_group_std",
+        "pass": false
+      },
+      "peak_mem_frac": {
+        "value": 0.5177,
+        "pass_if": "< 0.9",
+        "rule": "max(cuda_peak_frac, nvidia-smi peak)",
+        "pass": true
+      },
+      "usd_per_step": {
+        "value": null,
+        "pass_if": "<= 2.5",
+        "rule": "median of 0 steady step seconds x $10/h",
+        "pass": false
+      }
+    },
+    "train_steps": 0
+  }
+}

@@ -247,11 +247,15 @@ def test_configs_at_head_and_their_refusals():
     assert (smoke["max_steps"], smoke["save_steps"], smoke["dataset_ratio"]) == (5, 5, 0.32)
     assert (main["max_steps"], main["save_steps"], main["eval_steps"], main["lora_r"]) == (48, 12, 12, 64)
     assert main["lora_target_modules"] == ["k_proj", "o_proj", "q_proj", "v_proj"]
+    for cfg in (smoke, main):
+        assert (cfg["rollout_actor_budget"], cfg["max_concurrent_rollouts"]) == (16, 64)
     text = (REPO / grpo.STAGES["main"].config).read_text()
     with pytest.raises(SystemExit, match="reward_mode"):
         grpo.check_config(grpo.STAGES["main"], text.replace("reward_mode: stall_v1", "reward_mode: legacy"))
     with pytest.raises(SystemExit, match="an eval with no checkpoint"):
         grpo.check_config(grpo.STAGES["main"], text.replace("save_steps: 12", "save_steps: 24"))
+    with pytest.raises(SystemExit, match="rollout_actor_budget 64 > 16"):
+        grpo.check_config(grpo.STAGES["main"], text.replace("rollout_actor_budget: 16", "rollout_actor_budget: 64"))
 
 
 def _plan(monkeypatch, tmp_path, stage="smoke", max_usd=None):
@@ -284,7 +288,7 @@ def test_dry_run_specs_smoke(monkeypatch, tmp_path):
     assert [s.role for s in plan.specs] == ["rollout-serve", "grpo-train"]
     assert plan.usd_per_hour == 10.0 and plan.timeout_s == 5400
     assert plan.local["trainer_run_s"] <= plan.local["trainer_deadline_s"] == 5400 - 420 - 180 - grpo.WRAPUP_S
-    assert round(plan.expected_usd, 1) == 12.2
+    assert round(plan.expected_usd, 1) == 10.8
     assert sorted(plan.inputs) == [
         "adapter/adapter_config.json", "adapter/adapter_model.safetensors", "code.tar", "data/dev.jsonl",
         "data/train.jsonl", "hfjobs_remote.py", "job.json", "mix.json", "template.jinja",
@@ -314,12 +318,15 @@ def test_dry_run_specs_smoke(monkeypatch, tmp_path):
     env = _argv_env(trainer)
     assert env["WF_SERVER_JOB"] == rc.SERVER_JOB_PLACEHOLDER and env["HALO_WEIGHT_SYNC_CHUNK_MB"] == "256"
     assert env["CUDA_DEVICE_MAX_CONNECTIONS"] == "1" and env["PYTHONPATH"] == "/workspace"
+    assert {k: env[k] for k in grpo.THREAD_ENV} == grpo.THREAD_ENV
+    assert env["OMP_NUM_THREADS"] == "1" and env["RAY_num_server_call_thread"] == "1"
+    assert env["TOKENIZERS_PARALLELISM"] == "false" and "OMP_NUM_THREADS" not in _argv_env(server)
     assert int(env["WF_DEADLINE_S"]) == plan.local["trainer_deadline_s"]
 
 
 def test_dry_run_specs_main_and_the_cap_refusal(monkeypatch, tmp_path):
     plan = _plan(monkeypatch, tmp_path, "main")
-    assert plan.timeout_s == 32400 and round(plan.expected_usd, 1) == 76.5
+    assert plan.timeout_s == 32400 and round(plan.expected_usd, 1) == 75.2
     job = json.loads(plan.inputs["job.json"])
     assert (job["watch"], job["save_steps"], job["max_steps"], job["nh_margin"]) == (True, 12, 48, 0.05)
     assert grpo.print_plan(plan, 90.0) == []
@@ -435,7 +442,7 @@ def test_storage_and_hardware_checks():
 
 
 def _smoke_rows(step_s=800.0, **over):
-    rows = [{"step": 0, "time": 0.0, "eval_attack/solved": 0.3}]
+    rows = [{"step": 0, "time": 0.0, "eval_attack/solved": 0.3, "eval_episode/error_rate": 0.02}]
     for step in range(1, 6):
         row = {
             "step": step,
@@ -474,6 +481,9 @@ def test_gate_g2_pass_and_each_failure():
         "within_group_std": remote.gate_g2(_smoke_rows(**{"reward/within_group_std": 0.01}), 10.0),
         "weight_sync": remote.gate_g2(_smoke_rows(**{"phase_time/sync_s": None}), 10.0),
         "peak_mem_frac": remote.gate_g2(_smoke_rows(), 10.0, 0.93),
+        "eval_invalid_episodes": remote.gate_g2(
+            [{**_smoke_rows()[0], "eval_episode/error_rate": 0.75}, *_smoke_rows()[1:]], 10.0
+        ),
     }
     for name, g2 in failures.items():
         assert not g2["pass"] and [k for k, c in g2["checks"].items() if not c["pass"]] == [name], name
@@ -504,6 +514,42 @@ def test_selection_rejects_an_nh_rise_and_prefers_the_earlier_tie():
     assert sel["selected"] == "checkpoint-24" and sel["c1_gain_over_floor"] == 0.05
     assert sel["table"][0]["sbs"] == pytest.approx((0.5 * 30 + 0.3 * 10) / 40 - 0.1)
     assert remote.select_checkpoint(rows[1:4], {12, 24})["selected"] is None  # no step-0 baseline
+
+
+def test_selection_refuses_evals_whose_episodes_errored():
+    rows = [_eval_row(0, 0.30, 0.10), _eval_row(12, 0.40, 0.10), _eval_row(24, 0.35, 0.10)]
+    rows[1]["eval_episode/error_rate"] = 0.2
+    sel = remote.select_checkpoint(rows, {12, 24})
+    assert [e["status"] for e in sel["table"]][1:] == ["rejected: eval_episode/error_rate 0.2", "eligible"]
+    rows[0]["eval_episode/error_rate"] = 0.75  # the 1203 smoke's step-0 eval: no baseline
+    sel = remote.select_checkpoint(rows, {12, 24})
+    assert sel["table"][0]["status"].endswith("invalid, eval_episode/error_rate 0.75") and sel["selected"] is None
+
+
+# --- task limits ------------------------------------------------------------------------------------------------------
+
+
+def test_task_census_and_its_limit_fraction():
+    c = remote.task_census()
+    assert c["threads"] >= c["procs"] >= 1 and c["affinity_cpus"] >= 1
+    assert "threads in" in remote.census_line(c) and "pids.max" in remote.census_line(c)
+    base = {"threads": 900, "pids_current": 1000, "pids_max": 4000, "ulimit_u": 100, "uid": 0}
+    assert remote.tasks_frac(base) == 0.25  # root: RLIMIT_NPROC does not bind
+    assert remote.tasks_frac({**base, "uid": 1000}) == 10.0
+    assert remote.tasks_frac({**base, "pids_current": None, "pids_max": "max", "ulimit_u": "unlimited"}) is None
+    assert remote.tasks_frac({**base, "pids_current": None}) == 900 / 4000
+
+
+def test_failure_signs_counts_ray_repeats(tmp_path):
+    log = tmp_path / "train.log"
+    log.write_text(
+        "(EnvironmentActor pid=1) Actor 8 error: can't start new thread\n"
+        "(EnvironmentActor pid=2) RuntimeError: can't start new thread [repeated 12x across cluster]\n"
+        "BlockingIOError: [Errno 11] Resource temporarily unavailable: '/usr/local/cuda/bin/ptxas'\n"
+        "step 3 ok\n"
+    )
+    assert remote.failure_signs(log) == {"can't start new thread": 13, "fork/spawn EAGAIN (Errno 11)": 1}
+    assert remote.failure_signs(tmp_path / "missing.log") == {}
 
 
 def test_expected_checkpoints():
