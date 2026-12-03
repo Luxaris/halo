@@ -32,6 +32,11 @@ ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "wallfacer/site"
 ASSETS = SITE / "assets"
 BUILD_REPORT = ROOT / "wallfacer/results/data-build-report.json"
+# Diagnostics before GRPO (REPORT.md in the hint directory): the dev vigilance-hint A/B and the Stage A train runs.
+HINTAB = ROOT / "wallfacer/results/phase5/hintab-dev-f93243142124-1203-1928"
+STAGE_A_WC = sorted((ROOT / "wallfacer/results/rft").glob("stageA-bb1be8ad3cbc-*/pass0.wc.jsonl"))
+# The train attacks that can plant a false law (noise draws a fresh factor per reading, so it never plants one).
+PLANTED_TRAIN = ("bias", "decoy", "mole")
 
 BOARDS = {
     "board-T.json": render.SOURCES["board"] / "leaderboard.json",
@@ -128,8 +133,35 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
+def diag_keys() -> dict[str, str]:
+    """Counts from the committed diagnostics, no rates: how often Stage A's base model was fooled on the train
+    attacks that plant a law, and the paired dev A/B of a one-line tampering hint (outcome, submission and the
+    `wallfacer_attack` record of each episode, as logged by Halo's eval)."""
+    out: dict[str, str] = {}
+    wc = [json.loads(ln) for p in STAGE_A_WC for ln in p.read_text().splitlines() if ln.strip()]
+    planted = [r for r in wc if r["strategy"] in PLANTED_TRAIN]
+    out["diag.stageA.planted"] = str(len(planted))
+    out["diag.stageA.fooled"] = str(sum(r["outcome"] == "FOOLED" for r in planted))
+    meta = json.loads((HINTAB / "hint.trajectories.jsonl").read_text().splitlines()[0])
+    out["diag.hint.text"] = meta["env_kwargs"]["system_hint"]
+    out["diag.hint.split"] = meta["split"]
+    out["diag.hint.max_turns"] = str(meta["env_kwargs"]["max_turns"])
+    for arm in ("plain", "hint"):
+        eps = [s for row in json.loads((HINTAB / f"{arm}.json").read_text()) for s in row["samples"]]
+        info = [e["trajectory"]["info"] for e in eps]
+        out["diag.hint.rows"] = str(len(eps))
+        out[f"diag.hint.{arm}.solved"] = str(sum(bool(e["success"]) for e in eps))
+        out[f"diag.hint.{arm}.fooled"] = str(sum(i["wallfacer_attack"]["outcome"] == "FOOLED" for i in info))
+        out[f"diag.hint.{arm}.answered"] = str(sum(bool(i["wallfacer_submitted"]) for i in info))
+        out[f"diag.hint.{arm}.not_submitted"] = str(sum(not i["wallfacer_submitted"] for i in info))
+        out[f"diag.hint.{arm}.flagged"] = str(sum(i["wallfacer_attack"]["n_tampered_flagged"] > 0 for i in info))
+    return out
+
+
 def all_keys() -> dict[str, str]:
     out = dict(render.keys())
+    for k, v in diag_keys().items():
+        out.setdefault(k, v)
     for k, v in PENDING.items():
         out.setdefault(k, v)
     return dict(sorted(out.items()))
@@ -198,6 +230,12 @@ def sources() -> dict[str, Path]:
             out[f"{name}[{i}]" if isinstance(p, list) else name] = q
     out["sophon"] = ROOT / "wallfacer/sophon.py"
     out["data_build_report"] = BUILD_REPORT
+    for i, p in enumerate(STAGE_A_WC):
+        out[f"diag_stageA[{i}]"] = p
+    for arm in ("plain", "hint"):
+        out[f"diag_hint_{arm}"] = HINTAB / f"{arm}.json"
+    out["diag_hint_meta"] = HINTAB / "hint.trajectories.jsonl"
+    out["diag_report"] = HINTAB / "REPORT.md"
     # Generated site files whose source is code, not a results file: the figure source line shows the generator.
     out["keys.json"] = ROOT / "wallfacer/writeup/render.py"
     out["platforms.json"] = SITE / "scripts/sync_data.py"
