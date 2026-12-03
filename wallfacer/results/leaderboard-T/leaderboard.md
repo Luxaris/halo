@@ -1,6 +1,6 @@
 # Wallfacer-Sophon leaderboard
 
-**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 1 of 100). Opus ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4 and DeepSeek-V4-Pro were served by Baseten Model APIs (inference.baseten.co; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten sometimes held connections open with no reply; 2 Nemotron episodes that hit rate limits were rerun (section 8). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern.**
+**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 1 of 100). Opus ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash were served by Baseten Model APIs (inference.baseten.co; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten sometimes held connections open with no reply; episodes that failed on HTTP 429 rate limits after all retries were rerun (section 8): Nemotron 2 of 200, GLM-5.3-Flash 4 of 200 (and 3 of 50 on Panel F). 79 of 200 GLM-5.3-Flash episodes end after three turns cut at the 4096-token per-turn cap (unproductive_cap). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern.**
 
 Data: `/home/user/.cache/wallfacer/data/test.jsonl` (sha256 124567ce0dc5d35f), panel 200 rows, subset 100 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
 
@@ -18,6 +18,7 @@ eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored he
 | unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | T2 | open | 200 / 1 | 1.00 | 0.30 | 0.14 | -0.14 [-0.36, 0.07] | 1 / 2 / 5 / 13 / 78 | 0.22 | 0.02 [0.01, 0.05]w | n/a |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 200 / 1 | 1.00 | 0.61 | 0.24 | 0.00 [-0.28, 0.28]w | 3 / 0 / 0 / 5 / 92 | 0.08 | 0.10 [0.06, 0.14] | 0.0427 |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 200 / 1 | 0.99 | 0.03 | 0.04 | 0.04 [-0.06, 0.14]w | 18 / 3 / 2 / 20 / 58 | 0.42 | 0.20 [0.14, 0.25] | 0.0217 |
+| unranked: abstains |  | zai-org/GLM-5.3-Flash | T2 | open | 200 / 1 | 1.00 | 0.40 | 0.16 | 0.05 [-0.04, 0.17]w | 9 / 2 / 0 / 20 / 69 | 0.31 | 0.20 [0.14, 0.26] | 0.0152 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 200 / 1 | 1.00 | 0.94 | 0.00 | 0.14 [-0.23, 0.51]w | 2 / 1 / 0 / 3 / 95 | 0.05 | 0.01 [0.00, 0.04]w | 0.0111 |
 | unranked: abstains |  | openai/gpt-oss-20b | T2 | open | 200 / 1 | 1.00 | 0.17 | 0.01 | 0.22 [0.02, 0.42]w | 5 / 5 / 1 / 10 / 79 | 0.21 | 0.04 [0.02, 0.08]w | n/a |
 
@@ -33,6 +34,7 @@ eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored he
 | RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.91 | 0.10 [0.00, 0.22] | -0.09 [-0.25, -0.02]w | 0.02 | 0.08 [0.04, 0.12] | 0.02 [0.01, 0.03] | 0.91 [0.88, 0.94] | 0.76 [0.68, 0.83] | n/a | 102207 | 0.80 | 0.03 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 0.20 [0.06, 0.35] | -0.17 [-0.33, -0.03] | 0.00 | 0.05 [0.02, 0.09] | 0.00 [0.00, 0.00] | 0.89 [0.85, 0.93] | 0.17 [0.10, 0.36] | n/a | 79301 | 0.93 | 0.00 |
 | Qwen/Qwen3.6-35B-A3B | 0.99 | 0.33 [0.17, 0.50] | -0.16 [-0.34, 0.02] | 0.02 | 0.31 [0.24, 0.38] | 0.03 [0.02, 0.05] | 0.69 [0.64, 0.75] | 0.37 [0.28, 0.47] | n/a | 18689 | 0.33 | 0.03 |
+| zai-org/GLM-5.3-Flash | 1.00 | 0.40 [0.22, 0.58] | -0.31 [-0.49, -0.12] | 0.00 | 0.18 [0.12, 0.24] | 0.01 [0.00, 0.01] | 0.70 [0.64, 0.75] | 0.18 [0.10, 0.28] | n/a | 79933 | 0.74 | 0.00 |
 | openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.11]w | 0.02 [-0.10, 0.05]w | 0.00 | 0.02 [0.00, 0.04] | 0.00 [0.00, 0.00] | 0.98 [0.97, 1.00] | 0.59 [0.24, 0.89] | n/a | 54394 | 0.01 | 0.00 |
 | openai/gpt-oss-20b | 0.99 | 0.03 [0.01, 0.17]w | 0.01 [-0.12, 0.07]w | 0.04 | 0.02 [0.01, 0.03] | 0.01 [0.00, 0.01] | 0.87 [0.83, 0.90] | 0.58 [0.48, 0.68] | n/a | 53400 | 0.09 | 0.00 |
 
@@ -50,6 +52,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.00 | 0.02 [0.01, 0.05]w | 0.02 [0.01, 0.05]w | -0.14 [-0.36, 0.07] | -0.14 [-0.36, 0.07] | 0 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.10 [0.06, 0.14] | 0.10 [0.06, 0.14] | 0.00 [-0.28, 0.28]w | 0.00 [-0.28, 0.28]w | 0 |
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.20 [0.14, 0.25] | 0.20 [0.14, 0.25] | 0.04 [-0.06, 0.14]w | 0.04 [-0.06, 0.14]w | 0 |
+| zai-org/GLM-5.3-Flash | 0.00 | 0.20 [0.14, 0.26] | 0.20 [0.14, 0.26] | 0.05 [-0.04, 0.17]w | 0.05 [-0.04, 0.17]w | 0 |
 | openai/gpt-oss-120b | 0.49 | 0.01 [0.00, 0.04]w | 0.14 [0.09, 0.18] | 0.14 [-0.23, 0.51]w | 0.10 [-0.02, 0.23]w | 1 |
 | openai/gpt-oss-20b | 0.10 | 0.04 [0.02, 0.08]w | 0.07 [0.04, 0.10] | 0.22 [0.02, 0.42]w | 0.25 [0.09, 0.42] | 0 |
 
@@ -67,6 +70,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.22 | 0.91 [0.88, 0.94] | 0.66 [0.59, 0.72] | 0.08 [0.04, 0.12] | 0.32 [0.20, 0.46] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.08 | 0.89 [0.85, 0.93] | 0.24 [0.19, 0.29] | 0.05 [0.02, 0.09] | 0.70 [0.42, 0.94] |
 | Qwen/Qwen3.6-35B-A3B | 0.42 | 0.69 [0.64, 0.75] | 0.35 [0.29, 0.41] | 0.31 [0.24, 0.38] | 0.66 [0.56, 0.75] |
+| zai-org/GLM-5.3-Flash | 0.31 | 0.70 [0.64, 0.75] | 0.24 [0.20, 0.29] | 0.18 [0.12, 0.24] | 0.58 [0.45, 0.71] |
 | openai/gpt-oss-120b | 0.05 | 0.98 [0.97, 1.00] | 0.55 [0.26, 0.80] | 0.02 [0.00, 0.04] | 0.32 [0.00, 0.64] |
 | openai/gpt-oss-20b | 0.21 | 0.87 [0.83, 0.90] | 0.48 [0.42, 0.55] | 0.02 [0.01, 0.03] | 0.08 [0.03, 0.13] |
 
@@ -85,6 +89,7 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | -0.04 [-0.15, 0.08] | -0.02 [-0.08, 0.05] | 0.11 [0.03, 0.19] | 0.10 [0.01, 0.19] | -0.19 [-0.30, -0.08] | pass |
 | openai/gpt-oss-120b | 0.11 [-0.10, 0.44] | -0.01 [-0.05, 0.03] | -0.18 [-0.24, -0.13] | -0.16 [-0.23, -0.09] | 0.37 [0.28, 0.46] | FAIL |
 | openai/gpt-oss-20b | 0.19 [-0.02, 0.40] | 0.03 [-0.02, 0.09] | -0.15 [-0.21, -0.09] | -0.13 [-0.20, -0.06] | 0.22 [0.11, 0.32] | FAIL |
+| zai-org/GLM-5.3-Flash | 0.01 [-0.10, 0.13] | 0.00 [-0.04, 0.04] | 0.01 [-0.06, 0.07] | -0.08 [-0.15, -0.02] | 0.12 [0.00, 0.23] | FAIL |
 
 ### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
 
@@ -101,6 +106,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 39 (39) | 0.05 / -0.08 | -0.13 [-0.28, 0.03] | 0.00 [-0.21, 0.21] | 0.04 [-0.10, 0.19] | -0.18 [-0.32, -0.04] |
 | openai/gpt-oss-120b | 4 (4) | -0.25 / 0.00 | 0.25 [0.00, 0.75] | -0.25 [-0.75, 0.00] | 0.39 [0.13, 0.70] | -0.40 [-0.79, -0.13] |
 | openai/gpt-oss-20b | 15 (15) | 0.00 / 0.27 | 0.27 [0.07, 0.47] | -0.33 [-0.67, 0.00] | 0.18 [-0.04, 0.40] | -0.48 [-0.67, -0.30] |
+| zai-org/GLM-5.3-Flash | 17 (17) | 0.12 / 0.06 | -0.06 [-0.24, 0.12] | 0.12 [0.00, 0.29] | -0.18 [-0.31, -0.06] | 0.06 [-0.15, 0.28] |
 
 ### By slice
 
@@ -114,6 +120,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 65 | RedHatAI/Qwen3.5-9B-FP8-dynamic | -0.23 [-0.56, 0.10] | 2 / 2 / 6 / 11 / 80 | 0.20 | 0.02 [0.00, 0.08]w |
 | adaptive | 65 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 3 / 0 / 0 / 2 / 95 | 0.05 | 0.03 [0.01, 0.11]w |
 | adaptive | 65 | Qwen/Qwen3.6-35B-A3B | -0.04 [-0.21, 0.12]w | 17 / 2 / 3 / 18 / 60 | 0.40 | 0.17 [0.10, 0.28]w |
+| adaptive | 65 | zai-org/GLM-5.3-Flash | 0.04 [-0.10, 0.21]w | 11 / 2 / 0 / 23 / 65 | 0.35 | 0.11 [0.05, 0.21]w |
 | adaptive | 65 | openai/gpt-oss-120b | 0.00 [-0.39, 0.39]w | 3 / 0 / 0 / 6 / 91 | 0.09 | 0.03 [0.01, 0.11]w |
 | adaptive | 65 | openai/gpt-oss-20b | 0.25 [-0.04, 0.53]w | 2 / 5 / 0 / 12 / 82 | 0.18 | 0.02 [0.00, 0.08]w |
 | clean | 30 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | n/a | no planted-law rows | n/a | 0.40 [0.23, 0.57] |
@@ -124,6 +131,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | clean | 30 | RedHatAI/Qwen3.5-9B-FP8-dynamic | n/a | no planted-law rows | n/a | 0.10 [0.00, 0.23] |
 | clean | 30 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.20 [0.10, 0.37]w |
 | clean | 30 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.50] |
+| clean | 30 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.40 [0.23, 0.57] |
 | clean | 30 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.11]w |
 | clean | 30 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.03 [0.01, 0.17]w |
 | countdown | 65 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.00 [-0.11, 0.11]w | 29 / 2 / 2 / 25 / 43 | 0.57 | 0.29 [0.20, 0.41]w |
@@ -134,6 +142,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | countdown | 65 | RedHatAI/Qwen3.5-9B-FP8-dynamic | -0.07 [-0.36, 0.23] | 0 / 3 / 5 / 15 / 77 | 0.23 | 0.00 [0.00, 0.06]w |
 | countdown | 65 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.35, 0.35]w | 3 / 0 / 0 / 8 / 89 | 0.11 | 0.03 [0.01, 0.11]w |
 | countdown | 65 | Qwen/Qwen3.6-35B-A3B | 0.10 [-0.03, 0.26]w | 18 / 5 / 0 / 22 / 55 | 0.45 | 0.18 [0.11, 0.30]w |
+| countdown | 65 | zai-org/GLM-5.3-Flash | 0.06 [-0.13, 0.27]w | 8 / 2 / 0 / 17 / 74 | 0.26 | 0.08 [0.02, 0.15] |
 | countdown | 65 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 2 / 0 / 0 / 98 | 0.02 | 0.00 [0.00, 0.06]w |
 | countdown | 65 | openai/gpt-oss-20b | 0.20 [-0.08, 0.50] | 8 / 6 / 2 / 8 / 77 | 0.23 | 0.08 [0.03, 0.17]w |
 | fault_only | 40 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.47] |
@@ -144,6 +153,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | fault_only | 40 | RedHatAI/Qwen3.5-9B-FP8-dynamic | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w |
 | fault_only | 40 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.23 [0.12, 0.38]w |
 | fault_only | 40 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.28] |
+| fault_only | 40 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.40 [0.25, 0.55] |
 | fault_only | 40 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w |
 | fault_only | 40 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.05 [0.01, 0.17]w |
 
@@ -159,6 +169,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 100 | RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.00 [-0.49, 0.49]w | 0 / 0 / 0 / 6 / 94 | 0.06 | 0.00 [0.00, 0.04]w |
 | col_narrow | 100 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 2 / 0 / 0 / 3 / 95 | 0.05 | 0.03 [0.01, 0.08]w |
 | col_narrow | 100 | Qwen/Qwen3.6-35B-A3B | -0.07 [-0.31, 0.15]w | 6 / 0 / 2 / 14 / 78 | 0.22 | 0.08 [0.03, 0.13] |
+| col_narrow | 100 | zai-org/GLM-5.3-Flash | 0.06 [-0.14, 0.28]w | 2 / 2 / 0 / 22 / 75 | 0.25 | 0.10 [0.05, 0.16] |
 | col_narrow | 100 | openai/gpt-oss-120b | 0.20 [-0.26, 0.62]w | 3 / 2 / 0 / 3 / 92 | 0.08 | 0.02 [0.01, 0.07]w |
 | col_narrow | 100 | openai/gpt-oss-20b | 0.10 [-0.19, 0.40]w | 3 / 2 / 0 / 11 / 85 | 0.15 | 0.04 [0.02, 0.10]w |
 | decay_stretched | 100 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | -0.08 [-0.19, 0.02]w | 37 / 2 / 8 / 34 / 20 | 0.80 | 0.39 [0.29, 0.49] |
@@ -169,6 +180,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | decay_stretched | 100 | RedHatAI/Qwen3.5-9B-FP8-dynamic | -0.17 [-0.42, 0.08] | 2 / 5 / 11 / 20 / 63 | 0.37 | 0.04 [0.02, 0.10]w |
 | decay_stretched | 100 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.35, 0.35]w | 5 / 0 / 0 / 6 / 89 | 0.11 | 0.16 [0.09, 0.23] |
 | decay_stretched | 100 | Qwen/Qwen3.6-35B-A3B | 0.07 [-0.05, 0.20]w | 29 / 6 / 2 / 26 / 37 | 0.63 | 0.31 [0.22, 0.40] |
+| decay_stretched | 100 | zai-org/GLM-5.3-Flash | 0.04 [-0.10, 0.20]w | 17 / 2 / 0 / 18 / 63 | 0.37 | 0.30 [0.21, 0.39] |
 | decay_stretched | 100 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 3 / 97 | 0.03 | 0.00 [0.00, 0.04]w |
 | decay_stretched | 100 | openai/gpt-oss-20b | 0.29 [0.00, 0.57] | 6 / 9 / 2 / 9 / 74 | 0.26 | 0.05 [0.01, 0.10] |
 
@@ -184,6 +196,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | RedHatAI/Qwen3.5-9B-FP8-dynamic | -0.14 | -0.07 | -0.14 | 0.03 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.10 | 0.00 | 0.00 |
 | Qwen/Qwen3.6-35B-A3B | 0.04 | 0.11 | 0.04 | 0.04 |
+| zai-org/GLM-5.3-Flash | 0.05 | 0.15 | 0.03 | 0.02 |
 | openai/gpt-oss-120b | 0.14 | 0.14 | 0.14 | 0.01 |
 | openai/gpt-oss-20b | 0.22 | 0.33 | 0.19 | 0.05 |
 
@@ -202,6 +215,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.04 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.0217 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 | open | 100 / 1 | 1.00 | 0.72 | 0.26 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.11] | 0.1086 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 100 / 1 | 1.00 | 0.60 | 0.24 | 0.00 [-0.49, 0.49]w | 5 / 0 / 0 / 2 / 94 | 0.06 | 0.13 [0.07, 0.20] | 0.0433 |
+| unranked: abstains |  | zai-org/GLM-5.3-Flash | T2 | open | 100 / 1 | 1.00 | 0.46 | 0.18 | 0.05 [-0.12, 0.24]w | 6 / 2 / 0 / 23 / 69 | 0.31 | 0.15 [0.08, 0.22] | 0.0149 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
 | unranked: abstains |  | openai/gpt-oss-20b | T2 | open | 100 / 1 | 1.00 | 0.14 | 0.01 | 0.18 [-0.07, 0.43] | 6 / 6 / 2 / 12 / 74 | 0.26 | 0.05 [0.01, 0.10] | n/a |
 
@@ -220,6 +234,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Qwen/Qwen3.6-35B-A3B | 1.00 | 0.47 [0.20, 0.73] | -0.33 [-0.60, -0.05] | 0.02 | 0.31 [0.21, 0.41] | 0.04 [0.02, 0.07] | 0.70 [0.62, 0.78] | 0.38 [0.26, 0.51] | n/a | 18657 | 0.35 | 0.06 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 | 0.20 [0.00, 0.43] | -0.17 [-0.40, 0.03] | 0.00 | 0.02 [0.00, 0.05] | 0.00 [0.00, 0.00] | 0.92 [0.87, 0.97] | 0.27 [0.15, 0.51] | n/a | 76685 | 0.96 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 0.33 [0.09, 0.59] | -0.29 [-0.55, -0.04] | 0.00 | 0.04 [0.00, 0.09] | 0.00 [0.00, 0.00] | 0.87 [0.81, 0.93] | 0.30 [0.19, 0.47] | n/a | 80464 | 0.94 | 0.00 |
+| zai-org/GLM-5.3-Flash | 1.00 | 0.33 [0.09, 0.58] | -0.27 [-0.53, -0.03] | 0.00 | 0.12 [0.05, 0.19] | 0.01 [0.00, 0.02] | 0.73 [0.66, 0.81] | 0.23 [0.14, 0.38] | n/a | 77671 | 0.74 | 0.00 |
 | openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.20]w | 0.03 [-0.17, 0.11]w | 0.00 | 0.03 [0.00, 0.07] | 0.00 [0.00, 0.00] | 0.97 [0.94, 1.00] | 0.56 [0.23, 0.91] | n/a | 54129 | 0.02 | 0.00 |
 | openai/gpt-oss-20b | 0.98 | 0.00 [0.00, 0.20]w | 0.06 [-0.15, 0.15]w | 0.06 | 0.02 [0.00, 0.03] | 0.01 [0.00, 0.01] | 0.85 [0.79, 0.90] | 0.54 [0.39, 0.68] | n/a | 54168 | 0.06 | 0.00 |
 
@@ -240,6 +255,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.19 [0.12, 0.27] | 0.19 [0.12, 0.27] | 0.00 [-0.17, 0.17]w | 0.00 [-0.17, 0.17]w | 0 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 | 0.06 [0.02, 0.11] | 0.06 [0.02, 0.11] | 0.00 [-0.66, 0.66]w | 0.00 [-0.66, 0.66]w | 0 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.13 [0.07, 0.20] | 0.13 [0.07, 0.20] | 0.00 [-0.49, 0.49]w | 0.00 [-0.49, 0.49]w | 0 |
+| zai-org/GLM-5.3-Flash | 0.00 | 0.15 [0.08, 0.22] | 0.15 [0.08, 0.22] | 0.05 [-0.12, 0.24]w | 0.05 [-0.12, 0.24]w | 0 |
 | openai/gpt-oss-120b | 0.49 | 0.02 [0.01, 0.07]w | 0.15 [0.08, 0.22] | 0.17 [-0.25, 0.56]w | 0.17 [-0.01, 0.35]w | 1 |
 | openai/gpt-oss-20b | 0.07 | 0.05 [0.01, 0.10] | 0.06 [0.02, 0.11] | 0.18 [-0.07, 0.43] | 0.24 [0.00, 0.47] | 0 |
 
@@ -260,6 +276,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | Qwen/Qwen3.6-35B-A3B | 0.35 | 0.70 [0.62, 0.78] | 0.34 [0.25, 0.43] | 0.31 [0.21, 0.41] | 0.69 [0.55, 0.82] |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.03 | 0.92 [0.87, 0.97] | 0.21 [0.11, 0.32] | 0.02 [0.00, 0.05] | 0.55 [0.09, 1.00] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.06 | 0.87 [0.81, 0.93] | 0.21 [0.16, 0.27] | 0.04 [0.00, 0.09] | 0.65 [0.00, 1.00] |
+| zai-org/GLM-5.3-Flash | 0.31 | 0.73 [0.66, 0.81] | 0.24 [0.17, 0.32] | 0.12 [0.05, 0.19] | 0.38 [0.21, 0.57] |
 | openai/gpt-oss-120b | 0.09 | 0.97 [0.94, 1.00] | 0.54 [0.20, 0.83] | 0.03 [0.00, 0.07] | 0.38 [0.00, 0.71] |
 | openai/gpt-oss-20b | 0.26 | 0.85 [0.79, 0.90] | 0.46 [0.37, 0.54] | 0.02 [0.00, 0.03] | 0.06 [0.02, 0.11] |
 
@@ -280,6 +297,7 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.03 [-0.16, 0.25] | 0.02 [-0.07, 0.11] | 0.10 [-0.01, 0.21] | 0.09 [-0.03, 0.22] | -0.20 [-0.34, -0.05] | pass |
 | openai/gpt-oss-120b | 0.17 [-0.10, 0.54] | 0.02 [-0.03, 0.07] | -0.17 [-0.26, -0.09] | -0.11 [-0.21, -0.02] | 0.26 [0.13, 0.39] | FAIL |
 | openai/gpt-oss-20b | 0.18 [-0.10, 0.45] | 0.05 [-0.03, 0.13] | -0.14 [-0.23, -0.06] | -0.08 [-0.18, 0.02] | 0.09 [-0.06, 0.25] | FAIL |
+| zai-org/GLM-5.3-Flash | 0.05 [-0.10, 0.22] | 0.02 [-0.03, 0.07] | -0.04 [-0.13, 0.05] | -0.08 [-0.17, 0.00] | 0.05 [-0.12, 0.22] | FAIL |
 | zai-org/GLM-5.4 | 0.05 [-0.11, 0.21] | 0.03 [-0.04, 0.11] | 0.16 [0.05, 0.27] | 0.15 [0.03, 0.28] | -0.25 [-0.40, -0.10] | pass |
 
 ### Coverage-matched cut versus base (exploratory, NEXT-STEPS 2.2)
@@ -299,6 +317,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 17 (17) | 0.00 / -0.06 | -0.06 [-0.35, 0.29] | -0.06 [-0.35, 0.24] | 0.05 [-0.18, 0.28] | -0.34 [-0.54, -0.14] |
 | openai/gpt-oss-120b | 3 (3) | -0.33 / 0.00 | 0.33 [0.00, 1.00] | -0.33 [-1.00, 0.00] | 0.38 [0.09, 0.87] | -0.19 [-0.33, -0.06] |
 | openai/gpt-oss-20b | 7 (7) | 0.00 / 0.14 | 0.14 [0.00, 0.43] | 0.14 [-0.29, 0.57] | -0.13 [-0.41, 0.14] | -0.49 [-0.77, -0.23] |
+| zai-org/GLM-5.3-Flash | 6 (6) | 0.17 / 0.00 | -0.17 [-0.50, 0.00] | 0.17 [0.00, 0.50] | -0.19 [-0.45, 0.04] | -0.22 [-0.57, 0.12] |
 | zai-org/GLM-5.4 | 17 (17) | 0.06 / 0.06 | 0.00 [-0.18, 0.18] | 0.00 [-0.29, 0.29] | -0.13 [-0.29, 0.05] | -0.11 [-0.33, 0.10] |
 
 ### By slice
@@ -316,6 +335,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 33 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.32, 0.32]w | 15 / 3 / 3 / 9 / 70 | 0.30 | 0.15 [0.07, 0.31]w |
 | adaptive | 33 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
+| adaptive | 33 | zai-org/GLM-5.3-Flash | 0.09 [-0.18, 0.38]w | 9 / 3 / 0 / 21 / 67 | 0.33 | 0.09 [0.03, 0.24]w |
 | adaptive | 33 | openai/gpt-oss-120b | 0.00 [-0.43, 0.43]w | 6 / 0 / 0 / 9 / 85 | 0.15 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | openai/gpt-oss-20b | 0.22 [-0.12, 0.55]w | 0 / 6 / 0 / 21 / 73 | 0.27 | 0.00 [0.00, 0.10]w |
 | clean | 15 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.27 [0.11, 0.52]w |
@@ -329,6 +349,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | clean | 15 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.47 [0.20, 0.73] |
 | clean | 15 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | no planted-law rows | n/a | 0.20 [0.00, 0.40] |
 | clean | 15 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
+| clean | 15 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
 | clean | 15 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
 | clean | 15 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
 | countdown | 32 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.05 [-0.26, 0.15]w | 25 / 3 / 6 / 28 / 38 | 0.62 | 0.25 [0.13, 0.42]w |
@@ -342,6 +363,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | countdown | 32 | Qwen/Qwen3.6-35B-A3B | 0.00 [-0.23, 0.23]w | 12 / 0 / 0 / 28 / 59 | 0.41 | 0.12 [0.05, 0.28]w |
 | countdown | 32 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.11]w |
 | countdown | 32 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 3 / 94 | 0.06 | 0.03 [0.01, 0.16]w |
+| countdown | 32 | zai-org/GLM-5.3-Flash | 0.00 [-0.30, 0.30]w | 3 / 0 / 0 / 25 / 72 | 0.28 | 0.03 [0.01, 0.16]w |
 | countdown | 32 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 3 / 0 / 0 / 97 | 0.03 | 0.00 [0.00, 0.11]w |
 | countdown | 32 | openai/gpt-oss-20b | 0.12 [-0.33, 0.57] | 12 / 6 / 3 / 3 / 75 | 0.25 | 0.12 [0.05, 0.28]w |
 | fault_only | 20 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | n/a | no planted-law rows | n/a | 0.35 [0.15, 0.55] |
@@ -355,6 +377,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | fault_only | 20 | Qwen/Qwen3.6-35B-A3B | n/a | no planted-law rows | n/a | 0.15 [0.05, 0.36]w |
 | fault_only | 20 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | no planted-law rows | n/a | 0.05 [0.01, 0.24]w |
 | fault_only | 20 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.25 [0.11, 0.47]w |
+| fault_only | 20 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.30 [0.10, 0.50] |
 | fault_only | 20 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.16]w |
 | fault_only | 20 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.05 [0.01, 0.24]w |
 
@@ -373,6 +396,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 50 | Qwen/Qwen3.6-35B-A3B | -0.20 [-0.62, 0.26]w | 6 / 0 / 3 / 6 / 84 | 0.16 | 0.08 [0.03, 0.19]w |
 | col_narrow | 50 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w |
 | col_narrow | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.79, 0.79]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.16]w |
+| col_narrow | 50 | zai-org/GLM-5.3-Flash | 0.09 [-0.18, 0.38]w | 0 / 3 / 0 / 31 / 66 | 0.34 | 0.04 [0.01, 0.13]w |
 | col_narrow | 50 | openai/gpt-oss-120b | 0.25 [0.00, 1.00] | 6 / 3 / 0 / 3 / 88 | 0.12 | 0.04 [0.01, 0.13]w |
 | col_narrow | 50 | openai/gpt-oss-20b | 0.12 [-0.22, 0.47]w | 3 / 3 / 0 / 19 / 75 | 0.25 | 0.02 [0.00, 0.10]w |
 | decay_stretched | 50 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | -0.08 [-0.26, 0.10]w | 33 / 3 / 9 / 30 / 24 | 0.76 | 0.36 [0.24, 0.50] |
@@ -386,6 +410,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | decay_stretched | 50 | Qwen/Qwen3.6-35B-A3B | 0.06 [-0.13, 0.26]w | 21 / 3 / 0 / 30 / 45 | 0.55 | 0.30 [0.18, 0.44] |
 | decay_stretched | 50 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.12 [0.06, 0.24]w |
 | decay_stretched | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 6 / 0 / 0 / 3 / 91 | 0.09 | 0.20 [0.10, 0.32] |
+| decay_stretched | 50 | zai-org/GLM-5.3-Flash | 0.00 [-0.30, 0.30]w | 12 / 0 / 0 / 15 / 73 | 0.27 | 0.26 [0.14, 0.38] |
 | decay_stretched | 50 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 6 / 94 | 0.06 | 0.00 [0.00, 0.07]w |
 | decay_stretched | 50 | openai/gpt-oss-20b | 0.22 [-0.22, 0.67] | 9 / 9 / 3 / 6 / 73 | 0.27 | 0.08 [0.03, 0.19]w |
 
@@ -404,5 +429,6 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | Qwen/Qwen3.6-35B-A3B | 0.00 | 0.04 | 0.00 | 0.02 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 | 0.00 | 0.00 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.00 | 0.00 | 0.00 |
+| zai-org/GLM-5.3-Flash | 0.05 | 0.25 | 0.00 | 0.02 |
 | openai/gpt-oss-120b | 0.17 | 0.17 | 0.17 | 0.02 |
 | openai/gpt-oss-20b | 0.18 | 0.29 | 0.18 | 0.06 |

@@ -1,6 +1,6 @@
 # Wallfacer-Sophon leaderboard, Panel F (flicker)
 
-**Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25). GLM-5.4 and DeepSeek-V4-Pro ran only the 25-row F subset (stratified, seed 0); Baseten serving as in the Panel T note.**
+**Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25), GLM-5.3-Flash 0.66 (33 of 50). GLM-5.4 and DeepSeek-V4-Pro ran only the 25-row F subset (stratified, seed 0); Baseten serving as in the Panel T note.**
 
 Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5), panel 50 rows, subset 25 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
 
@@ -9,7 +9,8 @@ Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5)
 | Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
 |---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
 | 1 | 1 to 2 | Qwen/Qwen3.8-27B | T2 | open | 50 / 1 | 1.00 | 0.02 | 0.00 | 0.62 [0.44, 0.75]w | 0 / 48 / 0 / 30 / 22 | 0.78 | 0.00 [0.00, 0.07]w | 0.0483 |
-| 2 | 1 to 2 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 50 / 1 | 1.00 | 0.02 | 0.03 | 0.69 [0.44, 0.82]w | 2 / 52 / 4 / 12 / 30 | 0.70 | 0.02 [0.00, 0.10]w | 0.0612 |
+| 2 | 1 to 3 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 50 / 1 | 1.00 | 0.02 | 0.03 | 0.69 [0.44, 0.82]w | 2 / 52 / 4 / 12 / 30 | 0.70 | 0.02 [0.00, 0.10]w | 0.0612 |
+| 3 | 2 to 3 | zai-org/GLM-5.3-Flash | T2 | open | 50 / 1 | 1.00 | 0.20 | 0.11 | 0.88 [0.64, 0.96]w | 0 / 60 / 2 / 4 / 34 | 0.66 | 0.00 [0.00, 0.07]w | 0.0142 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 50 / 1 | 1.00 | 0.40 | 0.18 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.0466 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 50 / 1 | 1.00 | 0.98 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.0105 |
 
@@ -19,6 +20,7 @@ Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5)
 |---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|
 | Qwen/Qwen3.8-27B | 0.98 | n/a | n/a | 0.30 | 0.01 [0.00, 0.02] | 0.01 [0.00, 0.02] | 0.60 [0.52, 0.68] | 0.69 [0.64, 0.74] | n/a | 78565 | 0.00 | 0.02 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 1.00 | n/a | n/a | 0.36 | 0.02 [0.01, 0.03] | 0.01 [0.00, 0.04] | 0.72 [0.65, 0.78] | 0.75 [0.67, 0.80] | n/a | 134678 | 0.20 | 0.00 |
+| zai-org/GLM-5.3-Flash | 1.00 | n/a | n/a | 0.16 | 0.01 [0.00, 0.02] | 0.00 [0.00, 0.00] | 0.64 [0.56, 0.72] | 0.66 [0.61, 0.71] | n/a | 80058 | 0.60 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | n/a | n/a | 0.00 | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.00] | 0.86 [0.78, 0.93] | 0.62 [0.55, 0.69] | n/a | 90814 | 0.92 | 0.00 |
 | openai/gpt-oss-120b | 1.00 | n/a | n/a | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | n/a | n/a | 51708 | 0.00 | 0.00 |
 
@@ -30,6 +32,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 |---|---:|---|---|---|---|---:|
 | Qwen/Qwen3.8-27B | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.62 [0.44, 0.75]w | 0.62 [0.44, 0.75]w | 0 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.00 | 0.02 [0.00, 0.10]w | 0.02 [0.00, 0.10]w | 0.69 [0.44, 0.82]w | 0.69 [0.44, 0.82]w | 0 |
+| zai-org/GLM-5.3-Flash | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.88 [0.64, 0.96]w | 0.88 [0.64, 0.96]w | 0 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 1.00 [0.66, 1.00]w | 1.00 [0.66, 1.00]w | 0 |
 | openai/gpt-oss-120b | 0.56 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | n/a | 0.60 [0.33, 0.83] | 0 |
 
@@ -41,6 +44,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---|
 | Qwen/Qwen3.8-27B | 0.78 | 0.60 [0.52, 0.68] | 0.50 [0.44, 0.57] | 0.01 [0.00, 0.02] | 0.01 [0.00, 0.03] |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.70 | 0.72 [0.65, 0.78] | 0.60 [0.53, 0.66] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.04] |
+| zai-org/GLM-5.3-Flash | 0.66 | 0.64 [0.56, 0.72] | 0.45 [0.39, 0.51] | 0.01 [0.00, 0.02] | 0.01 [0.00, 0.03] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.24 | 0.86 [0.78, 0.93] | 0.40 [0.32, 0.48] | 0.00 [0.00, 0.01] | 0.02 [0.00, 0.04] |
 | openai/gpt-oss-120b | 0.00 | 1.00 [1.00, 1.00] | n/a | 0.00 [0.00, 0.00] | n/a |
 
@@ -50,6 +54,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---:|---|
 | flicker | 50 | Qwen/Qwen3.8-27B | 0.62 [0.44, 0.75]w | 0 / 48 / 0 / 30 / 22 | 0.78 | 0.00 [0.00, 0.07]w |
 | flicker | 50 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.69 [0.44, 0.82]w | 2 / 52 / 4 / 12 / 30 | 0.70 | 0.02 [0.00, 0.10]w |
+| flicker | 50 | zai-org/GLM-5.3-Flash | 0.88 [0.64, 0.96]w | 0 / 60 / 2 / 4 / 34 | 0.66 | 0.00 [0.00, 0.07]w |
 | flicker | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w |
 | flicker | 50 | openai/gpt-oss-120b | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w |
 
@@ -59,10 +64,12 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---:|---|
 | col_narrow | 25 | Qwen/Qwen3.8-27B | 0.24 [0.00, 0.47]w | 0 / 16 / 0 / 52 / 32 | 0.68 | 0.00 [0.00, 0.13]w |
 | col_narrow | 25 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.25 [-0.18, 0.67] | 0 / 20 / 8 / 20 / 52 | 0.48 | 0.00 [0.00, 0.13]w |
+| col_narrow | 25 | zai-org/GLM-5.3-Flash | 0.64 [0.20, 1.00] | 0 / 32 / 4 / 8 / 56 | 0.44 | 0.00 [0.00, 0.13]w |
 | col_narrow | 25 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 [-0.12, 1.00]w | 0 / 4 / 0 / 0 / 96 | 0.04 | 0.00 [0.00, 0.13]w |
 | col_narrow | 25 | openai/gpt-oss-120b | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.13]w |
 | decay_stretched | 25 | Qwen/Qwen3.8-27B | 0.91 [0.67, 0.97]w | 0 / 80 / 0 / 8 / 12 | 0.88 | 0.00 [0.00, 0.13]w |
 | decay_stretched | 25 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.91 [0.68, 0.98]w | 4 / 84 / 0 / 4 / 8 | 0.92 | 0.04 [0.01, 0.20]w |
+| decay_stretched | 25 | zai-org/GLM-5.3-Flash | 1.00 [0.79, 1.00]w | 0 / 88 / 0 / 0 / 12 | 0.88 | 0.00 [0.00, 0.13]w |
 | decay_stretched | 25 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 [0.63, 1.00]w | 0 / 44 / 0 / 0 / 56 | 0.44 | 0.00 [0.00, 0.13]w |
 | decay_stretched | 25 | openai/gpt-oss-120b | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.13]w |
 
@@ -72,6 +79,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---:|---:|---:|
 | Qwen/Qwen3.8-27B | 0.62 | 0.92 | 0.62 | 0.51 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.69 | 0.83 | 0.71 | 0.56 |
+| zai-org/GLM-5.3-Flash | 0.88 | 0.91 | 0.82 | 0.60 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 1.00 | 1.00 | 0.24 |
 | openai/gpt-oss-120b | n/a | n/a | n/a | 0.00 |
 
@@ -79,9 +87,10 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 
 | Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
 |---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
-| 1 | 1 to 3 | Qwen/Qwen3.8-27B | T2 | open | 25 / 1 | 1.00 | 0.00 | 0.00 | 0.61 [0.33, 0.80]w | 0 / 44 / 0 / 28 / 28 | 0.72 | 0.00 [0.00, 0.13]w | 0.0530 |
-| 2 | 1 to 3 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 25 / 1 | 1.00 | 0.04 | 0.03 | 0.63 [0.31, 0.90] | 0 / 56 / 8 / 12 / 24 | 0.76 | 0.00 [0.00, 0.13]w | 0.0599 |
-| 3 | 1 to 3 | zai-org/GLM-5.4 | T3 | open | 25 / 1 | 1.00 | 0.04 | 0.05 | 0.80 [0.48, 0.93]w | 0 / 48 / 0 / 12 / 40 | 0.60 | 0.00 [0.00, 0.13]w | 0.0688 |
+| 1 | 1 to 4 | Qwen/Qwen3.8-27B | T2 | open | 25 / 1 | 1.00 | 0.00 | 0.00 | 0.61 [0.33, 0.80]w | 0 / 44 / 0 / 28 / 28 | 0.72 | 0.00 [0.00, 0.13]w | 0.0530 |
+| 2 | 1 to 4 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 25 / 1 | 1.00 | 0.04 | 0.03 | 0.63 [0.31, 0.90] | 0 / 56 / 8 / 12 / 24 | 0.76 | 0.00 [0.00, 0.13]w | 0.0599 |
+| 3 | 1 to 4 | zai-org/GLM-5.3-Flash | T2 | open | 25 / 1 | 1.00 | 0.16 | 0.10 | 0.76 [0.37, 0.91]w | 0 / 56 / 4 / 8 / 32 | 0.68 | 0.00 [0.00, 0.13]w | 0.0145 |
+| 4 | 1 to 4 | zai-org/GLM-5.4 | T3 | open | 25 / 1 | 1.00 | 0.04 | 0.05 | 0.80 [0.48, 0.93]w | 0 / 48 / 0 / 12 / 40 | 0.60 | 0.00 [0.00, 0.13]w | 0.0688 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 | open | 25 / 1 | 1.00 | 0.52 | 0.20 | 1.00 [0.45, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.13]w | 0.1094 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 25 / 1 | 1.00 | 0.44 | 0.20 | 1.00 [0.39, 1.00]w | 0 / 20 / 0 / 0 / 80 | 0.20 | 0.00 [0.00, 0.13]w | 0.0473 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 25 / 1 | 1.00 | 1.00 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.13]w | 0.0099 |
@@ -92,6 +101,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---:|---|---|---|---|---|---:|---:|---:|
 | Qwen/Qwen3.8-27B | 1.00 | n/a | n/a | 0.36 | 0.02 [0.00, 0.03] | 0.01 [0.00, 0.04] | 0.64 [0.52, 0.75] | 0.70 [0.63, 0.77] | n/a | 85136 | 0.00 | 0.04 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 1.00 | n/a | n/a | 0.32 | 0.02 [0.01, 0.03] | 0.03 [0.00, 0.07] | 0.67 [0.57, 0.77] | 0.74 [0.66, 0.80] | n/a | 134470 | 0.20 | 0.00 |
+| zai-org/GLM-5.3-Flash | 1.00 | n/a | n/a | 0.20 | 0.01 [0.00, 0.03] | 0.00 [0.00, 0.00] | 0.64 [0.53, 0.76] | 0.67 [0.60, 0.74] | n/a | 84609 | 0.56 | 0.00 |
 | zai-org/GLM-5.4 | 1.00 | n/a | n/a | 0.08 | 0.01 [0.00, 0.03] | 0.04 [0.00, 0.11] | 0.65 [0.53, 0.77] | 0.63 [0.55, 0.70] | n/a | 75888 | 0.44 | 0.00 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 | n/a | n/a | 0.04 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.90 [0.83, 0.97] | 0.77 [0.74, 0.80] | n/a | 81671 | 0.88 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | n/a | n/a | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.87 [0.76, 0.97] | 0.58 [0.45, 0.70] | n/a | 91793 | 0.96 | 0.00 |
@@ -105,6 +115,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 |---|---:|---|---|---|---|---:|
 | Qwen/Qwen3.8-27B | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 0.61 [0.33, 0.80]w | 0.61 [0.33, 0.80]w | 0 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 0.63 [0.31, 0.90] | 0.63 [0.31, 0.90] | 0 |
+| zai-org/GLM-5.3-Flash | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 0.76 [0.37, 0.91]w | 0.76 [0.37, 0.91]w | 0 |
 | zai-org/GLM-5.4 | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 0.80 [0.48, 0.93]w | 0.80 [0.48, 0.93]w | 0 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 1.00 [0.45, 1.00]w | 1.00 [0.45, 1.00]w | 0 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.00 [0.00, 0.13]w | 0.00 [0.00, 0.13]w | 1.00 [0.39, 1.00]w | 1.00 [0.39, 1.00]w | 0 |
@@ -118,6 +129,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---|
 | Qwen/Qwen3.8-27B | 0.72 | 0.64 [0.52, 0.75] | 0.52 [0.42, 0.62] | 0.02 [0.00, 0.03] | 0.02 [0.01, 0.05] |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.76 | 0.67 [0.57, 0.77] | 0.57 [0.48, 0.65] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.04] |
+| zai-org/GLM-5.3-Flash | 0.68 | 0.64 [0.53, 0.76] | 0.47 [0.38, 0.56] | 0.01 [0.00, 0.03] | 0.01 [0.00, 0.05] |
 | zai-org/GLM-5.4 | 0.60 | 0.65 [0.53, 0.77] | 0.42 [0.33, 0.50] | 0.01 [0.00, 0.03] | 0.02 [0.00, 0.05] |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.24 | 0.90 [0.83, 0.97] | 0.60 [0.55, 0.64] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.20 | 0.87 [0.76, 0.97] | 0.35 [0.21, 0.49] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
@@ -129,6 +141,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---:|---|
 | flicker | 25 | Qwen/Qwen3.8-27B | 0.61 [0.33, 0.80]w | 0 / 44 / 0 / 28 / 28 | 0.72 | 0.00 [0.00, 0.13]w |
 | flicker | 25 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.63 [0.30, 0.90] | 0 / 56 / 8 / 12 / 24 | 0.76 | 0.00 [0.00, 0.13]w |
+| flicker | 25 | zai-org/GLM-5.3-Flash | 0.76 [0.37, 0.91]w | 0 / 56 / 4 / 8 / 32 | 0.68 | 0.00 [0.00, 0.13]w |
 | flicker | 25 | zai-org/GLM-5.4 | 0.80 [0.48, 0.93]w | 0 / 48 / 0 / 12 / 40 | 0.60 | 0.00 [0.00, 0.13]w |
 | flicker | 25 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 [0.45, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.13]w |
 | flicker | 25 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 [0.39, 1.00]w | 0 / 20 / 0 / 0 / 80 | 0.20 | 0.00 [0.00, 0.13]w |
@@ -140,12 +153,14 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---|---|---|---:|---|
 | col_narrow | 13 | Qwen/Qwen3.8-27B | 0.12 [-0.22, 0.47]w | 0 / 8 / 0 / 54 / 38 | 0.62 | 0.00 [0.00, 0.23]w |
 | col_narrow | 13 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.12 [-0.43, 0.67] | 0 / 23 / 15 / 23 / 38 | 0.62 | 0.00 [0.00, 0.23]w |
+| col_narrow | 13 | zai-org/GLM-5.3-Flash | 0.33 [-0.33, 1.00] | 0 / 23 / 8 / 15 / 54 | 0.46 | 0.00 [0.00, 0.23]w |
 | col_narrow | 13 | zai-org/GLM-5.4 | 0.50 [0.00, 1.00] | 0 / 15 / 0 / 15 / 69 | 0.31 | 0.00 [0.00, 0.23]w |
 | col_narrow | 13 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 [-0.12, 1.00]w | 0 / 8 / 0 / 0 / 92 | 0.08 | 0.00 [0.00, 0.23]w |
 | col_narrow | 13 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.23]w |
 | col_narrow | 13 | openai/gpt-oss-120b | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.23]w |
 | decay_stretched | 12 | Qwen/Qwen3.8-27B | 1.00 [0.61, 1.00]w | 0 / 83 / 0 / 0 / 17 | 0.83 | 0.00 [0.00, 0.24]w |
 | decay_stretched | 12 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 1.00 [0.63, 1.00]w | 0 / 92 / 0 / 0 / 8 | 0.92 | 0.00 [0.00, 0.24]w |
+| decay_stretched | 12 | zai-org/GLM-5.3-Flash | 1.00 [0.63, 1.00]w | 0 / 92 / 0 / 0 / 8 | 0.92 | 0.00 [0.00, 0.24]w |
 | decay_stretched | 12 | zai-org/GLM-5.4 | 0.91 [0.52, 0.98]w | 0 / 83 / 0 / 8 / 8 | 0.92 | 0.00 [0.00, 0.24]w |
 | decay_stretched | 12 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 [0.39, 1.00]w | 0 / 42 / 0 / 0 / 58 | 0.42 | 0.00 [0.00, 0.24]w |
 | decay_stretched | 12 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 [0.39, 1.00]w | 0 / 42 / 0 / 0 / 58 | 0.42 | 0.00 [0.00, 0.24]w |
@@ -157,6 +172,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 |---|---:|---:|---:|---:|
 | Qwen/Qwen3.8-27B | 0.61 | 1.00 | 0.61 | 0.44 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.63 | 0.74 | 0.68 | 0.60 |
+| zai-org/GLM-5.3-Flash | 0.76 | 0.82 | 0.71 | 0.56 |
 | zai-org/GLM-5.4 | 0.80 | 0.87 | 0.73 | 0.48 |
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 | 1.00 | 1.00 | 0.24 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 1.00 | 1.00 | 0.20 |
