@@ -101,13 +101,16 @@ class WallfacerEnv(NativeToolUseEnvironment):
         reward_mode: str = "full",
         no_tool_use_penalty: float = 0.2,
         turn_overflow_penalty: float = 0.3,
+        system_hint: str | None = None,
         **kwargs,
     ):
         """`sandbox`: offer the python tool (False is the no-sandbox ablation). `sandbox_backend`: Halo's
         build_sandbox backend; None reads HALO_SANDBOX_BACKEND, else local. `reward_mode`: "full" (law objective
         plus flag F1, Brier and success-only cost shaping) or "acc" (law objective only). The experiment budget is
         per episode, from the spec. The per-turn call cap, the reply cut and the unproductive-turn recoveries default
-        to agent_io's, which gate0.py uses, so a config or an eval that sets none still runs Gate 0's rules."""
+        to agent_io's, which gate0.py uses, so a config or an eval that sets none still runs Gate 0's rules.
+        `system_hint`: a paragraph appended to the system prompt (off by default; the prompt-oracle diagnostic,
+        eval_env --env_kwargs '{"system_hint": ...}')."""
         if reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {reward_mode!r}")
         registry = NativeToolRegistry()
@@ -127,6 +130,8 @@ class WallfacerEnv(NativeToolUseEnvironment):
             **kwargs,
         )
         self.system_prompt = agent_io.system_prompt(self.max_turns)
+        if system_hint:
+            self.system_prompt += f"\n\n{system_hint.strip()}"
         self.reward_mode = reward_mode
         self.python_timeout = float(python_timeout)
         self.sandbox = build_sandbox(sandbox_backend) if sandbox else None

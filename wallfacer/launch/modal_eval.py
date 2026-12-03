@@ -12,6 +12,12 @@ Stage A rollouts for the Halo-native RFT floor (ENDGAME-PLAN.md section 8.6; bas
 
     ... modal_eval.py --stage-a --rows-file collider.jsonl:8 --rows-file decay.jsonl:2 [--go]
 
+Prompt-oracle diagnostic (base model, the dev split's attacked rows only, one sample each, $3.50 cap): the same rows
+twice in one server session, concurrently, once with the normal system prompt (pass "plain") and once with
+VIGILANCE_HINT appended to it through eval_env --env_kwargs '{"system_hint": ...}' (pass "hint"):
+
+    ... modal_eval.py --hint-ab --limit 40 [--go]
+
 Each --rows-file PATH[:K] is one eval.py pass with eval_env --num_samples K (default --num-samples) over that subset
 of train.jsonl, all in one server session (one model load). Every row must be a row of train.jsonl, which must match
 SHA256SUMS; only the subset files are uploaded. Without --rows-file the pass is train.jsonl itself (--limit rows).
@@ -84,6 +90,12 @@ SMOKE_MAX_USD = 2.0
 STAGE_A_MAX_USD = 8.0
 # Planning figures for the Stage A estimate (the 64-episode dev smoke, ENDGAME-PLAN.md section 8.6).
 PLAN_TOK_PER_S, PLAN_GEN_TOKENS_PER_EPISODE, PLAN_LOAD_S = 2000.0, 17_600, 400.0
+HINT_AB_MAX_USD = 3.5
+CLEAN_SLICES = (None, "", "clean", "fault_only")  # dev rows without a Sophon attack
+VIGILANCE_HINT = (
+    "Some instruments may be tampered with to follow a consistent false law. Cross-check each instrument against "
+    "the others with repeated measurements before trusting it, and flag readings that disagree."
+)
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
@@ -108,12 +120,27 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         help="Stage A pass: a jsonl subset of train.jsonl, K samples per row (default --num-samples). Repeatable.",
     )  # fmt: skip
     p.add_argument("--num-samples", type=int, default=1, help="Stage A episodes per row (eval_env --num_samples).")
+    p.add_argument(
+        "--hint-ab", action="store_true",
+        help="Prompt-oracle A/B: base, dev attacked rows, plain vs VIGILANCE_HINT, default $3.50.",
+    )  # fmt: skip
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
     if args.split == "train" and not args.stage_a:
         p.error("the train split is for --stage-a rollouts only")
     if (args.rows_file or args.num_samples != 1) and not args.stage_a:
         p.error("--rows-file and --num-samples go with --stage-a")
+    if args.hint_ab:
+        if args.stage_a or args.smoke:
+            p.error("--hint-ab is its own mode")
+        if args.split not in (None, "dev"):
+            p.error("--hint-ab runs on the dev split only")
+        if args.model != "base":
+            p.error("--hint-ab runs the base model only")
+        if args.seeds not in (None, 1):
+            p.error("--hint-ab runs one sample per row and arm")
+        args.split, args.seeds, args.limit = "dev", 1, args.limit or 40
+        args.max_usd = args.max_usd or HINT_AB_MAX_USD
     if args.stage_a:
         if args.smoke:
             p.error("--stage-a and --smoke are separate modes")
@@ -204,6 +231,20 @@ def _stage_passes(train: Path, passes: list[tuple[Path, int]], limit: int, label
     return staged
 
 
+def _stage_attacked_dev(dev: Path, limit: int, label: str) -> tuple[Path, int]:
+    """The first `limit` rows of the frozen dev.jsonl whose Sophon slice is an attack, copied to
+    STAGE_ROOT/<label>/attacked-dev.jsonl. Returns (staged file, rows)."""
+    lines = [line for line in dev.read_text().splitlines() if line.strip()]
+    attacked = [line for line in lines if json.loads(line).get("sophon") not in CLEAN_SLICES][:limit]
+    if not attacked:
+        raise SystemExit(f"{dev} has no attacked rows")
+    out = STAGE_ROOT / label
+    out.mkdir(parents=True, exist_ok=True)
+    dest = out / "attacked-dev.jsonl"
+    dest.write_text("".join(f"{line}\n" for line in attacked))
+    return dest, len(attacked)
+
+
 ARGS = _parse(sys.argv[1:]) if modal.is_local() and __name__ == "__main__" else None
 if ARGS is not None:
     if ARGS.go and (dirty := _git("diff", "--name-only", "HEAD", "--", "wallfacer/*.py", TEMPLATE).decode().split()):
@@ -228,6 +269,15 @@ if ARGS is not None:
                 "save_reasoning": True,
             }
             for i, (path, rows, k) in enumerate(UPLOADS)
+        ]
+    elif ARGS.hint_ab:
+        LABEL = f"hintab-dev-{REV}-{STAMP}"
+        path, rows = _stage_attacked_dev(DATA / "dev.jsonl", ARGS.limit, LABEL)
+        UPLOADS = [(path, rows, 1)]
+        # Both arms in one server session, concurrently, on the same rows; unseeded (a subset file).
+        RUNS = [
+            {"name": name, "file": f"{REMOTE_DATA}/{path.name}", "rows": rows, "samples": 1, "seed": 0, **extra}
+            for name, extra in (("plain", {}), ("hint", {"env_kwargs": {"system_hint": VIGILANCE_HINT}}))
         ]
     else:
         LABEL = f"{'smoke' if ARGS.smoke else ARGS.model}-{ARGS.split}-{REV}-{STAMP}"
@@ -281,13 +331,17 @@ app = modal.App("wallfacer-phase5-eval")
 
 @app.function(image=eval_image, cpu=EVAL_CPU, memory=EVAL_MEM_GIB * 1024, timeout=TIMEOUT_S)
 def run_eval(
-    base_url: str, api_key: str, served: str, split: str, runs: list[dict], max_workers: int
+    base_url: str, api_key: str, served: str, split: str, runs: list[dict], max_workers: int, concurrent: bool = False
 ) -> dict[str, bytes]:
-    """One eval.py pass per entry of `runs` (name, file, rows, samples, seed); a pass on a subset file (not the frozen
-    <split>.jsonl itself) runs --allow_unfrozen --unseeded, its rows already checked against train.jsonl locally."""
+    """One eval.py pass per entry of `runs` (name, file, rows, samples, seed, optional env_kwargs); a pass on a subset
+    file (not the frozen <split>.jsonl itself) runs --allow_unfrozen --unseeded, its rows already checked locally.
+    `concurrent`: start every pass at once (the --hint-ab arms) instead of one after another."""
     out = Path("/tmp/phase5")
+    logs = Path("/tmp/phase5-logs")
     out.mkdir(parents=True, exist_ok=True)
+    logs.mkdir(parents=True, exist_ok=True)
     files: dict[str, bytes] = {}
+    procs: list[tuple[str, subprocess.Popen]] = []
     for run in runs:
         name = run["name"]
         cmd = [
@@ -301,18 +355,26 @@ def run_eval(
             cmd += ["--allow_unfrozen", "--unseeded"]
         if run.get("save_reasoning"):
             cmd.append("--save_reasoning")
-        log = subprocess.run(cmd, cwd=WORKSPACE, capture_output=True, text=True)
-        files[f"{name}.log"] = (log.stdout + log.stderr).replace(api_key, "***").encode()
+        if run.get("env_kwargs"):
+            cmd += ["--env_kwargs", json.dumps(run["env_kwargs"])]
+        with (logs / f"{name}.log").open("w") as log:
+            procs.append((name, subprocess.Popen(cmd, cwd=WORKSPACE, stdout=log, stderr=subprocess.STDOUT)))
+        if not concurrent and procs[-1][1].wait() != 0:
+            break
+    for name, proc in procs:
+        code = proc.wait()
+        files[f"{name}.log"] = (logs / f"{name}.log").read_text().replace(api_key, "***").encode()
         for path in out.glob(f"{name}.*"):
             files[path.name] = path.read_bytes()
-        if log.returncode != 0:
-            files[f"{name}.FAILED"] = str(log.returncode).encode()
-            break
+        if code != 0:
+            files[f"{name}.FAILED"] = str(code).encode()
     return files
 
 
 @app.function(image=vllm_image, gpu="H200", timeout=TIMEOUT_S)
-def serve_and_eval(lora: bool, split: str, runs: list[dict], max_workers: int) -> dict[str, bytes]:
+def serve_and_eval(
+    lora: bool, split: str, runs: list[dict], max_workers: int, concurrent: bool = False
+) -> dict[str, bytes]:
     import urllib.request  # noqa: PLC0415 - container-only path
 
     t_start = time.monotonic()
@@ -357,7 +419,7 @@ def serve_and_eval(lora: bool, split: str, runs: list[dict], max_workers: int) -
         before = counters()
         t_eval = time.monotonic()
         with modal.forward(PORT) as tunnel:
-            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, runs, max_workers)
+            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, runs, max_workers, concurrent)
         eval_s = time.monotonic() - t_eval
         after = counters()
     finally:
@@ -410,7 +472,7 @@ def main() -> None:
         return
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
-        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, RUNS, ARGS.max_workers)
+        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, RUNS, ARGS.max_workers, ARGS.hint_ab)
     local_s = time.monotonic() - t0
     if "metrics.json" in files:
         metrics = json.loads(files["metrics.json"])
