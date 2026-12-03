@@ -115,6 +115,8 @@ def _thread_env() -> dict[str, str]:
 #   no price API); ids as listed by its /v1/models.
 # - inference.baseten.co: https://inference.baseten.co/v1/models (pricing.prompt, pricing.completion,
 #   pricing.input_cache_read), fetched 2026-12-02 19:20 UTC.
+# - api.mistral.ai: the model cards at https://docs.mistral.ai/models (Input, Output per 1M tokens; no cached-input
+#   price listed), fetched 2026-12-03; ids as listed by its /v1/models.
 PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
     "openrouter.ai": {
         "openai/gpt-oss-20b": (0.17, 0.36),
@@ -140,6 +142,10 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
         "zai-org/GLM-5.4": (1.40, 4.40, 0.14),
         "deepseek-ai/DeepSeek-V4-Pro-0813": (1.32, 3.96, 0.132),
         "zai-org/GLM-5.3-Flash": (0.15, 0.50, 0.03),
+    },
+    "api.mistral.ai": {
+        "mistral-medium-2604": (1.50, 7.50),
+        "mistral-small-2603": (0.15, 0.60),
     },
 }
 
@@ -444,6 +450,50 @@ class Reply:
         return msg
 
 
+class RateLimiter:
+    """A client-side throttle for a provider's per-model limits (Mistral: tokens per minute and requests per second),
+    shared by every episode of one run: a request starts only when its estimated tokens fit in what the last 60 s
+    have left of `tpm`, and at least 1/`rps` s after the previous request. Its actual usage (prompt plus completion
+    tokens) then replaces the estimate. 429s that still happen are left to the client's retries."""
+
+    WINDOW_S = 60.0
+
+    def __init__(self, tpm: float | None, rps: float | None, clock=time.monotonic, sleep=asyncio.sleep):
+        self.tpm, self.rps, self.clock, self.sleep = tpm, rps, clock, sleep
+        self.events: list[list[float]] = []  # [start, tokens] of the requests in the window
+        self.last: float | None = None  # the previous request's start
+        self.lock = asyncio.Lock()  # waiters go in turn
+
+    async def acquire(self, estimate: float) -> list[float]:
+        """Wait for room for a request of `estimate` tokens; the event to settle() once its usage is known."""
+        async with self.lock:
+            while True:
+                now = self.clock()
+                self.events = [e for e in self.events if now - e[0] < self.WINDOW_S]
+                wait = 0.0
+                if self.tpm and self.events and sum(e[1] for e in self.events) + estimate > self.tpm:
+                    wait = self.events[0][0] + self.WINDOW_S - now  # until the oldest request leaves the window
+                if self.rps and self.last is not None:
+                    wait = max(wait, self.last + 1 / self.rps - now)
+                if wait <= 0:
+                    break
+                await self.sleep(wait)
+            event = [now, float(estimate)]
+            self.events.append(event)
+            self.last = now
+            return event
+
+    @staticmethod
+    def settle(event: list[float], tokens: int) -> None:
+        event[1] = float(tokens)
+
+
+def estimate_request_tokens(messages: list[dict], tools: list[dict], cap: int) -> int:
+    """A request's tokens before it is sent, on the high side: about 3 characters per prompt token, plus the whole
+    completion cap."""
+    return len(json.dumps(messages)) // 3 + len(json.dumps(tools)) // 3 + cap
+
+
 class OpenAIModel:
     def __init__(
         self,
@@ -454,11 +504,27 @@ class OpenAIModel:
         extra_body: dict,
         reasoning_effort: str | None = None,
         price: tuple[float, ...] | None = None,
+        limiter: RateLimiter | None = None,
     ):
         self.client, self.model = client, model
         self.temperature, self.max_tokens, self.extra_body = temperature, max_tokens, extra_body
         self.reasoning_effort = reasoning_effort
         self.price = price  # list_price at the endpoint; None: "usd" stays unknown
+        self.limiter = limiter  # --tpm/--rps: a client-side throttle; None: none
+
+    async def _create(self, request: dict[str, Any], **options: Any):
+        """One chat completion, through the limiter when there is one."""
+        event = None
+        if self.limiter is not None:
+            estimate = estimate_request_tokens(request["messages"], request["tools"], request["max_tokens"])
+            event = await self.limiter.acquire(estimate)
+        client = self.client.with_options(**options) if options else self.client
+        resp = await client.chat.completions.create(**request)
+        if event is not None:
+            usage = resp.usage
+            used = (getattr(usage, "prompt_tokens", 0) or 0) + (getattr(usage, "completion_tokens", 0) or 0)
+            self.limiter.settle(event, used)
+        return resp
 
     async def chat(self, messages: list[dict], tools: list[dict], max_tokens: int | None = None) -> Reply:
         """One reply, under `max_tokens` (default the per-turn budget). A server error parsing the model's tool call
@@ -476,11 +542,11 @@ class OpenAIModel:
         }
         for attempt in range(2):
             try:
-                resp = await self.client.with_options(max_retries=0).chat.completions.create(**request)
+                resp = await self._create(request, max_retries=0)
                 break
             except openai.APIError as e:
                 if not (isinstance(e, openai.InternalServerError) and PARSE_ERROR_TEXT in str(e).lower()):
-                    resp = await self.client.chat.completions.create(**request)  # with the client's retries
+                    resp = await self._create(request)  # with the client's retries
                     break
                 logger.info("tool-call parse error from the server (attempt %d): %s", attempt + 1, e)
         else:
@@ -818,6 +884,9 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         default=1800,
         help="Seconds before an API request is abandoned and retried (a server that holds a connection open).",
     )
+    p.add_argument("--tpm", type=float, default=None,
+                   help="Client-side throttle: tokens per minute the provider allows this model (Mistral: 20000).")  # fmt: skip
+    p.add_argument("--rps", type=float, default=None, help="Client-side throttle: requests per second (Mistral: 1).")
     p.add_argument(
         "--extra-body",
         default=None,
@@ -1022,8 +1091,9 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         extra_body = json.loads(args.extra_body) if args.extra_body else default_body
         client = AsyncOpenAI(base_url=args.base_url, api_key=key, timeout=args.request_timeout, max_retries=3)
         price = list_price(args.base_url, args.model)
+        limiter = RateLimiter(args.tpm, args.rps) if args.tpm or args.rps else None
         shared = OpenAIModel(
-            client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort, price
+            client, args.model, args.temperature, args.max_tokens, extra_body, args.reasoning_effort, price, limiter
         )
         make_model = lambda row, sample: shared  # noqa: E731
     harness = {

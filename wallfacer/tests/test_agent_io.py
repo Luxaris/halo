@@ -676,6 +676,7 @@ def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_p
     assert gate0.list_price("https://api.tokenfactory.nebius.com/v1", "openai/gpt-oss-120b") == (0.15, 0.60)
     assert gate0.list_price("https://openrouter.ai/api/v1", "openai/gpt-oss-120b") == (0.03, 0.187)
     assert gate0.list_price("https://api.openai.com/v1", "openai/gpt-oss-120b") is None
+    assert gate0.list_price("https://api.mistral.ai/v1", "mistral-medium-2604") == (1.50, 7.50)
 
     budget = gate0.RunBudget(1.0, 0.1)
     assert budget.reserve()
@@ -715,6 +716,24 @@ def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_p
     lines = [json.loads(line) for line in out.read_text().splitlines()]
     assert (len(first), len(more), len(lines)) == (3, 6, 6)
     assert len({(r["row"], r["sample"]) for r in lines}) == 6 and lines[:3] == first
+
+
+def test_rate_limiter_holds_tokens_per_minute_and_requests_per_second(gate0):
+    clock = [0.0]
+
+    async def sleep(s):
+        clock[0] += s
+
+    async def go():
+        limiter = gate0.RateLimiter(tpm=20000, rps=1, clock=lambda: clock[0], sleep=sleep)
+        first = await limiter.acquire(15000)
+        await limiter.acquire(4000)  # fits, but 1 s after the first
+        assert clock[0] == 1.0
+        limiter.settle(first, 12000)  # usage replaces the estimate: 16000 used in the window
+        await limiter.acquire(5000)  # waits for the first to leave the 60 s window
+        assert clock[0] == 60.0
+
+    asyncio.run(go())
 
 
 def test_watcher_stops_on_lost_signal_and_eval_plateau_only():
