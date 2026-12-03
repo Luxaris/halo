@@ -106,7 +106,8 @@ BOOTSTRAP = (
 
 @dataclass(frozen=True)
 class JobSpec:
-    """One `hf jobs run`. Secrets are names only: their values come from the submitting process's environment."""
+    """One `hf jobs run`. Secrets are names only: their values come from the submitting process's environment. The
+    job is named <run label>-<role>, the run label being the "run" label (hfjobs_grpo.py) or else the "routec" one."""
 
     role: str
     image: str
@@ -125,7 +126,7 @@ class JobSpec:
             "--timeout",
             f"{self.timeout_s}s",
             "--name",
-            self.labels["routec"] + "-" + self.role,
+            (self.labels.get("run") or self.labels["routec"]) + "-" + self.role,
         ]
         for key, value in self.env.items():
             out += ["-e", f"{key}={value}"]
