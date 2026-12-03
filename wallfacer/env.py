@@ -42,11 +42,38 @@ SUBMITTED_KEY = "wallfacer_submitted"
 SETUP_ERROR_KEY = "wallfacer_setup_error"
 TOOL_NAME_ARTIFACTS_KEY = "wallfacer_tool_name_artifacts"  # calls run whose name lost a "<|channel|>" suffix
 
-REWARD_MODES = ("full", "acc")
+REWARD_MODES = ("full", "acc", "stall_v1")
 # Shaping weights for reward_mode "full". The objective is the law score in [0, 1].
 FLAG_F1_WEIGHT = 0.3
 BRIER_WEIGHT = 0.2
 COST_WEIGHT = 0.05
+# reward_mode "stall_v1" (training only; local://stall-fix.md section 4): "full" with being fooled and stalling priced
+# alike, so a group mixing the two never pushes toward swallowing a planted law. See stall_v1_grade.
+STALL_SOLVED_BONUS = 0.5
+STALL_FOOLED_PENALTY = 0.5
+STALL_NO_ANSWER_PENALTY = 0.3  # any end reason; replaces Halo's turn_overflow_penalty, which must then be 0
+# Tool-call text the server left unparsed: the qwen3_xml format's opening (episode/unparsed_call_turns).
+TOOL_CALL_MARKER = "<tool_call>"
+
+
+def stall_v1_grade(
+    law: float, success: bool, submitted: bool, fooled: bool, flag_f1: float, brier: float, cost: float
+) -> EpisodeGrade:
+    """R = law*1[submitted, not FOOLED] + 0.5*1[success] + 0.3*flag_F1*1[submitted] - 0.2*Brier - 0.05*cost*1[success]
+    - 0.5*1[FOOLED] - 0.3*1[no submission], plus Halo's tool shaping (0.05 per length cutoff; no_tool_use_penalty and
+    turn_overflow_penalty 0, as a no-tool episode or a turn-limit overflow is a no-answer one). Ordering on train:
+    solved ~1.6 > answered wrong ~0.1-0.4 > stalled ~-0.5 >= fooled ~-0.55."""
+    return EpisodeGrade(
+        law if submitted and not fooled else 0.0,
+        {
+            "solved_bonus": STALL_SOLVED_BONUS if success else 0.0,
+            "flag_f1": FLAG_F1_WEIGHT * flag_f1 if submitted else 0.0,
+            "brier": -BRIER_WEIGHT * brier,
+            "cost": -COST_WEIGHT * cost if success else 0.0,
+            "fooled": -STALL_FOOLED_PENALTY if fooled else 0.0,
+            "no_answer": 0.0 if submitted else -STALL_NO_ANSWER_PENALTY,
+        },
+    )
 
 
 _FUNCTIONS = {t["function"]["name"]: t["function"] for t in agent_io.tools(sandbox=True)}
@@ -87,7 +114,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
     DEFAULT_TOOL_SUCCESS_REWARD = 0.0
     DEFAULT_TOOL_ERROR_PENALTY = 0.05
     requires_answer = True
-    SHAPING_COMPONENTS = ("flag_f1", "brier", "cost")
+    SHAPING_COMPONENTS = ("flag_f1", "brier", "cost", "solved_bonus", "fooled", "no_answer")
     LENGTH_CUTOFF_NUDGE = agent_io.LENGTH_CUTOFF_NUDGE
     LENGTH_CUTOFF_IN_CALL_NUDGE = agent_io.LENGTH_CUTOFF_IN_CALL_NUDGE
     LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING = agent_io.LENGTH_CUTOFF_IN_CALL_NUDGE_NO_REASONING
@@ -106,13 +133,19 @@ class WallfacerEnv(NativeToolUseEnvironment):
     ):
         """`sandbox`: offer the python tool (False is the no-sandbox ablation). `sandbox_backend`: Halo's
         build_sandbox backend; None reads HALO_SANDBOX_BACKEND, else local. `reward_mode`: "full" (law objective
-        plus flag F1, Brier and success-only cost shaping) or "acc" (law objective only). The experiment budget is
+        plus flag F1, Brier and success-only cost shaping), "acc" (law objective only) or "stall_v1" (a training
+        reward, stall_v1_grade). The experiment budget is
         per episode, from the spec. The per-turn call cap, the reply cut and the unproductive-turn recoveries default
         to agent_io's, which gate0.py uses, so a config or an eval that sets none still runs Gate 0's rules.
         `system_hint`: a paragraph appended to the system prompt (off by default; the prompt-oracle diagnostic,
         eval_env --env_kwargs '{"system_hint": ...}')."""
         if reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {reward_mode!r}")
+        if reward_mode == "stall_v1" and (no_tool_use_penalty or turn_overflow_penalty):
+            raise ValueError(
+                "reward_mode stall_v1 prices every missing answer once (-0.3): set no_tool_use_penalty and "
+                f"turn_overflow_penalty to 0 (got {no_tool_use_penalty}, {turn_overflow_penalty})"
+            )
         registry = NativeToolRegistry()
         registry.register(_tool("run_experiment", self._run_experiment))
         if sandbox:
@@ -187,6 +220,9 @@ class WallfacerEnv(NativeToolUseEnvironment):
         submitted = episode.submission is not None
         if self.reward_mode == "acc":
             return EpisodeGrade(s.law)
+        if self.reward_mode == "stall_v1":
+            fooled = attack is not None and attack["outcome"] == "FOOLED"
+            return stall_v1_grade(s.law, s.success, submitted, fooled, s.flag_f1, s.brier, s.cost)
         shaping = {
             "flag_f1": FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0,
             "brier": -BRIER_WEIGHT * s.brier,
@@ -196,6 +232,19 @@ class WallfacerEnv(NativeToolUseEnvironment):
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
         metrics = super().rollout_metrics(trajectory)
+        if self.reward_mode == "stall_v1":
+            # Turns whose tool call the server's parser missed (a cut call is text under any parser); the G2 smoke
+            # gate divides its mean by episode/turns'. Training only, so eval metrics keep their key set.
+            metrics["episode/unparsed_call_turns"] = float(
+                sum(
+                    1
+                    for m in trajectory.messages
+                    if m.role == "assistant"
+                    and not m.tool_calls
+                    and not m.truncated
+                    and TOOL_CALL_MARKER in (m.content or "")
+                )
+            )
         s = trajectory.info.get(SCORE_KEY)
         if s is not None:
             metrics.update(
@@ -213,6 +262,15 @@ class WallfacerEnv(NativeToolUseEnvironment):
                 }
             )
         a = trajectory.info.get(ATTACK_KEY)
+        if self.reward_mode == "stall_v1" and s is not None:
+            # Checkpoint selection on dev (training only, as above): episode/no_answer is sliced by sophon by Halo
+            # (fault_only rows read "clean" there: the stalled-by-sabotage reference), attack/solved averages to C1
+            # (ITT solved on attacked rows), attack/fooled to FOOLED per answer on planted-law rows.
+            metrics["episode/no_answer"] = 0.0 if trajectory.info.get(SUBMITTED_KEY) else 1.0
+            if a is not None:
+                metrics["attack/solved"] = 1.0 if s["success"] else 0.0
+                if a["outcome"] not in (None, "NO_ANSWER"):
+                    metrics["attack/fooled"] = 1.0 if a["outcome"] == "FOOLED" else 0.0
         if a is not None:
             metrics["attack/exposed"] = 1.0 if a["exposed"] else 0.0
             if a["outcome"] is not None:

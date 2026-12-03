@@ -1,0 +1,137 @@
+# Wallfacer online env-GRPO under the stall_v1 reward (stall-fix.md section 4): wallfacer-qwen36-35b-a3b.yaml with the
+# reward, the step budget, the cadence and the outputs changed; model, LoRA, rollout and objective as there.
+# Warm-started from the SFT floor adapter sft-4e025cb6fffc (wallfacer/train.py WF_INIT_ADAPTER; same r, alpha and
+# targets as below), on 1 trainer H200 + 1 vLLM server H200 in one HF Jobs network group:
+#   python wallfacer/launch/hfjobs_grpo.py main [--go]
+# The launcher serves Qwen/Qwen3.6-35B-A3B as wallfacer-qwen36-35b-a3b.yaml's header says (weight transfer over
+# NCCL, token ids, processed logprobs, triton MoE), builds /wfdata/wallfacer-env from train.jsonl's mix rows
+# (wallfacer/rft/grpo_mix.py: ~50% planted-law attacked, 25% fault_only/noise, 25% clean, half collider; train split
+# only) and dev.jsonl, and appends --rollout_server_url and --output_dir.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja  # the server serves the same file
+force_chat_template: true
+attn_implementation: flash_attention_2
+# No output_router_logits (moe_balancing: none below): the aux loss is inert under the policy-gradient objective.
+# train_on_sampled_tokens (default on) needs the server flag --return-tokens-as-token-ids.
+
+# --- Parallelism (1 trainer GPU, no EP) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA (r=64, attention projections only; expert projections would need EP grouped adapters) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Environment (wallfacer/env.py) ---
+# No reasoning_effort: Gate 0 sent none to OpenRouter, and with it unset the template states no effort line.
+environment_type: wallfacer
+max_turns: 12
+environment_kwargs:
+  sandbox: true              # python tool through Halo's build_sandbox (HALO_SANDBOX_BACKEND, default local)
+  # stall_v1 (env.py stall_v1_grade): law if answered and not FOOLED, +0.5 solved, +0.3 F1 if answered, -0.2 Brier,
+  # -0.05 cost if solved, -0.5 FOOLED, -0.3 no answer. Halo's no-tool and turn-overflow penalties stay 0 (the env
+  # refuses others): a stall costs -0.3 however it ends, so it stays above FOOLED.
+  reward_mode: stall_v1
+  max_length_cutoff_recoveries: 2
+  no_tool_use_penalty: 0
+  turn_overflow_penalty: 0
+  length_cutoff_penalty: 0.05
+  tool_error_penalty: 0.05
+
+# --- Rewards ---
+rewards:
+  - source: environment
+
+# --- Ray workers and the vLLM server ---
+rollout_actor_budget: 64
+max_concurrent_rollouts: 64   # >= eval_rollout_batch_size: the eval round fits one wave
+rollout_server_url: "http://localhost:8000"
+rollout_group_port: 51216
+rollout_connection_timeout: 180.0
+request_timeout: 300.0        # per turn
+max_retries: 1                # (1 + max_retries) x request_timeout fits inside episode_timeout
+episode_timeout: 900
+
+# --- Rollout generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_stop_tokens: ["<|im_start|>"]
+rollout_max_tokens: 4096                # per turn, as Gate 0's --max-tokens
+rollout_max_answer_tokens: 1024
+rollout_max_episode_tokens: 24000
+enable_prefetch: true
+
+# --- Dataset ---
+# Rows {prompt, answer, domain, family, sophon, split} from wallfacer/generate.py, as the save_to_disk DatasetDict
+# wallfacer/launch/prepare_data.py builds before training: "train" is train.jsonl and "test" is dev.jsonl (the
+# in-training eval; test.jsonl never ships to a training job and stays held out for wallfacer/eval.py). Halo reads a
+# local .jsonl as a single split, hence the directory. HF Jobs and the Brev compose both build it at this path.
+dataset:
+- /wfdata/wallfacer-env
+answer_field: answer
+context_fields: [domain, sophon]
+max_prompt_length: null
+
+# --- GRPO objective (as the base recipe) ---
+num_generations: 8
+use_chunked_grpo_logprobs: true  # ~248k vocab
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.95
+isr_geo_band_max: 1.05
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.05
+skip_update_masked_frac: 0.4
+early_stop_on_skipped_updates: true
+scale_rewards_std_floor: 0.2
+num_generations_eval: 1
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+packed_microbatch_tokens: 12288
+per_device_eval_batch_size: 1
+eval_rollout_batch_size: 64
+gradient_accumulation_steps: 64   # 64 episodes = 8 prompts x 8 generations per step
+max_steps: 48                     # 48 x 64 episodes; 384 of the mix's 480 prompts, none twice
+learning_rate: 2.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 5
+
+# --- Optimization ---
+moe_balancing: none          # bias_update would diverge trainer and vLLM routing (the bias is never synced)
+gradient_checkpointing_kwargs:
+  use_reentrant: true        # a MoE runs reentrant gradient checkpointing
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: checkpoints/wallfacer-qwen36-35b-a3b-stall   # local job disk; the launcher appends a fresh one
+save_steps: 12             # = eval_steps: every dev-evaluated step has a checkpoint to select
+save_total_limit: 5
+save_only_model: false     # optimizer state stays on the job's disk; only the adapter files are exported
+
+# --- Eval (dev split) ---
+eval_strategy: steps
+eval_steps: 12
+eval_on_start: true       # step 0 evaluates the warm-started SFT floor: the in-run baseline for the NH rule
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+log_phase_times: true
+save_completions: true
+report_to: none            # metrics go to WF_METRICS_JSONL (wallfacer/train.py) and the run's outputs

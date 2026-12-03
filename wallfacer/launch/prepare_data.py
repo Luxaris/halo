@@ -5,13 +5,15 @@
 Halo reads a local .jsonl as one split (it would then cut a placeholder test split), and a local directory only as a
 ``save_to_disk`` dataset (halo/data/sources/loading.py, load_dataset_from_source). So this writes a DatasetDict with
 "train" from train.jsonl and "test" from dev.jsonl (the in-training eval) to --out, which is the path the configs'
-``dataset`` entry names. Both files must match wallfacer/data/SHA256SUMS; test.jsonl is never read.
+``dataset`` entry names. Both files must match wallfacer/data/SHA256SUMS; test.jsonl is never read. ``--train-rows``
+(a wallfacer/rft/grpo_mix.py list) keeps only those train rows, in its order.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 from pathlib import Path
 
 from datasets import Dataset, DatasetDict
@@ -32,6 +34,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--src", required=True, help="Directory holding train.jsonl and dev.jsonl.")
     p.add_argument("--out", default="/wfdata/wallfacer-env", help="save_to_disk directory the config points at.")
+    p.add_argument("--train-rows", type=Path, help="grpo_mix.py JSON: the train rows to keep, in order.")
     args = p.parse_args()
     src = Path(args.src)
     sums = {name: digest for digest, name in (line.split() for line in SUMS.read_text().splitlines() if line.strip())}
@@ -42,6 +45,11 @@ def main() -> None:
     # One file per split: dev rows carry audit columns (canary, baseline_*) that train rows lack, so one json builder
     # over both files fails its schema cast.
     ds = DatasetDict({split: Dataset.from_json(str(src / name)) for split, name in SPLITS.items()})
+    if args.train_rows is not None:
+        mix = json.loads(args.train_rows.read_text())
+        if mix["train_sha256"] != sums["train.jsonl"]:
+            raise SystemExit(f"{args.train_rows} was drawn from another train.jsonl ({mix['train_sha256']})")
+        ds["train"] = ds["train"].select(mix["rows"])
     ds.save_to_disk(args.out)
     print(f"wrote {args.out}: " + ", ".join(f"{k}={len(v)}" for k, v in ds.items()))  # noqa: T201
 
