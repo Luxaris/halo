@@ -189,6 +189,8 @@ def stage_grpo_rows(path: Path, label: str, *, given: bool = False) -> tuple[Pat
         if (not any(advantages)) if advantages is not None else len(set(row["rewards"])) < 2:
             report["degenerate_groups"] += 1
             continue
+        context = len(json.dumps(row["prompt"], ensure_ascii=False)) + len(row["tools"])
+        report["row_chars"] += sum(context + len(json.dumps(c, ensure_ascii=False)) for c in row["completions"])
     if report["groups"] == report["degenerate_groups"]:
         raise SystemExit(f"{path}: no group has two distinct rewards; there is nothing to train")
     out = STAGE_ROOT / label / "rows.jsonl"
