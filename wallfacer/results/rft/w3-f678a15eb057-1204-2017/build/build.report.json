@@ -1,0 +1,1645 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-926212163a35-1204-0620/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-926212163a35-1204-0622/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-369c04f84910-1204-1115/pass0.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/w3/w2-gaining.trajectories.jsonl"
+  ],
+  "early_keep": 0.3,
+  "late_from": 6,
+  "seed": 0,
+  "reward": "stall_v2",
+  "episodes": 1904,
+  "submitted a law the scorer cannot evaluate (graded as a stall)": 73,
+  "teacher episodes added": 44,
+  "groups gaining a teacher positive": 42,
+  "groups": 238,
+  "episode_outcomes": {
+    "SOLVED": 710,
+    "NO_ANSWER": 315,
+    "WRONG": 636,
+    "MIRROR": 65,
+    "FOOLED": 72,
+    "OTHER_FAIL": 106
+  },
+  "rows": 1575,
+  "completions": 1591,
+  "duplicate_completions_merged": 0,
+  "merged_completions_with_advantage_0 (left out)": 0,
+  "completions_by_turn": {
+    "1": 587,
+    "2": 595,
+    "3": 632,
+    "4": 560,
+    "5": 579,
+    "6": 1767,
+    "7": 1708,
+    "8": 1625,
+    "9": 1499,
+    "10": 1311,
+    "11": 1003,
+    "12": 403
+  },
+  "turns_left_out": {
+    "turn 5 or earlier, not sampled": 6341,
+    "cut at the token cap": 923,
+    "empty": 50,
+    "no reasoning": 187,
+    "episode advantage 0": 41
+  },
+  "dropped_for_budget": 10678,
+  "budget_tokens": 19800000,
+  "plan_tokens": 19784991,
+  "episode_reward_mean": 0.4865,
+  "teacher_completions": [
+    {
+      "row": 8,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 11,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 12,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 13,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 14,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 15,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 16,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 17,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 38,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 38,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 38,
+      "completion": 2,
+      "source": "teacher"
+    },
+    {
+      "row": 39,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 40,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 41,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 42,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 43,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 44,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 45,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 46,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 47,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 48,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 49,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 50,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 51,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 52,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 53,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 54,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 55,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 56,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 57,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 58,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 60,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 64,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 65,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 66,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 67,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 106,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 108,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 109,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 110,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 111,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 112,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 228,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 232,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 233,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 234,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 235,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 236,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 297,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 301,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 302,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 303,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 304,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 305,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 306,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 309,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 313,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 314,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 315,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 316,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 317,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 318,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 319,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 333,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 335,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 336,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 337,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 338,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 339,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 340,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 407,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 420,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 421,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 422,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 423,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 424,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 425,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 426,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 433,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 435,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 436,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 437,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 438,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 439,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 440,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 704,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 706,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 707,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 708,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 709,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 710,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 711,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 712,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 717,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 718,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 719,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 720,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 730,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 734,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 735,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 736,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 737,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 738,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 773,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 779,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 780,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 781,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 782,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 783,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 784,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 785,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 786,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 804,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 808,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 809,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 810,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 811,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 812,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 813,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 814,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 832,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 835,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 836,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 837,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 838,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 839,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 840,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 841,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 842,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 885,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 888,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 889,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 890,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 891,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 892,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 893,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 922,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 927,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 928,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 929,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 930,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 931,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 932,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 933,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 943,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 944,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 945,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 946,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 954,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 955,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 956,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 957,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 958,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 959,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 960,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 961,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 962,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 963,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 992,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1001,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1002,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1003,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1004,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1030,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1033,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1034,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1035,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1036,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1039,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1044,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1045,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1046,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1047,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1048,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1049,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1079,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1080,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1081,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1082,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1083,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1084,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1085,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1089,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1090,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1091,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1092,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1093,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1094,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1095,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1116,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1121,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1122,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1123,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1124,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1125,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1126,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1127,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1158,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 1165,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1166,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1167,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1168,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1169,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1170,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1171,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1172,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1216,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1220,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1221,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1222,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1223,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1224,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1225,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1226,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1315,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1320,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1321,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1322,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1323,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1324,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1325,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1407,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1415,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1416,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1417,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1418,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1419,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1420,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1423,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 1427,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1428,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1429,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1430,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1431,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1432,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1433,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1434,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1439,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1441,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1442,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1443,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1444,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1445,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1446,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1447,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1459,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1460,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1461,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1462,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1463,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1464,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1465,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1466,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1467,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1472,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1475,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1476,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1477,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1478,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1479,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1480,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1482,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1484,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1485,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1486,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1487,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1488,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 1497,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1498,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1499,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1500,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1501,
+      "completion": 1,
+      "source": "teacher"
+    },
+    {
+      "row": 1508,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1509,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1510,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1511,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1512,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1513,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1514,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1515,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1516,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1517,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1519,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1520,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1521,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1522,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1523,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1537,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1538,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1539,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1540,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1541,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1542,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1543,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1544,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1548,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1549,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1550,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1551,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1552,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1553,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1558,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1559,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1560,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1561,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1562,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1563,
+      "completion": 2,
+      "source": "teacher"
+    },
+    {
+      "row": 1569,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1570,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1571,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1572,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1573,
+      "completion": 0,
+      "source": "teacher"
+    },
+    {
+      "row": 1574,
+      "completion": 0,
+      "source": "teacher"
+    }
+  ],
+  "positive_advantage_share": 0.5789,
+  "teacher": {
+    "files": [
+      "/home/user/.cache/wallfacer/w3/t1.jsonl",
+      "/home/user/.cache/wallfacer/w3/t2.jsonl",
+      "/home/user/.cache/wallfacer/w3/t3.jsonl",
+      "/home/user/.cache/wallfacer/w3/t4.jsonl",
+      "/home/user/.cache/wallfacer/w3/t5.jsonl",
+      "/home/user/.cache/wallfacer/w3/t6.jsonl",
+      "/home/user/.cache/wallfacer/teacher-scout/runs/kimi31pro.jsonl",
+      "/home/user/.cache/wallfacer/teacher-scout/runs/kimi31pro-low.jsonl",
+      "/home/user/.cache/wallfacer/teacher-scout/runs/kimi31pro-lowR.jsonl"
+    ],
+    "teacher episodes": 254,
+    "teacher episodes solved": 47,
+    "teacher episodes not solved (left out)": 207,
+    "teacher solved, a turn's reasoning over 3072 tokens (left out)": 3
+  },
+  "extra_rows": {
+    "files": [
+      "/home/user/.cache/wallfacer/w2build/c.trim4.jsonl"
+    ],
+    "groups": 193
+  }
+}
