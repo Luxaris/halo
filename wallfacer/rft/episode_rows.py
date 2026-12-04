@@ -30,7 +30,8 @@ lines, the input of `modal_eval.py --stage-a --rows-file OUT.jsonl:8`.
 - Turns: every assistant turn to_sft.turn_rows would train (not cut at the token cap, not empty, with reasoning)
   makes one completion, its prompt the conversation before it as the server received it (earlier turns without
   reasoning, as eval.py sends them), the completion the turn with its own reasoning. All turns from `--late-from`
-  (6) on are kept, earlier turns with probability `--early-keep` (0.3, a seeded hash of the episode and turn).
+  (6) on are kept, earlier turns with probability `--early-keep` (0.3, a seeded hash of the episode and turn); a
+  teacher episode's turns are all kept (they are the scarce positives).
 - Rows: completions with the same prompt share one row (every episode's turn 1 of a train row); a completion seen
   twice under one prompt is kept once with the mean of its advantages. Each row is Halo's `{prompt, completions,
   rewards, tools}` (rewards: each completion's episode reward, a record only) plus `advantages` (used verbatim by
@@ -38,7 +39,7 @@ lines, the input of `modal_eval.py --stage-a --rows-file OUT.jsonl:8`.
   as in trajectory-level GRPO). A completion with advantage 0 carries no gradient and is left out.
 - `--budget-tokens`: the training forward is one prompt + completion per completion; if the estimate (characters /
   to_sft-compatible 2.4 per token, modal_sft.py's planning figure) exceeds it, completions are dropped at random
-  (seeded) until it fits.
+  (seeded) until it fits, never a teacher completion.
 - `--extra-rows`: scored offline GRPO groups from branch.py (the Gate A rows) appended as they are, with `advantages`
   and `group_size` null, so Halo computes their advantages from their rewards as it always does.
 - `--teacher` (LUFFY-style off-policy positives): gate0.py --save-reasoning records of a teacher model on the same
@@ -416,7 +417,13 @@ def build_rows(
                     why = to_sft.trainable_turn(message)
                     if why is None and to_sft.reasoning(message) is None:
                         why = "no reasoning"
-                    if why is None and turn < late_from and not _keep_early(f"{key}:{turn}", seed, early_keep):
+                    teacher_turn = key.startswith("teacher#")
+                    if (
+                        why is None
+                        and turn < late_from
+                        and not teacher_turn
+                        and not _keep_early(f"{key}:{turn}", seed, early_keep)
+                    ):
                         why = f"turn {late_from - 1} or earlier, not sampled"
                     if why is None:
                         completion = {**seen, "reasoning_content": to_sft.reasoning(message)}
@@ -435,7 +442,7 @@ def build_rows(
                                 "teacher": False,
                             },  # noqa: SLF001
                         )
-                        done["teacher"] |= key.startswith("teacher#")
+                        done["teacher"] |= teacher_turn
                         done["advantages"].append(advantage)
                         done["rewards"].append(episode_total)
                         turn_counts[turn] += 1
@@ -461,7 +468,10 @@ def build_rows(
     if budget_tokens is not None and tokens > budget_tokens:
         rng = random.Random(seed)
         rng.shuffle(items)
-        while items and tokens > budget_tokens:
+        items.sort(
+            key=lambda item: not completions[item[0]]["turns"][item[1]]["teacher"]
+        )  # stable; teacher ones first
+        while items and tokens > budget_tokens and not completions[items[-1][0]]["turns"][items[-1][1]]["teacher"]:
             tokens -= cost(*items.pop())
             dropped_for_budget += 1
     kept = set(items)

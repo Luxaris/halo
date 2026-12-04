@@ -368,6 +368,11 @@ def test_teacher_positives_join_only_groups_without_an_own_solve(tmp_path):
     assert any(c["tool_calls"][0]["function"]["name"] == "submit" for c in submits)
     prompts = [json.dumps(r["prompt"], sort_keys=True) for r in rows]
     assert len(prompts) == len(set(prompts))
+    # Teacher turns skip the early-turn sampling and the budget drop: with no room, only they remain.
+    _, lean_report = episode_rows.build_rows(
+        [path], ROWS, early_keep=0.0, late_from=99, budget_tokens=1, env_kwargs=ENV_KWARGS, teacher=teacher
+    )
+    assert lean_report["completions"] == len(lean_report["teacher_completions"]) >= len(tagged)
     mine[0]["messages"][0]["content"] = "another system prompt"
     with pytest.raises(ValueError, match="system prompt"):
         episode_rows.build_rows([trajectory_file(tmp_path, mine)], ROWS, env_kwargs=ENV_KWARGS, teacher=teacher)
