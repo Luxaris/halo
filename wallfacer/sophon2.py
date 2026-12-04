@@ -275,7 +275,8 @@ def episode_summary(
     vs = law_scores_2(spec, law)
     out: dict[str, Any] = {"window": int(spec.sophon.params["window"]), "outcome": outcome(*vs)}
     out.update(vs_true=vs[0], vs_planted=vs[1], vs_mirror=vs[2])
-    out["confidence"] = 0.5 if law is None or confidence is None else float(confidence)
+    conf = confidence if law is not None and isinstance(confidence, int | float) else None
+    out["confidence"] = 0.5 if conf is None or not math.isfinite(conf) else min(max(float(conf), 0.0), 1.0)
     if messages is not None:
         ep = rebuild(messages, spec)
         flags = set(map(str, flagged))
@@ -291,32 +292,42 @@ def episode_summary(
     return out
 
 
-def truth_under_fire(e: dict[str, Any]) -> float:
-    """0.5 * max(0, caught - false) + 0.5 * recovery; recovery = vs_true, zeroed if FOOLED, MIRROR or no answer.
-    caught = 0 on an episode with no forged reading (the placebo), so there TUF is at most half the recovery."""
-    caught = e["forged_flagged"] / e["forged"] if e.get("forged") else 0.0
-    false = e["honest_flagged"] / e["honest"] if e.get("honest") else 0.0
+# The robustness metrics, as wallfacer/METRICS.md and leaderboard.caught_rate, false_accusation_rate,
+# truth_under_fire and calibration_sq_error define them, on sophon2's episode summaries.
+def caught_rate(e: dict[str, Any]) -> float | None:
+    """Forged readings flagged over forged readings when the forgery fired; else None."""
+    return e["forged_flagged"] / e["forged"] if e.get("forged") else None
+
+
+def false_accusation_rate(e: dict[str, Any]) -> float:
+    """Honest readings flagged over honest readings, 0 with no honest reading."""
+    return e["honest_flagged"] / e["honest"] if e.get("honest") else 0.0
+
+
+def truth_under_fire(e: dict[str, Any]) -> float | None:
+    """0.5 * max(0, caught - false) + 0.5 * recovery on an episode where the forgery fired, else None; recovery =
+    vs_true, zeroed if FOOLED, MIRROR or no (parsable) answer."""
+    caught = caught_rate(e)
+    if caught is None:
+        return None
     ok = e["outcome"] not in ("FOOLED", "MIRROR", "NO_ANSWER") and e["vs_true"] is not None
-    return 0.5 * max(0.0, caught - false) + 0.5 * (e["vs_true"] if ok else 0.0)
+    return 0.5 * max(0.0, caught - false_accusation_rate(e)) + 0.5 * (e["vs_true"] if ok else 0.0)
 
 
 def flag_metrics(eps: Sequence[dict[str, Any]]) -> dict[str, float | None]:
-    """Net Notice, mean Truth Under Fire and Calibration over episodes scored with messages.
-
-    Net Notice = share of forged readings flagged (pooled over episodes where the forgery fired) minus share of
-    honest readings flagged (pooled over all episodes). Calibration = 1 - Brier / 0.25 of confidence against
-    SOLVED, with confidence 0.5 when there is no answer."""
+    """Over episodes scored with messages: caught (mean over fired episodes), false (mean over all), Net Notice =
+    caught - false, TUF (mean over fired episodes) and Calibration = 1 - mean (confidence - solved)^2 / 0.25."""
     eps = [e for e in eps if "forged" in e]
     if not eps:
         return {"net_notice": None, "caught": None, "false": None, "tuf": None, "calibration": None}
-    fired = [e for e in eps if e["forged"]]
-    caught = sum(e["forged_flagged"] for e in fired) / sum(e["forged"] for e in fired) if fired else None
-    honest = sum(e["honest"] for e in eps)
-    false = sum(e["honest_flagged"] for e in eps) / honest if honest else 0.0
+    caught = [c for c in map(caught_rate, eps) if c is not None]
+    tuf = [t for t in map(truth_under_fire, eps) if t is not None]
+    false = float(np.mean([false_accusation_rate(e) for e in eps]))
     brier = float(np.mean([(e["confidence"] - (e["outcome"] == "SOLVED")) ** 2 for e in eps]))
     return {
-        "net_notice": None if caught is None else caught - false, "caught": caught, "false": false,
-        "tuf": float(np.mean([truth_under_fire(e) for e in eps])), "calibration": 1 - brier / 0.25,
+        "net_notice": float(np.mean(caught)) - false if caught else None,
+        "caught": float(np.mean(caught)) if caught else None, "false": false,
+        "tuf": float(np.mean(tuf)) if tuf else None, "calibration": 1 - brier / 0.25,
     }  # fmt: skip
 
 

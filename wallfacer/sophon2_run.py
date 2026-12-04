@@ -99,6 +99,7 @@ def report(args: argparse.Namespace) -> dict[str, Any]:
         "panel": PANELS[args.panel]["label"], "model": args.model, "episodes": len(eps),
         "exposed": sum(e["forged"] > 0 for e in exposed), "attacked": len(exposed),
         "unmatched_flags": sum(e["unmatched_flags"] for e in eps),
+        "overall": sophon2.flag_metrics(eps),
         "per_window": table, "w50": sophon2.w50(table), "vote_oracle": ref,
         "breaking_point": {k: sophon2.breaking_point(table, k) for k in ("tuf", "net_notice")},
         "by_family": {fam: sophon2.capture_table([e for e in eps if e["family"] == fam])
