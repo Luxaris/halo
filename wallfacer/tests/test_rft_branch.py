@@ -141,6 +141,36 @@ def test_final_turn_reward_is_the_env_grade(tmp_path):
     assert not cut["submitted"] and cut["calls_run"] == 0
 
 
+def test_stall_v1_orders_solved_above_wrong_above_no_answer_above_fooled(tmp_path, monkeypatch):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("bias"))])], ROWS)
+    spec = LabSpec.from_json(prefix["context"]["spec"])
+    final = prefix["meta"]["logged_final_turn"]
+    full = branch.score_final_turn(prefix["context"], final, reward="full")
+    solved = branch.score_final_turn(prefix["context"], final)
+    assert solved["score"]["success"] and solved["reward"] == pytest.approx(full["reward"] + 0.5)
+
+    wrong_turn = {"role": "assistant", "content": "", "tool_calls": [call("c", "submit", submit_args(spec, law="1"))]}
+    wrong = branch.score_final_turn(prefix["context"], wrong_turn)
+    assert wrong["submitted"] and not wrong["score"]["success"]
+
+    no_answer = branch.score_final_turn(prefix["context"], {"role": "assistant", "content": "unsure"})
+    assert no_answer["reward"] == pytest.approx(-0.2 - 0.3)
+
+    report = branch.attack_report
+    monkeypatch.setattr(branch, "attack_report", lambda *a: {**report(*a), "outcome": "FOOLED"})
+    fooled = branch.score_final_turn(prefix["context"], wrong_turn)
+    s = fooled["score"]
+    assert fooled["reward"] == pytest.approx(0.3 * s["flag_f1"] - 0.2 * s["brier"] - 0.5)  # the law term is dropped
+    fooled_full = branch.score_final_turn(prefix["context"], wrong_turn, reward="full")
+    assert solved["reward"] > wrong["reward"] > no_answer["reward"] >= fooled["reward"]
+    assert (
+        fooled_full["reward"]
+        > branch.score_final_turn(prefix["context"], {"role": "assistant"}, reward="full")["reward"]
+    )  # what stall_v1 fixes: "full" scores FOOLED above no answer
+    with pytest.raises(ValueError, match="reward must be one of"):
+        branch.score_final_turn(prefix["context"], final, reward="acc")
+
+
 def test_scored_completions_make_offline_grpo_rows(tmp_path):
     (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
     choices = branch.mock_completions(prefix, 6)
@@ -241,7 +271,9 @@ def test_last_turn_branches_budget_exits_only(tmp_path):
     assert prefix["prompt"] == [to_sft.engine_message(m) for m in episodes[0]["messages"][:6]]
     assert prefix["meta"]["decision_turn"] == 3 and prefix["context"]["state"]["calls"] == {"run_experiment": 1}
     rewards = [c["reward"] for c in branch.score_completions([prefix], {prefix["id"]: branch.mock_completions(prefix, 6)})[1][0]["completions"]]  # fmt: skip
-    assert rewards[0] == pytest.approx(-0.2) and rewards[1] > 1.0  # the logged compute turn, the true law submitted
+    assert (
+        rewards[0] == pytest.approx(-0.2 - 0.3) and rewards[1] > 1.5
+    )  # the logged compute turn, the true law submitted
 
 
 def _offline_grpo_render():

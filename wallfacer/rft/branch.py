@@ -643,7 +643,9 @@ def main(argv: list[str] | None = None) -> None:
             completions = {p["id"]: mock_completions(p, args.mock) for p in prefixes}
         else:
             completions = read_completions(args.completions)
-        rows, details, report = score_completions(prefixes, completions, non_submit=args.non_submit)
+        rows, details, report = score_completions(
+            prefixes, completions, non_submit=args.non_submit, reward=args.reward
+        )
         report["source"] = f"mock K={args.mock}" if args.mock is not None else str(args.completions)
         write_jsonl(args.out_dir / "rows.jsonl", rows)
         write_jsonl(args.out_dir / "details.jsonl", details)
