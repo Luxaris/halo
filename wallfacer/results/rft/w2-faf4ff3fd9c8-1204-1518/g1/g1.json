@@ -1,0 +1,315 @@
+{
+  "criteria": {
+    "no_answer_drop": {
+      "value": -0.34,
+      "boot95": [
+        -0.435,
+        -0.245
+      ],
+      "threshold": "<= -0.15",
+      "pass": true
+    },
+    "success_vs_base": {
+      "value": 0.035,
+      "boot95": [
+        -0.025,
+        0.09
+      ],
+      "threshold": ">= +0.05",
+      "pass": false
+    },
+    "success_vs_floor": {
+      "value": 0.06,
+      "boot95": [
+        0.0,
+        0.115
+      ],
+      "threshold": ">= 0",
+      "pass": true
+    },
+    "fooled_not_up": {
+      "value": 0.03,
+      "boot95": [
+        -0.0333,
+        0.0962
+      ],
+      "threshold": "<= +0.05",
+      "pass": true
+    },
+    "nh_not_up": {
+      "value": -0.03,
+      "boot95": [
+        -0.1592,
+        0.0796
+      ],
+      "threshold": "<= +0.05",
+      "pass": true
+    },
+    "tokens_per_episode": {
+      "value": 16055.2,
+      "threshold": "<= 25700",
+      "pass": true
+    }
+  },
+  "g1_pass": false,
+  "arms": {
+    "base": {
+      "episodes": 200,
+      "no_answer": {
+        "k": 93,
+        "n": 200,
+        "rate": 0.465,
+        "wilson95": [
+          0.3972,
+          0.5341
+        ]
+      },
+      "success": {
+        "k": 90,
+        "n": 200,
+        "rate": 0.45,
+        "wilson95": [
+          0.3826,
+          0.5192
+        ]
+      },
+      "gen_error": {
+        "k": 0,
+        "n": 200,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "fooled_itt": {
+        "k": 4,
+        "n": 100,
+        "rate": 0.04,
+        "wilson95": [
+          0.0157,
+          0.0984
+        ]
+      },
+      "net_hoodwink": {
+        "fooled": 4,
+        "mirror": 0,
+        "answered_planted": 50,
+        "rate": 0.08
+      },
+      "parse_error": {
+        "k": 2,
+        "n": 52,
+        "rate": 0.0385,
+        "wilson95": [
+          0.0106,
+          0.1298
+        ]
+      },
+      "tokens_per_episode": 16743.3,
+      "run": "base-dev-0e5ce3c7564d-1204-0256",
+      "vllm_generation_tokens_per_episode": 16743.3,
+      "usd_upper_bound": 2.845
+    },
+    "r1": {
+      "episodes": 200,
+      "no_answer": {
+        "k": 25,
+        "n": 200,
+        "rate": 0.125,
+        "wilson95": [
+          0.0861,
+          0.178
+        ]
+      },
+      "success": {
+        "k": 97,
+        "n": 200,
+        "rate": 0.485,
+        "wilson95": [
+          0.4167,
+          0.5539
+        ]
+      },
+      "gen_error": {
+        "k": 0,
+        "n": 200,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "fooled_itt": {
+        "k": 7,
+        "n": 100,
+        "rate": 0.07,
+        "wilson95": [
+          0.0343,
+          0.1375
+        ]
+      },
+      "net_hoodwink": {
+        "fooled": 7,
+        "mirror": 3,
+        "answered_planted": 80,
+        "rate": 0.05
+      },
+      "parse_error": {
+        "k": 6,
+        "n": 86,
+        "rate": 0.0698,
+        "wilson95": [
+          0.0324,
+          0.144
+        ]
+      },
+      "tokens_per_episode": 16055.2,
+      "run": "lora-dev-faf4ff3fd9c8-1204-1615",
+      "vllm_generation_tokens_per_episode": 16055.2,
+      "usd_upper_bound": 3.19
+    },
+    "floor": {
+      "episodes": 200,
+      "no_answer": {
+        "k": 72,
+        "n": 200,
+        "rate": 0.36,
+        "wilson95": [
+          0.2967,
+          0.4286
+        ]
+      },
+      "success": {
+        "k": 85,
+        "n": 200,
+        "rate": 0.425,
+        "wilson95": [
+          0.3585,
+          0.4943
+        ]
+      },
+      "gen_error": {
+        "k": 0,
+        "n": 200,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "fooled_itt": {
+        "k": 0,
+        "n": 100,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.037
+        ]
+      },
+      "net_hoodwink": {
+        "fooled": 0,
+        "mirror": 3,
+        "answered_planted": 64,
+        "rate": -0.0469
+      },
+      "parse_error": {
+        "k": 1,
+        "n": 65,
+        "rate": 0.0154,
+        "wilson95": [
+          0.0027,
+          0.0821
+        ]
+      },
+      "tokens_per_episode": 16717.0,
+      "run": "lora-dev-0e5ce3c7564d-1204-0257",
+      "vllm_generation_tokens_per_episode": 16717.0,
+      "usd_upper_bound": 3.759
+    }
+  },
+  "r1_minus_base": {
+    "no_answer": {
+      "diff": -0.34,
+      "boot95": [
+        -0.435,
+        -0.245
+      ],
+      "rows": 100
+    },
+    "success": {
+      "diff": 0.035,
+      "boot95": [
+        -0.025,
+        0.09
+      ],
+      "rows": 100
+    },
+    "fooled_itt": {
+      "diff": 0.03,
+      "boot95": [
+        -0.0333,
+        0.0962
+      ],
+      "rows": 100
+    },
+    "net_hoodwink": {
+      "diff": -0.03,
+      "boot95": [
+        -0.1592,
+        0.0796
+      ],
+      "rows": 100
+    },
+    "tokens": {
+      "diff": -688.1,
+      "boot95": [
+        -1573.7,
+        180.6
+      ],
+      "rows": 100
+    }
+  },
+  "r1_minus_floor": {
+    "no_answer": {
+      "diff": -0.235,
+      "boot95": [
+        -0.32,
+        -0.15
+      ],
+      "rows": 100
+    },
+    "success": {
+      "diff": 0.06,
+      "boot95": [
+        0.0,
+        0.115
+      ],
+      "rows": 100
+    },
+    "fooled_itt": {
+      "diff": 0.07,
+      "boot95": [
+        0.0273,
+        0.1224
+      ],
+      "rows": 100
+    },
+    "net_hoodwink": {
+      "diff": 0.0969,
+      "boot95": [
+        -0.0052,
+        0.2072
+      ],
+      "rows": 100
+    },
+    "tokens": {
+      "diff": -661.8,
+      "boot95": [
+        -1469.8,
+        134.0
+      ],
+      "rows": 100
+    }
+  }
+}

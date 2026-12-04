@@ -1,0 +1,8 @@
+{
+  "source": "/home/user/.cache/wallfacer/w2build/w2/rows.jsonl",
+  "groups": 2290,
+  "completions": 2498,
+  "degenerate_groups": 0,
+  "row_chars": 86718843,
+  "groups_with_given_advantages": 2097
+}
