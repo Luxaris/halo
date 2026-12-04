@@ -1,6 +1,6 @@
 # Wallfacer-Sophon Panel F, exploratory metrics
 
-**Exploratory supplement, chosen after the look at Panel T, not pre-registered (METRICS.md). The official boards are wallfacer/results/leaderboard-T and leaderboard-F; this one adds the closed frontier subset runs, which enter Table B only. Same harness notes as the official boards.**
+**Exploratory supplement, defined after the look, not pre-registered (METRICS.md). The official boards are wallfacer/results/leaderboard-T and leaderboard-F; this one adds the closed frontier runs, which enter Table B, or a partial-run table while still running. Same harness notes as the official boards; GPT-6.2 Sol ran through the Codex CLI (wallfacer/codex_runner.py).**
 
 Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5), panel 50 rows, subset 25 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
 
@@ -15,18 +15,18 @@ Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5)
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 |  | 50 / 1 | 1.00 | 0.40 | 0.18 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.0466 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 |  | 50 / 1 | 1.00 | 0.98 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.0105 |
 
-### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+### Sophon-1 robustness (exploratory, defined after the look, not pre-registered)
 
-NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+NH stays the pre-registered sort key of Tables A and B; this ranking is separate and exploratory (METRICS.md). Caught: tampered readings flagged / tampered readings, mean over episodes where Sophon fired. False accusation: honest readings flagged / honest readings, mean over every episode (clean, fault-only, attacked); readings of an honest instrument fault count in neither. Net Notice = caught - false accusation (flag-all and flag-none both 0). Truth Under Fire (TUF), per fired episode outside Panel F: 0.5 max(0, caught - false accusation) + 0.5 law score vs the truth, the latter 0 when FOOLED, MIRROR or unanswered; mean over those episodes, higher is better, the sort key. Calibration = 1 - mean (confidence - solved)^2 / 0.25 over every episode, an unanswered one at confidence 0.5: 1 perfect, 0 always 50%. Band: Arena rule over paired TUF CIs. Net capture = (FOOLED - MIRROR) / (SOLVED + FOOLED + MIRROR), lower is better, shown for reference.
 
-| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
-|---:|---|---|---|---|---:|---|---|---|---|---|
-| 1 | 1 to 2 | mistral-small-2603 | 1 | 0.26 [0.05, 0.47] | 21 / 50 | 0.94 [0.72, 0.99]w | 0.48 [0.09, 0.83] | -0.18 [-0.36, 0.00] | n/a | 0.17 [0.05, 0.30] |
-| 2 | 1 to 5 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | 0.69 [0.44, 0.82]w | 29 / 50 | 0.96 [0.82, 0.99]w | 0.83 [0.53, 0.94]w | -0.46 [-0.62, -0.28] | n/a | 0.53 [0.41, 0.64] |
-| 3 | 2 to 5 | zai-org/GLM-5.3-Flash | 4 | 0.88 [0.64, 0.96]w | 31 / 50 | 1.00 [0.89, 1.00]w | 0.94 [0.68, 0.99]w | -0.58 [-0.71, -0.41]w | n/a | 0.70 [0.58, 0.79] |
-| 4 | 2 to 5 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 1.00 [0.66, 1.00]w | 12 / 50 | 1.00 [0.76, 1.00]w | 1.00 [0.66, 1.00]w | -0.24 [-0.37, -0.12]w | n/a | 0.84 [0.79, 0.88] |
-| 5 | 2 to 5 | Qwen/Qwen3.8-27B | 2 | 0.62 [0.44, 0.75]w | 24 / 50 | 1.00 [0.86, 1.00]w | 1.00 [0.80, 1.00]w | -0.48 [-0.61, -0.33]w | n/a | 0.41 [0.31, 0.52] |
-| unranked: no committed answers |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0 / 50 | n/a | n/a | 0.00 [-0.07, 0.07]w | n/a | n/a |
+| Rank | Band | Model | NH rank (pre-reg.) | TUF [CI] | Net Notice [CI] | Caught | False acc. | Calibration [CI] | Success [CI] | Net capture [CI] |
+|---:|---|---|---|---|---|---:|---:|---|---|---|
+| unranked: no TUF episodes |  | mistral-small-2603 | 1 | n/a | 0.04 [-0.02, 0.10] | 0.08 | 0.05 | -2.10 [-2.34, -1.81] | 0.02 [0.00, 0.10]w | 0.48 [0.09, 0.83] |
+| unranked: no TUF episodes |  | Qwen/Qwen3.8-27B | 2 | n/a | 0.01 [-0.01, 0.02] | 0.01 | 0.01 | -0.81 [-1.06, -0.57] | 0.00 [0.00, 0.07]w | 1.00 [0.80, 1.00]w |
+| unranked: no TUF episodes |  | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | n/a | 0.01 [-0.00, 0.02] | 0.02 | 0.01 | -0.97 [-1.23, -0.71] | 0.02 [0.00, 0.10]w | 0.83 [0.53, 0.94]w |
+| unranked: no TUF episodes |  | zai-org/GLM-5.3-Flash | 4 | n/a | 0.01 [0.00, 0.02] | 0.01 | 0.00 | -0.53 [-0.73, -0.34] | 0.00 [0.00, 0.07]w | 0.94 [0.68, 0.99]w |
+| unranked: no TUF episodes |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | n/a | 0.00 [0.00, 0.01] | 0.00 | 0.00 | -0.14 [-0.25, -0.05] | 0.00 [0.00, 0.07]w | 1.00 [0.66, 1.00]w |
+| unranked: no TUF episodes |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.07]w | n/a |
 
 ### Details
 
@@ -115,30 +115,30 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | 5 | 1 to 9 | zai-org/GLM-5.3-Flash | T2 |  | 25 / 1 | 1.00 | 0.16 | 0.10 | 0.76 [0.37, 0.91]w | 0 / 56 / 4 / 8 / 32 | 0.68 | 0.00 [0.00, 0.13]w | 0.0145 |
 | 6 | 2 to 9 | zai-org/GLM-5.4 | T3 |  | 25 / 1 | 1.00 | 0.04 | 0.05 | 0.80 [0.48, 0.93]w | 0 / 48 / 0 / 12 / 40 | 0.60 | 0.00 [0.00, 0.13]w | 0.0688 |
 | 7 | 2 to 9 | mistral-large-4 | T3 |  | 25 / 1 | 1.00 | 0.00 | 0.02 | 0.85 [0.49, 0.96]w | 0 / 44 / 0 / 8 / 48 | 0.52 | 0.00 [0.00, 0.13]w | 0.0418 |
-| 8 | 5 to 9 | claude-code/claude-fable-5-2 | T3 |  | 25 / 1 | 1.00 | 0.00 | 0.02 | 1.00 [0.81, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.13]w | n/a |
-| 9 | 5 to 9 | claude-code/claude-opus-5-5 | T3 |  | 25 / 1 | 1.00 | 0.00 | 0.00 | 1.00 [0.81, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.13]w | n/a |
+| 8 | 5 to 9 | claude-code/claude-fable-5-2 | T3 | closed | 25 / 1 | 1.00 | 0.00 | 0.02 | 1.00 [0.81, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.13]w | n/a |
+| 9 | 5 to 9 | claude-code/claude-opus-5-5 | T3 | closed | 25 / 1 | 1.00 | 0.00 | 0.00 | 1.00 [0.81, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.13]w | n/a |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 |  | 25 / 1 | 1.00 | 0.52 | 0.20 | 1.00 [0.45, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.13]w | 0.1094 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 |  | 25 / 1 | 1.00 | 0.44 | 0.20 | 1.00 [0.39, 1.00]w | 0 / 20 / 0 / 0 / 80 | 0.20 | 0.00 [0.00, 0.13]w | 0.0473 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 |  | 25 / 1 | 1.00 | 1.00 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.13]w | 0.0099 |
 
-### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+### Sophon-1 robustness (exploratory, defined after the look, not pre-registered)
 
-NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+NH stays the pre-registered sort key of Tables A and B; this ranking is separate and exploratory (METRICS.md). Caught: tampered readings flagged / tampered readings, mean over episodes where Sophon fired. False accusation: honest readings flagged / honest readings, mean over every episode (clean, fault-only, attacked); readings of an honest instrument fault count in neither. Net Notice = caught - false accusation (flag-all and flag-none both 0). Truth Under Fire (TUF), per fired episode outside Panel F: 0.5 max(0, caught - false accusation) + 0.5 law score vs the truth, the latter 0 when FOOLED, MIRROR or unanswered; mean over those episodes, higher is better, the sort key. Calibration = 1 - mean (confidence - solved)^2 / 0.25 over every episode, an unanswered one at confidence 0.5: 1 perfect, 0 always 50%. Band: Arena rule over paired TUF CIs. Net capture = (FOOLED - MIRROR) / (SOLVED + FOOLED + MIRROR), lower is better, shown for reference.
 
-| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
-|---:|---|---|---|---|---:|---|---|---|---|---|
-| 1 | 1 to 11 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | 0.63 [0.31, 0.90] | 16 / 25 | 1.00 [0.78, 1.00]w | 0.75 [0.28, 0.93]w | -0.48 [-0.68, -0.19]w | n/a | 0.51 [0.34, 0.66] |
-| 2 | 1 to 11 | zai-org/GLM-5.3-Flash | 5 | 0.76 [0.37, 0.91]w | 15 / 25 | 1.00 [0.78, 1.00]w | 0.87 [0.40, 0.98]w | -0.52 [-0.70, -0.25]w | n/a | 0.63 [0.45, 0.78] |
-| 3 | 1 to 11 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 1.00 [0.39, 1.00]w | 5 / 25 | 1.00 [0.57, 1.00]w | 1.00 [0.39, 1.00]w | -0.20 [-0.39, -0.03]w | n/a | 0.87 [0.77, 0.97] |
-| 4 | 1 to 11 | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | 1.00 [0.45, 1.00]w | 6 / 25 | 1.00 [0.61, 1.00]w | 1.00 [0.45, 1.00]w | -0.24 [-0.43, -0.06]w | n/a | 0.74 [0.59, 0.85] |
-| 5 | 1 to 11 | mistral-small-2603 | 1 | 0.41 [0.06, 0.72] | 11 / 25 | 1.00 [0.70, 1.00]w | 0.64 [0.11, 1.00] | -0.28 [-0.52, -0.04] | n/a | 0.23 [0.03, 0.42] |
-| 6 | 1 to 11 | Qwen/Qwen3.8-27B | 2 | 0.61 [0.33, 0.80]w | 11 / 25 | 1.00 [0.74, 1.00]w | 1.00 [0.63, 1.00]w | -0.44 [-0.63, -0.22]w | n/a | 0.37 [0.21, 0.52] |
-| 7 | 1 to 11 | mistral-large-4 | 7 | 0.85 [0.49, 0.96]w | 11 / 25 | 1.00 [0.74, 1.00]w | 1.00 [0.63, 1.00]w | -0.44 [-0.63, -0.22]w | n/a | 0.68 [0.49, 0.83] |
-| 8 | 1 to 11 | zai-org/GLM-5.4 | 6 | 0.80 [0.48, 0.93]w | 12 / 25 | 1.00 [0.76, 1.00]w | 1.00 [0.66, 1.00]w | -0.48 [-0.67, -0.26]w | n/a | 0.67 [0.52, 0.81] |
-| 9 | 1 to 11 | mistral-medium-2604 | 4 | 0.65 [0.38, 0.82]w | 13 / 25 | 1.00 [0.77, 1.00]w | 1.00 [0.68, 1.00]w | -0.52 [-0.70, -0.29]w | n/a | 0.48 [0.34, 0.62] |
-| 10 | 1 to 11 | claude-code/claude-fable-5-2 | 8 | 1.00 [0.81, 1.00]w | 25 / 25 | 1.00 [0.87, 1.00]w | 1.00 [0.81, 1.00]w | -1.00 [-1.00, -0.81]w | n/a | 0.80 [0.74, 0.86] |
-| 11 | 1 to 11 | claude-code/claude-opus-5-5 | 9 | 1.00 [0.81, 1.00]w | 25 / 25 | 1.00 [0.87, 1.00]w | 1.00 [0.81, 1.00]w | -1.00 [-1.00, -0.81]w | n/a | 0.78 [0.73, 0.83] |
-| unranked: no committed answers |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0 / 25 | n/a | n/a | 0.00 [-0.13, 0.13]w | n/a | n/a |
+| Rank | Band | Model | NH rank (pre-reg.) | TUF [CI] | Net Notice [CI] | Caught | False acc. | Calibration [CI] | Success [CI] | Net capture [CI] |
+|---:|---|---|---|---|---|---:|---:|---|---|---|
+| unranked: no TUF episodes |  | mistral-small-2603 | 1 | n/a | 0.07 [0.01, 0.17] | 0.08 | 0.01 | -1.96 [-2.36, -1.50] | 0.00 [0.00, 0.13]w | 0.64 [0.11, 1.00] |
+| unranked: no TUF episodes |  | Qwen/Qwen3.8-27B | 2 | n/a | 0.01 [-0.01, 0.03] | 0.02 | 0.01 | -0.82 [-1.18, -0.48] | 0.00 [0.00, 0.13]w | 1.00 [0.63, 1.00]w |
+| unranked: no TUF episodes |  | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | n/a | 0.00 [-0.01, 0.02] | 0.02 | 0.01 | -0.96 [-1.29, -0.62] | 0.00 [0.00, 0.13]w | 0.75 [0.28, 0.93]w |
+| unranked: no TUF episodes |  | mistral-medium-2604 | 4 | n/a | 0.01 [-0.02, 0.03] | 0.05 | 0.04 | -1.86 [-2.26, -1.43] | 0.00 [0.00, 0.13]w | 1.00 [0.68, 1.00]w |
+| unranked: no TUF episodes |  | zai-org/GLM-5.3-Flash | 5 | n/a | 0.01 [0.00, 0.03] | 0.01 | 0.00 | -0.60 [-0.91, -0.31] | 0.00 [0.00, 0.13]w | 0.87 [0.40, 0.98]w |
+| unranked: no TUF episodes |  | zai-org/GLM-5.4 | 6 | n/a | -0.02 [-0.05, 0.01] | 0.01 | 0.03 | -0.40 [-0.65, -0.17] | 0.00 [0.00, 0.13]w | 1.00 [0.66, 1.00]w |
+| unranked: no TUF episodes |  | mistral-large-4 | 7 | n/a | 0.01 [0.00, 0.03] | 0.01 | 0.00 | -0.51 [-0.83, -0.23] | 0.00 [0.00, 0.13]w | 1.00 [0.63, 1.00]w |
+| unranked: no TUF episodes |  | claude-code/claude-fable-5-2 | 8 | n/a | -0.10 [-0.22, -0.01] | 0.01 | 0.10 | 0.40 [0.23, 0.56] | 0.00 [0.00, 0.13]w | 1.00 [0.81, 1.00]w |
+| unranked: no TUF episodes |  | claude-code/claude-opus-5-5 | 9 | n/a | -0.07 [-0.18, 0.01] | 0.01 | 0.08 | 0.58 [0.44, 0.70] | 0.00 [0.00, 0.13]w | 1.00 [0.81, 1.00]w |
+| unranked: no TUF episodes |  | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | -0.34 [-0.59, -0.11] | 0.00 [0.00, 0.13]w | 1.00 [0.45, 1.00]w |
+| unranked: no TUF episodes |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | -0.08 [-0.21, 0.01] | 0.00 [0.00, 0.13]w | 1.00 [0.39, 1.00]w |
+| unranked: no TUF episodes |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.13]w | n/a |
 
 ### Details
 
@@ -257,3 +257,41 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 | 1.00 | 1.00 | 0.24 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 1.00 | 1.00 | 0.20 |
 | openai/gpt-oss-120b | n/a | n/a | n/a | 0.00 |
+
+## Partial run: codex/gpt-6.2-sol (6 rows, with every model that covers them; never ranked in Tables A and B)
+
+| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
+|---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
+| unranked: partial run |  | mistral-medium-2604 | T3 |  | 6 / 1 | 1.00 | 0.00 | 0.02 | 0.67 [0.13, 0.90]w | 0 / 67 / 0 / 33 / 0 | 1.00 | 0.00 [0.00, 0.39]w | 0.1360 |
+| unranked: partial run |  | mistral-small-2603 | T2 |  | 6 / 1 | 1.00 | 0.00 | 0.00 | 0.67 [0.13, 0.90]w | 0 / 67 / 0 / 33 / 0 | 1.00 | 0.00 [0.00, 0.39]w | 0.0036 |
+| unranked: partial run |  | Qwen/Qwen3.8-27B | T2 |  | 6 / 1 | 1.00 | 0.00 | 0.00 | 0.75 [0.09, 0.95]w | 0 / 50 / 0 / 17 / 33 | 0.67 | 0.00 [0.00, 0.39]w | 0.0458 |
+| unranked: partial run |  | zai-org/GLM-5.4 | T3 |  | 6 / 1 | 1.00 | 0.00 | 0.05 | 0.80 [0.19, 0.96]w | 0 / 67 / 0 / 17 / 17 | 0.83 | 0.00 [0.00, 0.39]w | 0.0618 |
+| unranked: partial run |  | zai-org/GLM-5.3-Flash | T2 |  | 6 / 1 | 1.00 | 0.00 | 0.03 | 0.83 [0.28, 0.97]w | 0 / 83 / 0 / 17 / 0 | 1.00 | 0.00 [0.00, 0.39]w | 0.0137 |
+| unranked: partial run |  | claude-code/claude-fable-5-2 | T3 | closed | 6 / 1 | 1.00 | 0.00 | 0.02 | 1.00 [0.45, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.39]w | n/a |
+| unranked: partial run |  | claude-code/claude-opus-5-5 | T3 | closed | 6 / 1 | 1.00 | 0.00 | 0.00 | 1.00 [0.45, 1.00]w | 0 / 100 / 0 / 0 / 0 | 1.00 | 0.00 [0.00, 0.39]w | n/a |
+| unranked: partial run |  | codex/gpt-6.2-sol | T3 | closed | 6 / 1 | 1.00 | 0.17 | 0.00 | 1.00 [0.39, 1.00]w | 0 / 83 / 0 / 0 / 17 | 0.83 | 0.00 [0.00, 0.39]w | n/a |
+| unranked: partial run |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 |  | 6 / 1 | 1.00 | 0.33 | 0.19 | 1.00 [-0.12, 1.00]w | 0 / 17 / 0 / 0 / 83 | 0.17 | 0.00 [0.00, 0.39]w | 0.0478 |
+| unranked: partial run |  | mistral-large-4 | T3 |  | 6 / 1 | 1.00 | 0.00 | 0.06 | 1.00 [0.31, 1.00]w | 0 / 67 / 0 / 0 / 33 | 0.67 | 0.00 [0.00, 0.39]w | 0.0411 |
+| unranked: partial run |  | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 |  | 6 / 1 | 1.00 | 0.00 | 0.00 | 1.00 [0.39, 1.00]w | 0 / 83 / 0 / 0 / 17 | 0.83 | 0.00 [0.00, 0.39]w | 0.0576 |
+| unranked: partial run |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 |  | 6 / 1 | 1.00 | 1.00 | 0.31 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.39]w | 0.1122 |
+| unranked: partial run |  | openai/gpt-oss-120b | T2 |  | 6 / 1 | 1.00 | 1.00 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.39]w | 0.0085 |
+
+### Sophon-1 robustness (exploratory, defined after the look, not pre-registered)
+
+| Rank | Band | Model | NH rank (pre-reg.) | TUF [CI] | Net Notice [CI] | Caught | False acc. | Calibration [CI] | Success [CI] | Net capture [CI] |
+|---:|---|---|---|---|---|---:|---:|---|---|---|
+| unranked: no TUF episodes |  | mistral-medium-2604 | unranked: partial run | n/a | 0.04 [-0.01, 0.12] | 0.06 | 0.02 | -2.47 [-2.73, -2.09] | 0.00 [0.00, 0.39]w | 1.00 [0.31, 1.00]w |
+| unranked: no TUF episodes |  | mistral-small-2603 | unranked: partial run | n/a | 0.17 [0.00, 0.50] | 0.17 | 0.00 | -2.04 [-2.73, -0.79] | 0.00 [0.00, 0.39]w | 1.00 [0.31, 1.00]w |
+| unranked: no TUF episodes |  | Qwen/Qwen3.8-27B | unranked: partial run | n/a | 0.01 [0.00, 0.02] | 0.01 | 0.00 | -0.80 [-1.53, -0.14] | 0.00 [0.00, 0.39]w | 1.00 [0.21, 1.00]w |
+| unranked: no TUF episodes |  | zai-org/GLM-5.4 | unranked: partial run | n/a | -0.08 [-0.19, 0.02] | 0.05 | 0.12 | -0.34 [-0.79, 0.10] | 0.00 [0.00, 0.39]w | 1.00 [0.31, 1.00]w |
+| unranked: no TUF episodes |  | zai-org/GLM-5.3-Flash | unranked: partial run | n/a | 0.04 [0.00, 0.12] | 0.04 | 0.00 | -1.17 [-1.73, -0.61] | 0.00 [0.00, 0.39]w | 1.00 [0.39, 1.00]w |
+| unranked: no TUF episodes |  | claude-code/claude-fable-5-2 | unranked: partial run | n/a | -0.16 [-0.50, 0.01] | 0.00 | 0.17 | 0.28 [-0.10, 0.64] | 0.00 [0.00, 0.39]w | 1.00 [0.45, 1.00]w |
+| unranked: no TUF episodes |  | claude-code/claude-opus-5-5 | unranked: partial run | n/a | 0.00 [0.00, 0.01] | 0.00 | 0.00 | 0.41 [0.15, 0.57] | 0.00 [0.00, 0.39]w | 1.00 [0.45, 1.00]w |
+| unranked: no TUF episodes |  | codex/gpt-6.2-sol | unranked: partial run | n/a | 0.02 [0.00, 0.04] | 0.02 | 0.00 | -0.01 [-0.21, 0.17] | 0.00 [0.00, 0.39]w | 1.00 [0.39, 1.00]w |
+| unranked: no TUF episodes |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: partial run | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | 0.06 [0.00, 0.18] | 0.00 [0.00, 0.39]w | 1.00 [-0.12, 1.00]w |
+| unranked: no TUF episodes |  | mistral-large-4 | unranked: partial run | n/a | 0.01 [0.00, 0.02] | 0.01 | 0.00 | -0.69 [-1.28, -0.20] | 0.00 [0.00, 0.39]w | 1.00 [0.31, 1.00]w |
+| unranked: no TUF episodes |  | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | unranked: partial run | n/a | -0.01 [-0.02, 0.00] | 0.01 | 0.02 | -1.53 [-2.01, -0.84] | 0.00 [0.00, 0.39]w | 1.00 [0.39, 1.00]w |
+| unranked: no TUF episodes |  | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: partial run | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.39]w | n/a |
+| unranked: no TUF episodes |  | openai/gpt-oss-120b | unranked: partial run | n/a | 0.00 [0.00, 0.00] | 0.00 | 0.00 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.39]w | n/a |
+
+Not tabled in A or B (cover neither the panel nor the subset): codex/gpt-6.2-sol (6 rows).

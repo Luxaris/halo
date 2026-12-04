@@ -394,6 +394,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.012008094388687406,
+       "ci": [
+        0.0036032385304352156,
+        0.022657835589773842
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.005,
+       "ci": [
+        0.0,
+        0.015
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0070080943886874055,
+       "ci": [
+        -0.005330159181813872,
+        0.0196870959827084
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.8052000000000001,
+       "ci": [
+        -1.055625,
+        -0.5717950000000002
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -677,6 +714,43 @@
        "ci": [
         0.78718166964441,
         0.8848086602637684
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.003833333333333333,
+       "ci": [
+        0.0,
+        0.010166666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.003833333333333333,
+       "ci": [
+        0.0,
+        0.010166666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.1432,
+       "ci": [
+        -0.2515536,
+        -0.049151200000000096
        ],
        "method": "bootstrap"
       },
@@ -966,6 +1040,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.08470657097201141,
+       "ci": [
+        0.041239361778620934,
+        0.13915261614260735
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.049007326007326005,
+       "ci": [
+        0.00934065934065934,
+        0.10077673992673992
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.035699244964685406,
+       "ci": [
+        -0.01899041818825782,
+        0.09691739931706289
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -2.0960159999999997,
+       "ci": [
+        -2.338881399999999,
+        -1.8097285999999997
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1252,6 +1363,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.01673905723535406,
+       "ci": [
+        0.008099514670733159,
+        0.027237764178048678
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.006944444444444444,
+       "ci": [
+        0.0,
+        0.018333333333333333
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.009794612790909617,
+       "ci": [
+        -0.0013876827261672723,
+        0.021130115226347064
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.9718159999999998,
+       "ci": [
+        -1.2274939999999996,
+        -0.7147772000000004
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1516,6 +1664,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 50.0,
@@ -1800,6 +1985,43 @@
        "ci": [
         0.5848235398214642,
         0.7916448355731504
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.009490864527629235,
+       "ci": [
+        0.0018014705882352941,
+        0.021158422459893033
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.009490864527629235,
+       "ci": [
+        0.0018014705882352941,
+        0.021158422459893033
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5321119999999997,
+       "ci": [
+        -0.7309373999999996,
+        -0.3419199999999999
        ],
        "method": "bootstrap"
       },
@@ -2094,6 +2316,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.012008094388687406,
+       "ci": [
+        0.0034398560622440205,
+        0.022539591837238155
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.005,
+       "ci": [
+        0.0,
+        0.015
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0070080943886874055,
+       "ci": [
+        -0.005425634914492677,
+        0.01945411435343555
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.8052000000000001,
+       "ci": [
+        -1.0508100000000007,
+        -0.5611850000000006
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2377,6 +2636,43 @@
        "ci": [
         0.7862581123831215,
         0.8851050866386918
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.003833333333333333,
+       "ci": [
+        0.0,
+        0.010166666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.003833333333333333,
+       "ci": [
+        0.0,
+        0.010166666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.1432,
+       "ci": [
+        -0.25161760000000005,
+        -0.050781599999999975
        ],
        "method": "bootstrap"
       },
@@ -2666,6 +2962,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.08470657097201141,
+       "ci": [
+        0.04106783090683825,
+        0.13926231729349473
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.049007326007326005,
+       "ci": [
+        0.010109890109890109,
+        0.10258113553113551
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.035699244964685406,
+       "ci": [
+        -0.020984182940893235,
+        0.09576514970692167
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -2.0960159999999997,
+       "ci": [
+        -2.3344293999999985,
+        -1.8172370000000004
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2952,6 +3285,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.01673905723535406,
+       "ci": [
+        0.00773799241753504,
+        0.0270445779605933
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.006944444444444444,
+       "ci": [
+        0.0,
+        0.018333333333333333
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.009794612790909617,
+       "ci": [
+        -0.0009954125255996406,
+        0.02068851338710778
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.9718159999999998,
+       "ci": [
+        -1.2224082,
+        -0.7135118000000001
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -3216,6 +3586,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 50.0,
@@ -3500,6 +3907,43 @@
        "ci": [
         0.5879728511524198,
         0.7906612141245193
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.009490864527629235,
+       "ci": [
+        0.0018555871212121216,
+        0.0216547181372549
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.009490864527629235,
+       "ci": [
+        0.0018555871212121216,
+        0.0216547181372549
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5321119999999997,
+       "ci": [
+        -0.7365185999999998,
+        -0.3420049999999999
        ],
        "method": "bootstrap"
       },
@@ -3794,6 +4238,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.01598678240027095,
+       "ci": [
+        0.0024667931688804553,
+        0.0331500353887772
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.00598678240027095,
+       "ci": [
+        -0.016263856985918305,
+        0.027721093013864585
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.35240000000000005,
+       "ci": [
+        -0.6504000000000003,
+        -0.10280000000000022
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4077,6 +4558,43 @@
        "ci": [
         0.685848801193338,
         0.685848801193338
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.005,
+       "ci": [
+        0.0,
+        0.015
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.005,
+       "ci": [
+        0.0,
+        0.015
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.0032640000000001557,
+       "ci": [
+        -0.009792000000000023,
+        0.0
        ],
        "method": "bootstrap"
       },
@@ -4366,6 +4884,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.12137416530837582,
+       "ci": [
+        0.044614849624060156,
+        0.21919078520164045
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.058014652014652016,
+       "ci": [
+        0.013076923076923076,
+        0.1146860805860805
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0633595132937238,
+       "ci": [
+        -0.016741951907741377,
+        0.16519785094291667
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.8752959999999996,
+       "ci": [
+        -2.2666603999999997,
+        -1.4275220000000002
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4652,6 +5207,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.02153661464585834,
+       "ci": [
+        0.006666666666666666,
+        0.039306002400960376
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.005,
+       "ci": [
+        0.0,
+        0.015
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.01653661464585834,
+       "ci": [
+        0.002019607843137254,
+        0.03431392557022808
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.41759999999999997,
+       "ci": [
+        -0.6740200000000004,
+        -0.17559999999999998
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4916,6 +5508,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 25.0,
@@ -5200,6 +5829,43 @@
        "ci": [
         0.20086513997524294,
         0.6242655522289372
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.014166666666666668,
+       "ci": [
+        0.0,
+        0.03666666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.014166666666666668,
+       "ci": [
+        0.0,
+        0.03666666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.07108799999999982,
+       "ci": [
+        -0.2119199999999999,
+        0.05120000000000002
        ],
        "method": "bootstrap"
       },
@@ -5494,6 +6160,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.007863627709954546,
+       "ci": [
+        0.0,
+        0.02031555650746055
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.007863627709954546,
+       "ci": [
+        0.0,
+        0.02031555650746055
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.258000000000001,
+       "ci": [
+        -1.5548000000000006,
+        -0.9423900000000003
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -5777,6 +6480,43 @@
        "ci": [
         0.8047821921728225,
         0.8946111827956569
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0026666666666666666,
+       "ci": [
+        0.0,
+        0.008
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0026666666666666666,
+       "ci": [
+        0.0,
+        0.008
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.28313600000000005,
+       "ci": [
+        -0.47961760000000003,
+        -0.10399999999999987
        ],
        "method": "bootstrap"
       },
@@ -6066,6 +6806,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.048038976635647004,
+       "ci": [
+        0.01593298451456054,
+        0.08620766010903635
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.04,
+       "ci": [
+        0.0,
+        0.12
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.008038976635647004,
+       "ci": [
+        -0.07050810422282121,
+        0.06504085375224107
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -2.3167359999999984,
+       "ci": [
+        -2.5252527999999996,
+        -1.9997256
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6352,6 +7129,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.011941499824849775,
+       "ci": [
+        0.003333333333333333,
+        0.02305449417513226
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.008888888888888889,
+       "ci": [
+        0.0,
+        0.026666666666666665
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.003052610935960886,
+       "ci": [
+        -0.012921568627450981,
+        0.01599953776059209
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.5260320000000003,
+       "ci": [
+        -1.8134592,
+        -1.1910136000000002
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6616,6 +7430,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 25.0,
@@ -6903,6 +7754,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0048150623885918,
+       "ci": [
+        0.0,
+        0.010808823529411765
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0048150623885918,
+       "ci": [
+        0.0,
+        0.010808823529411765
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.9931360000000005,
+       "ci": [
+        -1.2582576000000003,
+        -0.7307676000000003
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7056,46 +7944,40 @@
   },
   "exploratory": {
    "Qwen/Qwen3.8-27B": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 5,
-    "band_lo": 2,
-    "band_hi": 5
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 4,
-    "band_lo": 2,
-    "band_hi": 5
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "mistral-small-2603": {
-    "status": "ranked",
-    "upper": 0.8260869565217391,
-    "rank": 1,
-    "band_lo": 1,
-    "band_hi": 2
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": {
-    "status": "ranked",
-    "upper": 0.9392144205398794,
-    "rank": 2,
-    "band_lo": 1,
-    "band_hi": 5
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "openai/gpt-oss-120b": {
-    "status": "unranked: no committed answers",
-    "upper": null,
+    "status": "unranked: no TUF episodes",
     "rank": null,
     "band_lo": null,
     "band_hi": null
    },
    "zai-org/GLM-5.3-Flash": {
-    "status": "ranked",
-    "upper": 0.9885655569491664,
-    "rank": 3,
-    "band_lo": 2,
-    "band_hi": 5
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    }
   }
  },
@@ -7373,6 +8255,43 @@
        "ci": [
         0.21134546398120482,
         0.5200417806977736
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.017366092745098535,
+       "ci": [
+        0.0040489432703003335,
+        0.03492239998047515
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.007366092745098534,
+       "ci": [
+        -0.014808184143222505,
+        0.02912903480348111
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.8204000000000007,
+       "ci": [
+        -1.1804000000000006,
+        -0.4760000000000002
        ],
        "method": "bootstrap"
       },
@@ -7662,6 +8581,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.3353600000000001,
+       "ci": [
+        -0.5852159999999997,
+        -0.1146879999999999
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7945,6 +8901,43 @@
        "ci": [
         0.7732694267630381,
         0.9687469412943388
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.08000000000000007,
+       "ci": [
+        -0.20639999999999992,
+        0.014399999999999968
        ],
        "method": "bootstrap"
       },
@@ -8234,6 +9227,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.011951219512195124,
+       "ci": [
+        0.0,
+        0.02795121951219512
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.011951219512195124,
+       "ci": [
+        0.0,
+        0.02795121951219512
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5094880000000002,
+       "ci": [
+        -0.8290988,
+        -0.22828080000000014
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -8517,6 +9547,43 @@
        "ci": [
         0.33821270416170796,
         0.6170358173499005
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.04533791781292888,
+       "ci": [
+        0.019066282131629322,
+        0.07711651172560062
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.03888888888888889,
+       "ci": [
+        0.008888888888888889,
+        0.07555555555555556
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.006449028924039993,
+       "ci": [
+        -0.023483185014166883,
+        0.03466297380972304
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.8581119999999998,
+       "ci": [
+        -2.2570732,
+        -1.4340108000000003
        ],
        "method": "bootstrap"
       },
@@ -8806,6 +9873,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.08057524944436563,
+       "ci": [
+        0.018540161725067384,
+        0.1761203527687142
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.07057524944436563,
+       "ci": [
+        0.008245044214309364,
+        0.16654518986144598
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.9647199999999994,
+       "ci": [
+        -2.3605943999999996,
+        -1.5045948
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9092,6 +10196,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.018235342785762953,
+       "ci": [
+        0.0061615394806571275,
+        0.03248327939283821
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.013888888888888888,
+       "ci": [
+        0.0,
+        0.03666666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.004346453896874065,
+       "ci": [
+        -0.012769058974941327,
+        0.02062946710215617
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.9608000000000003,
+       "ci": [
+        -1.2899999999999996,
+        -0.6211900000000001
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9356,6 +10497,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 25.0,
@@ -9643,6 +10821,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.6002079999999999,
+       "ci": [
+        -0.9061904000000003,
+        -0.3116131999999999
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9926,6 +11141,43 @@
        "ci": [
         0.5153812781190734,
         0.8090232018415262
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.014564102564102566,
+       "ci": [
+        0.00264957264957265,
+        0.032991452991452994
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.03,
+       "ci": [
+        0.0,
+        0.08
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.015435897435897433,
+       "ci": [
+        -0.04975213675213675,
+        0.00889316239316233
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.3976160000000002,
+       "ci": [
+        -0.6532408000000001,
+        -0.1669256
        ],
        "method": "bootstrap"
       },
@@ -10220,6 +11472,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.017366092745098535,
+       "ci": [
+        0.003870967741935484,
+        0.034795549593624235
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.007366092745098534,
+       "ci": [
+        -0.015047161104357436,
+        0.02929061784897025
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.8204000000000007,
+       "ci": [
+        -1.1828000000000003,
+        -0.47520000000000007
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -10503,6 +11792,43 @@
        "ci": [
         0.6038494583994426,
         0.8523802860125347
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.3353600000000001,
+       "ci": [
+        -0.59392,
+        -0.1146879999999999
        ],
        "method": "bootstrap"
       },
@@ -10792,6 +12118,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.08000000000000007,
+       "ci": [
+        -0.20639999999999992,
+        0.014399999999999968
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -11075,6 +12438,43 @@
        "ci": [
         0.4889099896432643,
         0.8359939920820812
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.011951219512195124,
+       "ci": [
+        0.0,
+        0.02790243902439024
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.011951219512195124,
+       "ci": [
+        0.0,
+        0.02790243902439024
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5094880000000002,
+       "ci": [
+        -0.8296383999999997,
+        -0.2155936000000001
        ],
        "method": "bootstrap"
       },
@@ -11364,6 +12764,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.04533791781292888,
+       "ci": [
+        0.01953487500263263,
+        0.076718636074629
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.03888888888888889,
+       "ci": [
+        0.008888888888888889,
+        0.07666666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.006449028924039993,
+       "ci": [
+        -0.02389066731481592,
+        0.03365870172630455
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.8581119999999998,
+       "ci": [
+        -2.2415396000000003,
+        -1.4362688000000003
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -11647,6 +13084,43 @@
        "ci": [
         0.028703260410907615,
         0.41473866036269746
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.08057524944436563,
+       "ci": [
+        0.018756513926325248,
+        0.17429143992055604
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.07057524944436563,
+       "ci": [
+        0.009051439920556107,
+        0.16436793587742934
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.9647199999999994,
+       "ci": [
+        -2.3726904,
+        -1.5109248
        ],
        "method": "bootstrap"
       },
@@ -11936,6 +13410,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.018235342785762953,
+       "ci": [
+        0.006251285379016472,
+        0.03239369464001817
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.013888888888888888,
+       "ci": [
+        0.0,
+        0.03666666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.004346453896874065,
+       "ci": [
+        -0.012870906696011736,
+        0.020996047067475637
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.9608000000000003,
+       "ci": [
+        -1.2988100000000005,
+        -0.6271899999999999
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -12200,6 +13711,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 25.0,
@@ -12487,6 +14035,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.01,
+       "ci": [
+        0.0,
+        0.03
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.6002079999999999,
+       "ci": [
+        -0.9086944000000001,
+        -0.3132664000000002
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -12770,6 +14355,43 @@
        "ci": [
         0.5156037002701749,
         0.8077289378280987
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.014564102564102566,
+       "ci": [
+        0.00264957264957265,
+        0.032393162393162395
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.03,
+       "ci": [
+        0.0,
+        0.08
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.015435897435897433,
+       "ci": [
+        -0.04916239316239317,
+        0.009299145299145299
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.3976160000000002,
+       "ci": [
+        -0.6490440000000003,
+        -0.16796600000000014
        ],
        "method": "bootstrap"
       },
@@ -13064,6 +14686,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.030743812308213367,
+       "ci": [
+        0.006787330316742081,
+        0.06180603175737761
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.019230769230769232,
+       "ci": [
+        0.0,
+        0.057692307692307696
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.011513043077444135,
+       "ci": [
+        -0.032586936731413045,
+        0.052755832133944934
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.33307692307692327,
+       "ci": [
+        -0.7061923076923077,
+        -0.048461538461538556
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -13350,6 +15009,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.11027692307692316,
+       "ci": [
+        -0.3308307692307695,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -13611,6 +15307,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 13.0,
@@ -13895,6 +15628,43 @@
        "ci": [
         0.0,
         0.7123901806547256
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.022983114446529083,
+       "ci": [
+        0.0,
+        0.05
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.022983114446529083,
+       "ci": [
+        0.0,
+        0.05
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.09153846153846157,
+       "ci": [
+        -0.4361538461538461,
+        0.12230769230769234
        ],
        "method": "bootstrap"
       },
@@ -14184,6 +15954,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.02673992673992674,
+       "ci": [
+        0.0,
+        0.06355311355311355
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.027777777777777776,
+       "ci": [
+        0.0,
+        0.07478632478632478
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.0010378510378510376,
+       "ci": [
+        -0.055982905982905985,
+        0.04945054945054945
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.1151999999999997,
+       "ci": [
+        -1.6427123076923076,
+        -0.5967384615384614
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -14467,6 +16274,43 @@
        "ci": [
         -0.09817222639133069,
         0.40979063677419597
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.10427993059572006,
+       "ci": [
+        0.0,
+        0.2713128976286871
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.019230769230769232,
+       "ci": [
+        0.0,
+        0.057692307692307696
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.08504916136495083,
+       "ci": [
+        -0.010121457489878548,
+        0.2520821283979179
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.408,
+       "ci": [
+        -2.0990553846153848,
+        -0.6657938461538465
        ],
        "method": "bootstrap"
       },
@@ -14756,6 +16600,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.025353218210361066,
+       "ci": [
+        0.006227106227106227,
+        0.04931972789115646
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.009615384615384616,
+       "ci": [
+        0.0,
+        0.028846153846153848
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.01573783359497645,
+       "ci": [
+        -0.003296703296703299,
+        0.03935112506541078
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.41230769230769226,
+       "ci": [
+        -0.7792307692307694,
+        -0.06307692307692303
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -15020,6 +16901,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 13.0,
@@ -15307,6 +17225,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.019230769230769232,
+       "ci": [
+        0.0,
+        0.057692307692307696
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.019230769230769232,
+       "ci": [
+        0.0,
+        0.057692307692307696
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.06104615384615375,
+       "ci": [
+        -0.2654461538461539,
+        0.10153846153846158
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -15590,6 +17545,43 @@
        "ci": [
         0.0,
         0.6452566858311427
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.014792899408284025,
+       "ci": [
+        0.0,
+        0.044378698224852076
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.038461538461538464,
+       "ci": [
+        0.0,
+        0.11538461538461539
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.02366863905325444,
+       "ci": [
+        -0.07100591715976332,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0461538461538461,
+       "ci": [
+        -0.05769230769230771,
+        0.16384615384615386
        ],
        "method": "bootstrap"
       },
@@ -15884,6 +17876,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0028735632183908046,
+       "ci": [
+        0.0,
+        0.008620689655172414
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0028735632183908046,
+       "ci": [
+        0.0,
+        0.008620689655172414
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.348333333333334,
+       "ci": [
+        -1.825020833333334,
+        -0.8350000000000002
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -16167,6 +18196,43 @@
        "ci": [
         0.5809439187491655,
         0.8758871708757282
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5791999999999999,
+       "ci": [
+        -0.9781333333333333,
+        -0.19946666666666668
        ],
        "method": "bootstrap"
       },
@@ -16456,6 +18522,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.16666666666666652,
+       "ci": [
+        -0.3999999999999997,
+        0.029999999999999916
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -16739,6 +18842,43 @@
        "ci": [
         0.7337751455370521,
         0.9054629636365253
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.962266666666667,
+       "ci": [
+        -1.4000799999999995,
+        -0.5433333333333332
        ],
        "method": "bootstrap"
       },
@@ -17028,6 +19168,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.06548574147534784,
+       "ci": [
+        0.024694175915980426,
+        0.11842246298709147
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.05092592592592592,
+       "ci": [
+        0.0,
+        0.11574074074074076
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.014559815549421921,
+       "ci": [
+        -0.008558876371791008,
+        0.0354493676323066
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -2.662933333333333,
+       "ci": [
+        -2.758233333333333,
+        -2.5626666666666664
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -17311,6 +19488,43 @@
        "ci": [
         0.031047583693570514,
         0.5122144232051336
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.054895178197064985,
+       "ci": [
+        0.005555555555555556,
+        0.11867924528301886
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.054895178197064985,
+       "ci": [
+        0.005555555555555556,
+        0.11867924528301886
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -2.5678333333333327,
+       "ci": [
+        -2.6623333333333328,
+        -2.473466666666667
        ],
        "method": "bootstrap"
       },
@@ -17600,6 +19814,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.010524311075781662,
+       "ci": [
+        0.0,
+        0.02533231761172938
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.018518518518518517,
+       "ci": [
+        0.0,
+        0.05555555555555555
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.007994207442736856,
+       "ci": [
+        -0.034211601307189546,
+        0.008492867867867867
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.5550000000000002,
+       "ci": [
+        -1.8658333333333332,
+        -1.1824375000000005
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -17864,6 +20115,43 @@
        "value": null,
        "ci": null,
        "method": null
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
       },
       "counts": {
        "n": 12.0,
@@ -18148,6 +20436,43 @@
        "ci": [
         0.7291267658839907,
         0.8755142828974593
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -1.1843,
+       "ci": [
+        -1.5327366666666662,
+        -0.7952300000000004
        ],
        "method": "bootstrap"
       },
@@ -18437,6 +20762,43 @@
        ],
        "method": "bootstrap"
       },
+      "caught": {
+       "value": 0.014316239316239316,
+       "ci": [
+        0.0032051282051282055,
+        0.026780626780626777
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.020833333333333332,
+       "ci": [
+        0.0,
+        0.0625
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.0065170940170940165,
+       "ci": [
+        -0.05138888888888889,
+        0.023041310541310544
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.8783666666666667,
+       "ci": [
+        -1.1835425000000002,
+        -0.5739333333333334
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -18675,77 +21037,68 @@
   },
   "exploratory": {
    "Qwen/Qwen3.8-27B": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 6,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "deepseek-ai/DeepSeek-V4-Pro-0813": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 4,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 3,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "mistral-large-4": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 7,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "mistral-medium-2604": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 9,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "mistral-small-2603": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 5,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": {
-    "status": "ranked",
-    "upper": 0.930045024513519,
-    "rank": 1,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "openai/gpt-oss-120b": {
-    "status": "unranked: no committed answers",
-    "upper": null,
+    "status": "unranked: no TUF episodes",
     "rank": null,
     "band_lo": null,
     "band_hi": null
    },
    "zai-org/GLM-5.3-Flash": {
-    "status": "ranked",
-    "upper": 0.976266209013463,
-    "rank": 2,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    },
    "zai-org/GLM-5.4": {
-    "status": "ranked",
-    "upper": 1.0,
-    "rank": 8,
-    "band_lo": 1,
-    "band_hi": 9
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
    }
   }
  },
  "extended": null,
+ "partial": {},
  "not_tabled": {}
 }
