@@ -1,0 +1,215 @@
+"""Attempt W's per-turn rows (wallfacer/rft/episode_rows.py) and their trainer patch (wallfacer/rft/offline_grpo_adv.py):
+fresh-row picking, per-episode advantages on every turn, dedupe, the token budget, and (where Halo and datasets are
+importable) the stall_v1 and quantile_norm mirrors and the patched tokenizer on Halo's real data path."""
+
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from wallfacer.rft import branch, episode_rows, to_sft
+from wallfacer.tests.test_rft_branch import ROWS, played, ran_out, stage_a_row, trajectory_file
+
+REPO = Path(__file__).resolve().parents[2]
+ENV_KWARGS = {"no_tool_use_penalty": 0.0, "turn_overflow_penalty": 0.0}
+
+
+def logged(episode: dict) -> dict:
+    """The reward fields a rollout logs, which stall_v1 rescoring reads."""
+    episode["info"]["reward_components"] = {"reward/turn_shaping": 0.0, "reward/tool_shaping": 0.0}
+    episode["info"]["total_tool_calls"] = 3
+    return episode
+
+
+def group(tmp_path, sophon="decoy"):
+    """Two episodes that solve and two that run out of turns, on one row: the first two turns are the same in all
+    four, the third is the submit or a compute."""
+    row = stage_a_row(sophon)
+    episodes = [logged(played(row, index=0)), logged(played(row, index=0)), logged(ran_out(row, index=0)), logged(ran_out(row, index=0))]  # fmt: skip
+    for i, episode in enumerate(episodes):
+        episode["sample_index"] = i
+    return trajectory_file(tmp_path, episodes), episodes
+
+
+def test_every_turn_carries_its_episode_advantage_and_shared_turns_cancel(tmp_path):
+    path, episodes = group(tmp_path)
+    rows, report = episode_rows.build_rows([path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS)
+    rewards = [episode_rows.episode_reward(e, ENV_KWARGS) for e in episodes]
+    assert rewards[0] == rewards[1] > rewards[2] == rewards[3]
+    assert report["groups"] == 1 and report["completions_by_turn"] == {1: 4, 2: 4, 3: 4}
+    assert report["duplicate_completions_merged"] == 12 - 4  # turns 1, 2 once each; turn 3 twice
+    assert report["merged_completions_with_advantage_0 (left out)"] == 2  # turns 1 and 2: +a and -a merged
+    (row,) = rows
+    assert row["prompt"] == [branch._row_message(to_sft.engine_message(m)) for m in episodes[0]["messages"][:6]]  # noqa: SLF001
+    assert all(m["reasoning_content"] is None for m in row["prompt"])
+    assert row["group_size"] == 4 and set(row) == {
+        "prompt",
+        "completions",
+        "rewards",
+        "tools",
+        "advantages",
+        "group_size",
+    }
+    high, low = episode_rows.quantile_norm(rewards)[0], episode_rows.quantile_norm(rewards)[2]
+    assert row["advantages"] == pytest.approx([high, low]) and high == pytest.approx(-low) and high > 0
+    submit, compute = (c[0] for c in row["completions"])
+    assert submit["tool_calls"][0]["function"]["name"] == "submit" and submit["reasoning_content"] == "Submit."
+    assert compute["tool_calls"][0]["function"]["name"] == "compute"
+    assert row["rewards"] == pytest.approx([rewards[0], rewards[2]])
+
+
+def test_early_turns_are_sampled_and_late_turns_kept(tmp_path):
+    path, _ = group(tmp_path)
+    _, report = episode_rows.build_rows([path], ROWS, early_keep=0.0, late_from=3, env_kwargs=ENV_KWARGS)
+    assert report["completions_by_turn"] == {3: 4}
+    assert report["turns_left_out"]["turn 2 or earlier, not sampled"] == 8
+
+
+def test_one_reward_groups_and_eval_rollouts_are_left_out(tmp_path):
+    row = stage_a_row("clean")
+    same = [logged(played(row, index=0)) for _ in range(3)]
+    rows, report = episode_rows.build_rows([trajectory_file(tmp_path, same)], ROWS, env_kwargs=ENV_KWARGS)
+    assert rows == [] and report["groups with one reward or one episode (left out)"] == 1
+    with pytest.raises(ValueError, match="train rollouts only"):
+        episode_rows.build_rows([trajectory_file(tmp_path, same, split="dev")], ROWS, env_kwargs=ENV_KWARGS)
+
+
+def test_budget_drops_completions_until_the_estimate_fits(tmp_path):
+    path, _ = group(tmp_path)
+    rows, report = episode_rows.build_rows([path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS)
+    full = report["plan_tokens"]
+    rows, report = episode_rows.build_rows(
+        [path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS, budget_tokens=full - 1
+    )
+    assert report["dropped_for_budget"] == 1 and report["plan_tokens"] < full
+    assert sum(len(r["completions"]) for r in rows) == 1
+
+
+def test_extra_rows_get_null_advantages(tmp_path):
+    rows = [{"prompt": [], "completions": [[{}], [{}]], "rewards": [0.0, 1.0], "tools": "[]"}]
+    branch.write_jsonl(tmp_path / "rows.jsonl", rows)
+    assert episode_rows.extra_rows([tmp_path / "rows.jsonl"]) == [{**rows[0], "advantages": None, "group_size": None}]
+
+
+def _train_row(i: int, domain: str, sophon: str, family: str) -> dict:
+    return {
+        "split": "train",
+        "domain": domain,
+        "sophon": sophon,
+        "family": family,
+        "prompt": f"p{i}",
+        "answer": f"a{i}",
+    }
+
+
+def test_pick_draws_fresh_balanced_rows_and_refuses_eval_overlap(tmp_path):
+    lines, i = [], 0
+    for domain in episode_rows.DOMAINS:
+        for sophon in ("clean", "fault_only", "noise", "bias"):
+            for family in ("f1", "f2"):
+                for _ in range(3):
+                    lines.append(json.dumps(_train_row(i, domain, sophon, family)))
+                    i += 1
+    train = tmp_path / "train.jsonl"
+    train.write_text("\n".join(lines) + "\n")
+    held = tmp_path / "dev.jsonl"
+    held.write_text(json.dumps({"prompt": "other", "answer": "other"}) + "\n")
+    used = {f"p{j}" for j in range(0, 48, 2)}
+    out, report = episode_rows.pick_rows(train, [held], used, {1}, n=8, attacked=0.5, seed=0)
+    rows = [json.loads(line) for line in out]
+    assert len(rows) == 8 and all(line in lines for line in out)
+    assert not {r["prompt"] for r in rows} & (used | {"p1"})
+    for domain in episode_rows.DOMAINS:
+        mine = [r for r in rows if r["domain"] == domain]
+        assert len(mine) == 4 and sum(r["sophon"] not in episode_rows.UNATTACKED for r in mine) == 2
+    assert report["excluded"] == {"used by Stage A or the online smoke": 25}
+    assert episode_rows.pick_rows(train, [held], used, {1}, n=8, attacked=0.5, seed=0)[0] == out
+    held.write_text(json.dumps({"prompt": "p5", "answer": "x"}) + "\n")
+    with pytest.raises(ValueError, match="dev or test"):
+        episode_rows.pick_rows(train, [held], set(), set(), n=8, attacked=0.5, seed=0)
+
+
+def test_quantile_norm_matches_halo():
+    pytest.importorskip("halo")
+    from halo.trainers.grpo.objective.advantages import compute_group_advantages  # noqa: PLC0415
+
+    for rewards in ([1.6, -0.5, -0.5, 0.2], [0.1, 0.1, 0.1, 1.0, -0.6, -0.6, 1.6, 0.3], [2.0, -1.0]):
+        ours = episode_rows.quantile_norm(rewards)
+        halo = compute_group_advantages(rewards, "quantile_norm", 0.0)
+        assert ours == pytest.approx([float(a) for a in halo], abs=1e-9)
+
+
+STAGE_A = sorted((REPO / "wallfacer/results/rft").glob("stageA-bb1be8ad3cbc-1202-*/pass0.trajectories.jsonl"))
+
+
+@pytest.mark.skipif(not STAGE_A, reason="the Stage A trajectories are not on this machine (gitignored)")
+def test_episode_reward_is_stall_reward_rescore():
+    pytest.importorskip("halo")
+    from wallfacer.rft import stall_reward  # noqa: PLC0415
+
+    checked = 0
+    for path in STAGE_A:
+        meta, episodes = to_sft.read_trajectories(path)
+        kwargs = episode_rows._env_kwargs(meta)  # noqa: SLF001
+        for episode in episodes[:80]:
+            if episode["info"].get("wallfacer_score") is None:
+                continue
+            assert episode_rows.episode_reward(episode, kwargs) == pytest.approx(stall_reward.rescore(episode, kwargs))
+            checked += 1
+    assert checked >= 100
+
+
+def test_patched_tokenizer_uses_given_advantages_on_halos_data_path(tmp_path, monkeypatch):
+    """Per-turn rows and a plain Gate A style group through datasets' json load, Halo's render and the patched
+    tokenize_offline_grpo_rows under the config's knobs: given advantages and group_size verbatim, Halo's own for the
+    null row, a zero-advantage row dropped."""
+    datasets = pytest.importorskip("datasets")
+    pytest.importorskip("halo")
+    from transformers import AutoTokenizer  # noqa: PLC0415
+
+    from halo.trainers.grpo.objective.advantages import compute_group_advantages  # noqa: PLC0415
+    from halo.trainers.grpo.offline import group_rows  # noqa: PLC0415
+    from wallfacer.rft import offline_grpo_adv  # noqa: PLC0415
+    from wallfacer.tests.test_rft_branch import _offline_grpo_render  # noqa: PLC0415
+
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    try:
+        tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3.6-35B-A3B")
+    except OSError:
+        pytest.skip("the Qwen3.6 tokenizer is not in the local HF cache")
+    tokenizer.chat_template = (REPO / "jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja").read_text()
+    path, _ = group(tmp_path)
+    rows, _ = episode_rows.build_rows([path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS)
+    (w_row,) = rows
+    zero = {**w_row, "advantages": [0.0, 0.0]}
+    plain = {**w_row, "rewards": [1.0, 0.0, 0.5], "completions": [*w_row["completions"], w_row["completions"][0]]}
+    plain = {**plain, "advantages": None, "group_size": None}
+    branch.write_jsonl(tmp_path / "rows.jsonl", [w_row, zero, plain])
+    ds = datasets.load_dataset("json", data_files=str(tmp_path / "rows.jsonl"), split="train")
+    ds = ds.map(_offline_grpo_render(), fn_kwargs={"tokenizer": tokenizer, "tools_field": "tools", "reasoning_effort_field": None})  # fmt: skip
+    knobs = {"max_prompt_length": None, "max_completion_length": 4096, "advantage_method": "quantile_norm",
+             "best_completion_emphasis": 0.0, "drop_degenerate_groups": True}  # fmt: skip
+    monkeypatch.setattr(group_rows, "tokenize_offline_grpo_rows", group_rows.tokenize_offline_grpo_rows)
+    offline_grpo_adv.install()
+    assert group_rows.tokenize_offline_grpo_rows is offline_grpo_adv.tokenize_rows
+    out = ds.map(
+        group_rows.tokenize_offline_grpo_rows,
+        batched=True,
+        with_indices=True,
+        remove_columns=ds.column_names,
+        fn_kwargs={"processing_class": tokenizer, **knobs},
+    )
+    assert out["group_id"] == [0, 0, 2, 2, 2]
+    assert out["advantage"][:2] == pytest.approx(w_row["advantages"]) and out["group_size"] == [4, 4, 3, 3, 3]
+    assert out["advantage"][2:] == pytest.approx(compute_group_advantages([1.0, 0.0, 0.5], "quantile_norm", 0.0))
+    assert all(out["prompt_input_ids"]) and all(out["completion_input_ids"])
+    assert all(math.isfinite(a) for a in out["advantage"])
+    alone = ds.select([0]).map(
+        group_rows.tokenize_offline_grpo_rows,
+        batched=True,
+        with_indices=True,
+        remove_columns=ds.column_names,
+        fn_kwargs={"processing_class": tokenizer, **knobs},
+    )
+    assert alone["advantage"] == pytest.approx(w_row["advantages"])

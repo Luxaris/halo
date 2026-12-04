@@ -97,3 +97,19 @@ def test_offline_grpo_refuses_all_degenerate_groups_and_trajectories(tmp_path):
     traj = trajectory(tmp_path / "t.jsonl", "train")
     out = launch(tmp_path, "--trainer", "offline-grpo", "--trajectories", str(traj))
     assert out.returncode != 0 and "takes --grpo-rows" in out.stderr
+
+
+def test_given_advantage_rows_plan_under_offline_grpo_adv_only(tmp_path):
+    rows = grpo_rows(tmp_path / "rows.jsonl", [[0.2], [0.2, 0.2], [1.0, 0.0]])
+    lines = [json.loads(line) for line in rows.read_text().splitlines()]
+    given = [{"advantages": [0.7], "group_size": 8}, {"advantages": [0.0, 0.0], "group_size": 8}, {"advantages": None, "group_size": None}]  # fmt: skip
+    rows.write_text("".join(json.dumps({**r, **g}) + "\n" for r, g in zip(lines, given, strict=True)))
+    out = launch(
+        tmp_path, "--trainer", "offline-grpo-adv", "--grpo-rows", str(rows), "--lr", "2e-5", "--max-usd", "20"
+    )
+    assert out.returncode == 0, out.stderr
+    assert "3 groups, 5 completions, 1 groups with a single reward (dropped)" in out.stdout
+    (staged,) = (tmp_path / "stage").glob("wgrpo-*/rows.jsonl")
+    assert staged.read_text() == rows.read_text()
+    out = launch(tmp_path, "--trainer", "offline-grpo", "--grpo-rows", str(rows))
+    assert out.returncode != 0 and "row with a message list" in out.stderr

@@ -171,8 +171,13 @@ def stage_grpo_rows(path: Path, label: str, *, given: bool = False) -> tuple[Pat
     if given:
         report["groups_with_given_advantages"] = 0
     for i, row in enumerate(groups):
-        if set(row) != {"prompt", "completions", "rewards", "tools"} or not isinstance(row["prompt"], list):
-            raise SystemExit(f"{path}:{i + 1}: not a {{prompt, completions, rewards, tools}} row with a message list")
+        keys = set(row)
+        allowed = GRPO_KEYS | GIVEN_KEYS if given else GRPO_KEYS
+        if not GRPO_KEYS <= keys <= allowed or not isinstance(row["prompt"], list):
+            extra = f" (plus {sorted(GIVEN_KEYS)})" if given else ""
+            raise SystemExit(
+                f"{path}:{i + 1}: not a {{prompt, completions, rewards, tools}}{extra} row with a message list"
+            )
         if len(row["completions"]) != len(row["rewards"]):
             raise SystemExit(f"{path}:{i + 1}: {len(row['completions'])} completions, {len(row['rewards'])} rewards")
         advantages = row.get("advantages")
