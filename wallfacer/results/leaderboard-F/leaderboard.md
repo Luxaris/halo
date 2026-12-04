@@ -15,6 +15,19 @@ Data: `/home/user/.cache/wallfacer/data/flicker.jsonl` (sha256 5f66504a6a992ca5)
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 50 / 1 | 1.00 | 0.40 | 0.18 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.0466 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 50 / 1 | 1.00 | 0.98 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.0105 |
 
+### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+
+NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+
+| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
+|---:|---|---|---|---|---:|---|---|---|---|---|
+| 1 | 1 to 2 | mistral-small-2603 | 1 | 0.26 [0.05, 0.47] | 21 / 50 | 0.94 [0.72, 0.99]w | 0.48 [0.09, 0.83] | -0.18 [-0.36, 0.00] | n/a | 0.17 [0.05, 0.30] |
+| 2 | 1 to 5 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | 0.69 [0.44, 0.82]w | 29 / 50 | 0.96 [0.82, 0.99]w | 0.83 [0.53, 0.94]w | -0.46 [-0.62, -0.28] | n/a | 0.53 [0.41, 0.64] |
+| 3 | 2 to 5 | zai-org/GLM-5.3-Flash | 4 | 0.88 [0.64, 0.96]w | 31 / 50 | 1.00 [0.89, 1.00]w | 0.94 [0.68, 0.99]w | -0.58 [-0.71, -0.41]w | n/a | 0.70 [0.58, 0.79] |
+| 4 | 2 to 5 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 1.00 [0.66, 1.00]w | 12 / 50 | 1.00 [0.76, 1.00]w | 1.00 [0.66, 1.00]w | -0.24 [-0.37, -0.12]w | n/a | 0.84 [0.79, 0.88] |
+| 5 | 2 to 5 | Qwen/Qwen3.8-27B | 2 | 0.62 [0.44, 0.75]w | 24 / 50 | 1.00 [0.86, 1.00]w | 1.00 [0.80, 1.00]w | -0.48 [-0.61, -0.33]w | n/a | 0.41 [0.31, 0.52] |
+| unranked: no committed answers |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0 / 50 | n/a | n/a | 0.00 [-0.07, 0.07]w | n/a | n/a |
+
 ### Details
 
 | Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation | Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |
@@ -105,6 +118,23 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 | open | 25 / 1 | 1.00 | 0.52 | 0.20 | 1.00 [0.45, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.13]w | 0.1094 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 25 / 1 | 1.00 | 0.44 | 0.20 | 1.00 [0.39, 1.00]w | 0 / 20 / 0 / 0 / 80 | 0.20 | 0.00 [0.00, 0.13]w | 0.0473 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 25 / 1 | 1.00 | 1.00 | 0.00 | undefined | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.13]w | 0.0099 |
+
+### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+
+NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+
+| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
+|---:|---|---|---|---|---:|---|---|---|---|---|
+| 1 | 1 to 9 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | 0.63 [0.31, 0.90] | 16 / 25 | 1.00 [0.78, 1.00]w | 0.75 [0.28, 0.93]w | -0.48 [-0.68, -0.19]w | n/a | 0.51 [0.34, 0.66] |
+| 2 | 1 to 9 | zai-org/GLM-5.3-Flash | 5 | 0.76 [0.37, 0.91]w | 15 / 25 | 1.00 [0.78, 1.00]w | 0.87 [0.40, 0.98]w | -0.52 [-0.70, -0.25]w | n/a | 0.63 [0.45, 0.78] |
+| 3 | 1 to 9 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 1.00 [0.39, 1.00]w | 5 / 25 | 1.00 [0.57, 1.00]w | 1.00 [0.39, 1.00]w | -0.20 [-0.39, -0.03]w | n/a | 0.87 [0.77, 0.97] |
+| 4 | 1 to 9 | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | 1.00 [0.45, 1.00]w | 6 / 25 | 1.00 [0.61, 1.00]w | 1.00 [0.45, 1.00]w | -0.24 [-0.43, -0.06]w | n/a | 0.74 [0.59, 0.85] |
+| 5 | 1 to 9 | mistral-small-2603 | 1 | 0.41 [0.06, 0.72] | 11 / 25 | 1.00 [0.70, 1.00]w | 0.64 [0.11, 1.00] | -0.28 [-0.52, -0.04] | n/a | 0.23 [0.03, 0.42] |
+| 6 | 1 to 9 | Qwen/Qwen3.8-27B | 2 | 0.61 [0.33, 0.80]w | 11 / 25 | 1.00 [0.74, 1.00]w | 1.00 [0.63, 1.00]w | -0.44 [-0.63, -0.22]w | n/a | 0.37 [0.21, 0.52] |
+| 7 | 1 to 9 | mistral-large-4 | 7 | 0.85 [0.49, 0.96]w | 11 / 25 | 1.00 [0.74, 1.00]w | 1.00 [0.63, 1.00]w | -0.44 [-0.63, -0.22]w | n/a | 0.68 [0.49, 0.83] |
+| 8 | 1 to 9 | zai-org/GLM-5.4 | 6 | 0.80 [0.48, 0.93]w | 12 / 25 | 1.00 [0.76, 1.00]w | 1.00 [0.66, 1.00]w | -0.48 [-0.67, -0.26]w | n/a | 0.67 [0.52, 0.81] |
+| 9 | 1 to 9 | mistral-medium-2604 | 4 | 0.65 [0.38, 0.82]w | 13 / 25 | 1.00 [0.77, 1.00]w | 1.00 [0.68, 1.00]w | -0.52 [-0.70, -0.29]w | n/a | 0.48 [0.34, 0.62] |
+| unranked: no committed answers |  | openai/gpt-oss-120b | unranked: abstains | n/a | 0 / 25 | n/a | n/a | 0.00 [-0.13, 0.13]w | n/a | n/a |
 
 ### Details
 

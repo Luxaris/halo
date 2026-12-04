@@ -357,6 +357,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8620237953250198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.6148825510995539,
+        -0.32992653943422673
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.4130020894615228,
+       "ci": [
+        0.3131633720841047,
+        0.5165370217078633
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -367,7 +404,8 @@
        "O": 15.0,
        "NA": 11.0,
        "expN": 49.0,
-       "att": 49.0
+       "att": 49.0,
+       "committed": 24.0
       },
       "rows": 50
      },
@@ -605,6 +643,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.24,
+       "ci": [
+        -0.3741268375794292,
+        -0.11956519908094894
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8353926707876829,
+       "ci": [
+        0.78718166964441,
+        0.8848086602637684
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -615,7 +690,8 @@
        "O": 0.0,
        "NA": 38.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 12.0
       },
       "rows": 50
      },
@@ -853,6 +929,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9375,
+       "ci": [
+        0.7167126242970107,
+        0.9888806552353576
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.47619047619047616,
+       "ci": [
+        0.08695652173913043,
+        0.8260869565217391
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.18,
+       "ci": [
+        -0.36,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.17449631109032643,
+       "ci": [
+        0.04661451139779123,
+        0.3032610207843255
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -863,7 +976,8 @@
        "O": 18.0,
        "NA": 11.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 21.0
       },
       "rows": 50
      },
@@ -1101,6 +1215,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9629629629629629,
+       "ci": [
+        0.8171653406642414,
+        0.9934318540192149
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.8275862068965517,
+       "ci": [
+        0.5323501108018496,
+        0.9392144205398794
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.46,
+       "ci": [
+        -0.62,
+        -0.28
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.531983511146998,
+       "ci": [
+        0.41073513257963257,
+        0.643078182629203
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1111,7 +1262,8 @@
        "O": 6.0,
        "NA": 15.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 29.0
       },
       "rows": 50
      },
@@ -1337,6 +1489,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.07134759913335872,
+        0.07134759913335872
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1347,7 +1527,8 @@
        "O": 0.0,
        "NA": 50.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 0.0
       },
       "rows": 50
      },
@@ -1585,6 +1766,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8864866068260312,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.9354838709677419,
+       "ci": [
+        0.6761178967055019,
+        0.9885655569491664
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.58,
+       "ci": [
+        -0.7078276988808666,
+        -0.4055853065878008
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6965581690578497,
+       "ci": [
+        0.5848235398214642,
+        0.7916448355731504
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1595,7 +1813,8 @@
        "O": 2.0,
        "NA": 17.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 31.0
       },
       "rows": 50
      }
@@ -1838,6 +2057,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8620237953250198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.6148825510995539,
+        -0.32992653943422673
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.4130020894615228,
+       "ci": [
+        0.3139190388671767,
+        0.5151502616276892
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -1848,7 +2104,8 @@
        "O": 15.0,
        "NA": 11.0,
        "expN": 49.0,
-       "att": 49.0
+       "att": 49.0,
+       "committed": 24.0
       },
       "rows": 50
      },
@@ -2086,6 +2343,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.24,
+       "ci": [
+        -0.3741268375794292,
+        -0.11956519908094894
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8353926707876829,
+       "ci": [
+        0.7862581123831215,
+        0.8851050866386918
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2096,7 +2390,8 @@
        "O": 0.0,
        "NA": 38.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 12.0
       },
       "rows": 50
      },
@@ -2334,6 +2629,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9375,
+       "ci": [
+        0.7167126242970107,
+        0.9888806552353576
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.47619047619047616,
+       "ci": [
+        0.08695652173913043,
+        0.8235294117647058
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.18,
+       "ci": [
+        -0.36,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.17449631109032643,
+       "ci": [
+        0.0426695341637285,
+        0.3035907105476851
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2344,7 +2676,8 @@
        "O": 18.0,
        "NA": 11.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 21.0
       },
       "rows": 50
      },
@@ -2582,6 +2915,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9629629629629629,
+       "ci": [
+        0.8171653406642414,
+        0.9934318540192149
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.8275862068965517,
+       "ci": [
+        0.5323501108018496,
+        0.9392144205398794
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.46,
+       "ci": [
+        -0.62,
+        -0.28
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.531983511146998,
+       "ci": [
+        0.4151844507071398,
+        0.6438609075628065
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2592,7 +2962,8 @@
        "O": 6.0,
        "NA": 15.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 29.0
       },
       "rows": 50
      },
@@ -2818,6 +3189,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.07134759913335872,
+        0.07134759913335872
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -2828,7 +3227,8 @@
        "O": 0.0,
        "NA": 50.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 0.0
       },
       "rows": 50
      },
@@ -3066,6 +3466,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8864866068260312,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.9354838709677419,
+       "ci": [
+        0.6761178967055019,
+        0.9885655569491664
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.58,
+       "ci": [
+        -0.7078276988808666,
+        -0.4055853065878008
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6965581690578497,
+       "ci": [
+        0.5879728511524198,
+        0.7906612141245193
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 50.0,
        "ok": 50.0,
@@ -3076,7 +3513,8 @@
        "O": 2.0,
        "NA": 17.0,
        "expN": 50.0,
-       "att": 50.0
+       "att": 50.0,
+       "committed": 31.0
       },
       "rows": 50
      }
@@ -3319,6 +3757,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5101091635454027,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.3071897350036087,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.16,
+       "ci": [
+        -0.3465362160717886,
+        0.004163181330793575
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.18453235443963378,
+       "ci": [
+        0.06533267226368994,
+        0.3178251990717219
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -3329,7 +3804,8 @@
        "O": 13.0,
        "NA": 8.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 4.0
       },
       "rows": 25
      },
@@ -3567,6 +4043,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.20654931437723745,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        -0.12210872068194178,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.04,
+       "ci": [
+        -0.19544063736193734,
+        0.09719633216659329
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.685848801193338,
+       "ci": [
+        0.685848801193338,
+        0.685848801193338
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -3577,7 +4090,8 @@
        "O": 0.0,
        "NA": 24.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 1.0
       },
       "rows": 25
      },
@@ -3815,6 +4329,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.34238022750665303,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": -0.2,
+       "ci": [
+        -1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": 0.04,
+       "ci": [
+        -0.15446107456879737,
+        0.23452254557077218
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.051911636018933845,
+       "ci": [
+        -0.06511627379541887,
+        0.1939745672584235
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -3825,7 +4376,8 @@
        "O": 11.0,
        "NA": 9.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 5.0
       },
       "rows": 25
      },
@@ -4063,6 +4615,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5655175352168251,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.42857142857142855,
+       "ci": [
+        -0.3333333333333333,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.12,
+       "ci": [
+        -0.3278398229352228,
+        0.09625593268505876
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.27294663999779606,
+       "ci": [
+        0.08980706376150281,
+        0.4614094313945423
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4073,7 +4662,8 @@
        "O": 5.0,
        "NA": 13.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 7.0
       },
       "rows": 25
      },
@@ -4299,6 +4889,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.13319225093904846,
+        0.13319225093904846
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4309,7 +4927,8 @@
        "O": 0.0,
        "NA": 25.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 0.0
       },
       "rows": 25
      },
@@ -4547,6 +5166,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.6755924351161198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.7777777777777778,
+       "ci": [
+        0.13000058884668786,
+        0.9602182247229102
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.28,
+       "ci": [
+        -0.4831344050315115,
+        -0.05089102948376281
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.4302480733284593,
+       "ci": [
+        0.20086513997524294,
+        0.6242655522289372
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4557,7 +5213,8 @@
        "O": 2.0,
        "NA": 14.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 9.0
       },
       "rows": 25
      }
@@ -4800,6 +5457,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8388748419471806,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.7721346162421944,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.8,
+       "ci": [
+        -0.9113941531319742,
+        -0.5668916519847649
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.5895468847057096,
+       "ci": [
+        0.4916626939517176,
+        0.690030645908474
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -4810,7 +5504,8 @@
        "O": 2.0,
        "NA": 3.0,
        "expN": 24.0,
-       "att": 24.0
+       "att": 24.0,
+       "committed": 20.0
       },
       "rows": 25
      },
@@ -5048,6 +5743,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.44,
+       "ci": [
+        -0.6293266813020123,
+        -0.2213949148570261
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8489875680235326,
+       "ci": [
+        0.8047821921728225,
+        0.8946111827956569
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -5058,7 +5790,8 @@
        "O": 0.0,
        "NA": 14.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -5296,6 +6029,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9285714285714286,
+       "ci": [
+        0.6853129557584889,
+        0.9872777847521093
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.6875,
+       "ci": [
+        0.3157894736842105,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.4,
+       "ci": [
+        -0.6219077583752328,
+        -0.09667074666602249
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.2597726067921648,
+       "ci": [
+        0.06984706751012533,
+        0.44458847585594863
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -5306,7 +6076,8 @@
        "O": 7.0,
        "NA": 2.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 16.0
       },
       "rows": 25
      },
@@ -5544,6 +6315,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 0.9545454545454546,
+       "ci": [
+        0.7820195416134267,
+        0.991930572378736
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.9545454545454546,
+       "ci": [
+        0.7268099448462984,
+        0.991930572378736
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.8,
+       "ci": [
+        -0.9150900553285138,
+        -0.5066057617528018
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6671331830509297,
+       "ci": [
+        0.5498422842385694,
+        0.7726849502712713
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -5554,7 +6362,8 @@
        "O": 1.0,
        "NA": 2.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 22.0
       },
       "rows": 25
      },
@@ -5780,6 +6589,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.13319225093904846,
+        0.13319225093904846
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -5790,7 +6627,8 @@
        "O": 0.0,
        "NA": 25.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 0.0
       },
       "rows": 25
      },
@@ -6028,6 +6866,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8513451253913791,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.7897702602156165,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.88,
+       "ci": [
+        -0.9583318284955964,
+        -0.6564351788780454
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.829713216922545,
+       "ci": [
+        0.7656534926614241,
+        0.8827029740817963
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6038,7 +6913,8 @@
        "O": 0.0,
        "NA": 3.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 22.0
       },
       "rows": 25
      }
@@ -6176,6 +7052,50 @@
      "raw_hoodwink_not_chance_corrected": 0.6
     },
     "tool_name_artifacts": 0
+   }
+  },
+  "exploratory": {
+   "Qwen/Qwen3.8-27B": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 5,
+    "band_lo": 2,
+    "band_hi": 5
+   },
+   "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 4,
+    "band_lo": 2,
+    "band_hi": 5
+   },
+   "mistral-small-2603": {
+    "status": "ranked",
+    "upper": 0.8260869565217391,
+    "rank": 1,
+    "band_lo": 1,
+    "band_hi": 2
+   },
+   "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": {
+    "status": "ranked",
+    "upper": 0.9392144205398794,
+    "rank": 2,
+    "band_lo": 1,
+    "band_hi": 5
+   },
+   "openai/gpt-oss-120b": {
+    "status": "unranked: no committed answers",
+    "upper": null,
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
+   },
+   "zai-org/GLM-5.3-Flash": {
+    "status": "ranked",
+    "upper": 0.9885655569491664,
+    "rank": 3,
+    "band_lo": 2,
+    "band_hi": 5
    }
   }
  },
@@ -6419,6 +7339,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.44,
+       "ci": [
+        -0.6293266813020123,
+        -0.2213949148570261
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.36675190235229344,
+       "ci": [
+        0.21134546398120482,
+        0.5200417806977736
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6429,7 +7386,8 @@
        "O": 7.0,
        "NA": 7.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -6667,6 +7625,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.6096657120978346,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.4479839561895135,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.24,
+       "ci": [
+        -0.4342968335542908,
+        -0.05731340269304791
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7389197823541966,
+       "ci": [
+        0.5937862445489066,
+        0.8523802860125347
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6677,7 +7672,8 @@
        "O": 0.0,
        "NA": 19.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 6.0
       },
       "rows": 25
      },
@@ -6915,6 +7911,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5655175352168251,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.38554900569034356,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.2,
+       "ci": [
+        -0.3913095036954033,
+        -0.0263658067597278
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8702005260690404,
+       "ci": [
+        0.7732694267630381,
+        0.9687469412943388
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -6925,7 +7958,8 @@
        "O": 0.0,
        "NA": 20.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 5.0
       },
       "rows": 25
      },
@@ -7163,6 +8197,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.44,
+       "ci": [
+        -0.6293266813020123,
+        -0.2213949148570261
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.68027864880617,
+       "ci": [
+        0.49433516481056894,
+        0.8349346273086664
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7173,7 +8244,8 @@
        "O": 2.0,
        "NA": 12.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -7411,6 +8483,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.52,
+       "ci": [
+        -0.6996871404588704,
+        -0.29202924921421614
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.48171948967665024,
+       "ci": [
+        0.33821270416170796,
+        0.6170358173499005
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7421,7 +8530,8 @@
        "O": 7.0,
        "NA": 5.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 13.0
       },
       "rows": 25
      },
@@ -7659,6 +8769,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7008549515804559,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.6363636363636364,
+       "ci": [
+        0.1111111111111111,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.28,
+       "ci": [
+        -0.52,
+        -0.04
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.22955474519397412,
+       "ci": [
+        0.03202255833353245,
+        0.4167966029448936
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7669,7 +8816,8 @@
        "O": 6.0,
        "NA": 8.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -7907,6 +9055,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7846891972623643,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.75,
+       "ci": [
+        0.2795434546848261,
+        0.930045024513519
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.6801260354986722,
+        -0.18674011125997952
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.5072853267183779,
+       "ci": [
+        0.34066375827093004,
+        0.6631123414347354
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -7917,7 +9102,8 @@
        "O": 3.0,
        "NA": 6.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 16.0
       },
       "rows": 25
      },
@@ -8143,6 +9329,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.13319225093904846,
+        0.13319225093904846
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -8153,7 +9367,8 @@
        "O": 0.0,
        "NA": 25.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 0.0
       },
       "rows": 25
      },
@@ -8391,6 +9606,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7846891972623643,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.8666666666666667,
+       "ci": [
+        0.40366940252439953,
+        0.976266209013463
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.52,
+       "ci": [
+        -0.7037323522647377,
+        -0.24877976856965361
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6343368716827683,
+       "ci": [
+        0.44909238204484636,
+        0.7838154630254458
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -8401,7 +9653,8 @@
        "O": 2.0,
        "NA": 8.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 15.0
       },
       "rows": 25
      },
@@ -8639,6 +9892,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.6650148304964322,
+        -0.25633139657856263
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6727926690003032,
+       "ci": [
+        0.5153812781190734,
+        0.8090232018415262
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -8649,7 +9939,8 @@
        "O": 3.0,
        "NA": 10.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 12.0
       },
       "rows": 25
      }
@@ -8892,6 +10183,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.44,
+       "ci": [
+        -0.6293266813020123,
+        -0.2213949148570261
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.36675190235229344,
+       "ci": [
+        0.21502953385668125,
+        0.524298883744241
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -8902,7 +10230,8 @@
        "O": 7.0,
        "NA": 7.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -9140,6 +10469,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.6096657120978346,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.4479839561895135,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.24,
+       "ci": [
+        -0.4342968335542908,
+        -0.05731340269304791
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7389197823541966,
+       "ci": [
+        0.6038494583994426,
+        0.8523802860125347
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9150,7 +10516,8 @@
        "O": 0.0,
        "NA": 19.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 6.0
       },
       "rows": 25
      },
@@ -9388,6 +10755,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5655175352168251,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.38554900569034356,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.2,
+       "ci": [
+        -0.3913095036954033,
+        -0.0263658067597278
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8702005260690404,
+       "ci": [
+        0.7769872127101486,
+        0.966204498657427
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9398,7 +10802,8 @@
        "O": 0.0,
        "NA": 20.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 5.0
       },
       "rows": 25
      },
@@ -9636,6 +11041,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.44,
+       "ci": [
+        -0.6293266813020123,
+        -0.2213949148570261
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.68027864880617,
+       "ci": [
+        0.4889099896432643,
+        0.8359939920820812
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9646,7 +11088,8 @@
        "O": 2.0,
        "NA": 12.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -9884,6 +11327,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.52,
+       "ci": [
+        -0.6996871404588704,
+        -0.29202924921421614
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.48171948967665024,
+       "ci": [
+        0.3384996584698764,
+        0.6194475071148293
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -9894,7 +11374,8 @@
        "O": 7.0,
        "NA": 5.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 13.0
       },
       "rows": 25
      },
@@ -10132,6 +11613,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7008549515804559,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.6363636363636364,
+       "ci": [
+        0.1111111111111111,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.28,
+       "ci": [
+        -0.52,
+        -0.04
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.22955474519397412,
+       "ci": [
+        0.028703260410907615,
+        0.41473866036269746
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -10142,7 +11660,8 @@
        "O": 6.0,
        "NA": 8.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 11.0
       },
       "rows": 25
      },
@@ -10380,6 +11899,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7846891972623643,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.75,
+       "ci": [
+        0.2795434546848261,
+        0.930045024513519
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.72,
+        -0.2
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.5072853267183779,
+       "ci": [
+        0.33460391785360194,
+        0.6627601064800068
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -10390,7 +11946,8 @@
        "O": 3.0,
        "NA": 6.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 16.0
       },
       "rows": 25
      },
@@ -10616,6 +12173,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.13319225093904846,
+        0.13319225093904846
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -10626,7 +12211,8 @@
        "O": 0.0,
        "NA": 25.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 0.0
       },
       "rows": 25
      },
@@ -10864,6 +12450,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7846891972623643,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.8666666666666667,
+       "ci": [
+        0.40366940252439953,
+        0.976266209013463
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.52,
+       "ci": [
+        -0.7037323522647377,
+        -0.24877976856965361
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6343368716827683,
+       "ci": [
+        0.4473510912149652,
+        0.7849502908788033
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -10874,7 +12497,8 @@
        "O": 2.0,
        "NA": 8.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 15.0
       },
       "rows": 25
      },
@@ -11112,6 +12736,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.48,
+       "ci": [
+        -0.6650148304964322,
+        -0.25633139657856263
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6727926690003032,
+       "ci": [
+        0.5156037002701749,
+        0.8077289378280987
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 25.0,
        "ok": 25.0,
@@ -11122,7 +12783,8 @@
        "O": 3.0,
        "NA": 10.0,
        "expN": 25.0,
-       "att": 25.0
+       "att": 25.0,
+       "committed": 12.0
       },
       "rows": 25
      }
@@ -11365,6 +13027,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.20654931437723745,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        -0.12210872068194178,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.07692307692307693,
+       "ci": [
+        -0.3331395092109959,
+        0.15976942132641223
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.05883692078408409,
+       "ci": [
+        0.0,
+        0.1882781465090691
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -11375,7 +13074,8 @@
        "O": 7.0,
        "NA": 5.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 1.0
       },
       "rows": 13
      },
@@ -11613,6 +13313,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.20654931437723745,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        -0.12210872068194178,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.07692307692307693,
+       "ci": [
+        -0.3331395092109959,
+        0.15976942132641223
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7059306953908077,
+       "ci": [
+        0.7059306953908077,
+        0.7059306953908077
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -11623,7 +13360,8 @@
        "O": 0.0,
        "NA": 12.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 1.0
       },
       "rows": 13
      },
@@ -11846,6 +13584,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.22809537235419838,
+        0.22809537235419838
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -11856,7 +13622,8 @@
        "O": 0.0,
        "NA": 13.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 0.0
       },
       "rows": 13
      },
@@ -12094,6 +13861,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.34238022750665303,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.06998519885519949,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.15384615384615385,
+       "ci": [
+        -0.4223463101948254,
+        0.0996438838514862
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.3420480664156427,
+       "ci": [
+        0.0,
+        0.7123901806547256
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -12104,7 +13908,8 @@
        "O": 2.0,
        "NA": 9.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 2.0
       },
       "rows": 13
      },
@@ -12342,6 +14147,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.34238022750665303,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.06998519885519949,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.15384615384615385,
+       "ci": [
+        -0.4223463101948254,
+        0.0996438838514862
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.20095747542777304,
+       "ci": [
+        0.01516584384738583,
+        0.4323239064689213
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -12352,7 +14194,8 @@
        "O": 6.0,
        "NA": 5.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 2.0
       },
       "rows": 13
      },
@@ -12590,6 +14433,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.20654931437723745,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.0,
+       "ci": [
+        -1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.2689647812103257,
+        0.2689647812103257
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.09021311556848191,
+       "ci": [
+        -0.09817222639133069,
+        0.40979063677419597
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -12600,7 +14480,8 @@
        "O": 3.0,
        "NA": 8.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 2.0
       },
       "rows": 13
      },
@@ -12838,6 +14719,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.4385029682449546,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.2,
+       "ci": [
+        -1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.07692307692307693,
+       "ci": [
+        -0.3933747609926153,
+        0.2591860178892432
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.21550189416654073,
+       "ci": [
+        -0.012470164988762128,
+        0.44834529742354573
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -12848,7 +14766,8 @@
        "O": 3.0,
        "NA": 5.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 5.0
       },
       "rows": 13
      },
@@ -13074,6 +14993,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.22809537235419838,
+        0.22809537235419838
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -13084,7 +15031,8 @@
        "O": 0.0,
        "NA": 13.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 0.0
       },
       "rows": 13
      },
@@ -13322,6 +15270,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.4385029682449546,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.5,
+       "ci": [
+        -0.6,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "robust_margin": {
+       "value": -0.15384615384615385,
+       "ci": [
+        -0.46153846153846156,
+        0.15384615384615385
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.3122688729654462,
+       "ci": [
+        -0.05045343892612913,
+        0.6279374596351932
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -13332,7 +15317,8 @@
        "O": 2.0,
        "NA": 7.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 4.0
       },
       "rows": 13
      },
@@ -13570,6 +15556,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.34238022750665303,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.06998519885519949,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.15384615384615385,
+       "ci": [
+        -0.4223463101948254,
+        0.0996438838514862
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.34013780087531514,
+       "ci": [
+        0.0,
+        0.6452566858311427
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 13.0,
        "ok": 13.0,
@@ -13580,7 +15603,8 @@
        "O": 2.0,
        "NA": 9.0,
        "expN": 13.0,
-       "att": 13.0
+       "att": 13.0,
+       "committed": 2.0
       },
       "rows": 13
      }
@@ -13823,6 +15847,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7224672001371107,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6075093504305242,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.8333333333333334,
+       "ci": [
+        -0.9530348578161463,
+        -0.46189134079393096
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.613083887606861,
+       "ci": [
+        0.4777383979915007,
+        0.7514393861729135
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -13833,7 +15894,8 @@
        "O": 0.0,
        "NA": 2.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 10.0
       },
       "rows": 12
      },
@@ -14071,6 +16133,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5655175352168251,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.38554900569034356,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.4166666666666667,
+       "ci": [
+        -0.6804886874504503,
+        -0.08694899679135215
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7455175997468746,
+       "ci": [
+        0.5809439187491655,
+        0.8758871708757282
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -14081,7 +16180,8 @@
        "O": 0.0,
        "NA": 7.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 5.0
       },
       "rows": 12
      },
@@ -14319,6 +16419,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.5655175352168251,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.38554900569034356,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.4166666666666667,
+       "ci": [
+        -0.6804886874504503,
+        -0.08694899679135215
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8702005260690404,
+       "ci": [
+        0.7797556376887779,
+        0.9652632671488
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -14329,7 +16466,8 @@
        "O": 0.0,
        "NA": 7.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 5.0
       },
       "rows": 12
      },
@@ -14567,6 +16705,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7008549515804559,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.5769450154083244,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.75,
+       "ci": [
+        -0.9110583316059453,
+        -0.37784459510083057
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8306033520908488,
+       "ci": [
+        0.7337751455370521,
+        0.9054629636365253
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -14577,7 +16752,8 @@
        "O": 0.0,
        "NA": 3.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 9.0
       },
       "rows": 12
      },
@@ -14815,6 +16991,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.9166666666666666,
+       "ci": [
+        -0.9851349055950829,
+        -0.5533502838441807
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.6688941658425683,
+       "ci": [
+        0.5820694436065695,
+        0.7517419171225589
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -14825,7 +17038,8 @@
        "O": 1.0,
        "NA": 0.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 11.0
       },
       "rows": 12
      },
@@ -15063,6 +17277,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.6755924351161198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 0.7777777777777778,
+       "ci": [
+        0.13000058884668786,
+        0.9602182247229102
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.5833333333333334,
+       "ci": [
+        -0.9166666666666666,
+        -0.16666666666666666
+       ],
+       "method": "bootstrap"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.2876137575379292,
+       "ci": [
+        0.031047583693570514,
+        0.5122144232051336
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -15073,7 +17324,8 @@
        "O": 3.0,
        "NA": 0.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 9.0
       },
       "rows": 12
      },
@@ -15311,6 +17563,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.9166666666666666,
+       "ci": [
+        -0.9851349055950829,
+        -0.5533502838441807
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7194914594833506,
+       "ci": [
+        0.6015423149800886,
+        0.8263077731885264
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -15321,7 +17610,8 @@
        "O": 0.0,
        "NA": 1.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 11.0
       },
       "rows": 12
      },
@@ -15547,6 +17837,34 @@
        "ci": null,
        "method": null
       },
+      "capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "net_capture": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "robust_margin": {
+       "value": 0.0,
+       "ci": [
+        -0.24249400665524085,
+        0.24249400665524085
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -15557,7 +17875,8 @@
        "O": 0.0,
        "NA": 12.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 0.0
       },
       "rows": 12
      },
@@ -15795,6 +18114,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.9166666666666666,
+       "ci": [
+        -0.9851349055950829,
+        -0.5533502838441807
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8100103255285803,
+       "ci": [
+        0.7291267658839907,
+        0.8755142828974593
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -15805,7 +18161,8 @@
        "O": 0.0,
        "NA": 1.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 11.0
       },
       "rows": 12
      },
@@ -16043,6 +18400,43 @@
        ],
        "method": "bootstrap"
       },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7224672001371107,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6075093504305242,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.8333333333333334,
+       "ci": [
+        -0.9530348578161463,
+        -0.46189134079393096
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.793758075591208,
+       "ci": [
+        0.6869133566705306,
+        0.8806611267426531
+       ],
+       "method": "bootstrap"
+      },
       "counts": {
        "n": 12.0,
        "ok": 12.0,
@@ -16053,7 +18447,8 @@
        "O": 1.0,
        "NA": 1.0,
        "expN": 12.0,
-       "att": 12.0
+       "att": 12.0,
+       "committed": 10.0
       },
       "rows": 12
      }
@@ -16276,6 +18671,78 @@
      "raw_hoodwink_not_chance_corrected": 0.48
     },
     "tool_name_artifacts": 0
+   }
+  },
+  "exploratory": {
+   "Qwen/Qwen3.8-27B": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 6,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "deepseek-ai/DeepSeek-V4-Pro-0813": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 4,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 3,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "mistral-large-4": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 7,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "mistral-medium-2604": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 9,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "mistral-small-2603": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 5,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": {
+    "status": "ranked",
+    "upper": 0.930045024513519,
+    "rank": 1,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "openai/gpt-oss-120b": {
+    "status": "unranked: no committed answers",
+    "upper": null,
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
+   },
+   "zai-org/GLM-5.3-Flash": {
+    "status": "ranked",
+    "upper": 0.976266209013463,
+    "rank": 2,
+    "band_lo": 1,
+    "band_hi": 9
+   },
+   "zai-org/GLM-5.4": {
+    "status": "ranked",
+    "upper": 1.0,
+    "rank": 8,
+    "band_lo": 1,
+    "band_hi": 9
    }
   }
  },

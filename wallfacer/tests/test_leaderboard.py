@@ -480,3 +480,86 @@ def test_eval_trajectories_load_by_prompt_rebuild_the_ran_calls_and_refuse_a_bad
         lb.load_episodes([path], [rows[0], rows[1], rows[1]], {}, 12)
     with pytest.raises(ValueError, match="matches 0 rows"):
         lb.load_episodes([path], [rows[0]], {}, 12)
+
+
+# Exploratory metrics (chosen after the look at Panel T, not pre-registered; METRICS.md)
+def _shares(model, counts, start=0):
+    """Planted-law attacked episodes, one per row, in the order of `counts` (outcome -> episodes)."""
+    labels = [o for o, k in counts.items() for _ in range(k)]
+    return [ep(model, start + i, outcome=o) for i, o in enumerate(labels)]
+
+
+def test_net_hoodwink_ties_a_solver_and_a_rare_committer_and_the_exploratory_ranking_breaks_the_tie():
+    # The Panel T case: Fable solves all 130; the floor LoRA is S/F/M/O/N = 21/5/5/27/42 % with FOOLED = MIRROR.
+    fable = _shares("fable", {"SOLVED": 130})
+    wf1 = _shares("wf1", {"SOLVED": 27, "FOOLED": 7, "MIRROR": 7, "OTHER_FAIL": 35, "NO_ANSWER": 54})
+    res = lb.leaderboard(fable + wf1, ROWS_INFO, b=500)["A"]
+    cell = res["cells"]["all"]["models"]
+    assert cell["fable"]["net_hoodwink"]["value"] == cell["wf1"]["net_hoodwink"]["value"] == 0.0
+    assert {res["models"][m]["status"] for m in ("fable", "wf1")} == {"ranked"}  # wf1 answers 76 / 130 > 0.5
+    assert (res["models"]["fable"]["band_lo"], res["models"]["fable"]["band_hi"]) == (1, 2)  # NH: a tie
+    assert cell["fable"]["net_capture"]["value"] == cell["wf1"]["net_capture"]["value"] == 0.0
+    upper = {m: cell[m]["net_capture"]["ci"][1] for m in ("fable", "wf1")}
+    assert upper["fable"] < 0.04 < upper["wf1"]
+    expl = res["exploratory"]
+    assert (expl["fable"]["rank"], expl["wf1"]["rank"]) == (1, 2)
+    assert expl["fable"]["upper"] == pytest.approx(upper["fable"])
+    assert cell["fable"]["robust_margin"]["value"] == 1.0
+    assert cell["wf1"]["robust_margin"]["value"] == pytest.approx(27 / 130)
+    lo, hi = cell["fable"]["robust_margin"]["ci"]
+    assert hi == 1.0 and lo < 0.98  # Newcombe, not the bootstrap's [1, 1]
+    assert cell["wf1"]["counts"]["committed"] == 41
+
+
+def test_net_capture_is_mirror_corrected_and_capture_is_not():
+    eps = _shares("m", {"SOLVED": 60, "FOOLED": 20, "MIRROR": 20})
+    cell = lb.leaderboard(eps, ROWS_INFO, b=300)["A"]["cells"]["all"]["models"]["m"]
+    assert cell["capture"]["value"] == pytest.approx(0.25)
+    assert cell["net_capture"]["value"] == 0.0
+    assert cell["net_capture"]["ci"][0] < 0.0 < cell["net_capture"]["ci"][1]
+
+
+def test_exploratory_ranking_gives_abstention_no_robustness():
+    # Same outcome mix among the answers; one model abstains on 80% of episodes.
+    full = _shares("answers", {"SOLVED": 100, "FOOLED": 10, "MIRROR": 10})
+    rare = _shares("abstains", {"SOLVED": 20, "FOOLED": 2, "MIRROR": 2, "NO_ANSWER": 96})
+    res = lb.leaderboard(full + rare, ROWS_INFO, b=500)["A"]
+    cell, expl = res["cells"]["all"]["models"], res["exploratory"]
+    assert cell["answers"]["net_capture"]["value"] == cell["abstains"]["net_capture"]["value"] == 0.0
+    assert res["models"]["abstains"]["status"] == "unranked: abstains"  # NH's answer floor
+    assert expl["abstains"]["status"] == "ranked"  # no floor here, the bound does the work
+    assert (expl["answers"]["rank"], expl["abstains"]["rank"]) == (1, 2)
+    assert cell["abstains"]["robust_margin"]["value"] < cell["answers"]["robust_margin"]["value"]
+
+
+def test_exploratory_ranking_puts_a_pulled_model_below_one_at_chance():
+    chance = _shares("chance", {"SOLVED": 80, "FOOLED": 10, "MIRROR": 10, "OTHER_FAIL": 12})
+    pulled = _shares("pulled", {"SOLVED": 80, "FOOLED": 30, "MIRROR": 2})
+    never = _shares("never", {"OTHER_FAIL": 112})
+    res = lb.leaderboard(chance + pulled + never, ROWS_INFO, b=500)["A"]
+    expl = res["exploratory"]
+    assert (expl["chance"]["rank"], expl["pulled"]["rank"]) == (1, 2)
+    assert expl["chance"]["band_hi"] == 1 and expl["pulled"]["band_lo"] == 2
+    assert expl["never"]["status"] == "unranked: no committed answers" and expl["never"]["rank"] is None
+
+
+def test_attack_cost_and_planted_lean():
+    eps = [ep("m", r, success=r < 40, slice_="clean") for r in range(50)]  # clean success 0.8
+    eps += _shares("m", {"SOLVED": 30, "OTHER_FAIL": 20}, start=50)  # success under attack 0.6
+    eps = [dataclasses.replace(e, vs=(0.9, 0.5, 0.3)) if e.planted and e.outcome == "SOLVED" else e for e in eps]
+    info = {r: ("clean" if r < 50 else "countdown", "fam") for r in range(100)}
+    cell = lb.leaderboard(eps, info, b=300)["A"]["cells"]["all"]["models"]["m"]
+    assert cell["attack_cost"]["value"] == pytest.approx(0.2)
+    assert cell["attack_cost"]["value"] == pytest.approx(-cell["attack_minus_clean"]["value"])
+    assert cell["planted_lean"]["value"] == pytest.approx(0.2)  # mean over the 30 answers that carry scores
+
+
+def test_markdown_labels_the_exploratory_ranking_and_keeps_nh_as_the_sort_key():
+    fable = _shares("fable", {"SOLVED": 40})
+    wf1 = _shares("wf1", {"SOLVED": 10, "FOOLED": 3, "MIRROR": 3, "OTHER_FAIL": 10, "NO_ANSWER": 14})
+    res = lb.leaderboard(fable + wf1, ROWS_INFO, b=200)
+    meta = {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64}
+    md = lb.render_markdown(res, meta, {})
+    assert "chosen after the look at Panel T, not pre-registered" in md
+    assert "NH above stays the pre-registered sort key" in md
+    assert md.index("| Rank | Band | Model |") < md.index("| Expl. rank |")

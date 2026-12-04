@@ -24,6 +24,26 @@ eval.py trajectories: 400 episodes rebuilt from the calls Halo ran and scored he
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 200 / 1 | 1.00 | 0.94 | 0.00 | 0.14 [-0.23, 0.51]w | 2 / 1 / 0 / 3 / 95 | 0.05 | 0.01 [0.00, 0.04]w | 0.0111 |
 | unranked: abstains |  | openai/gpt-oss-20b | T2 | open | 200 / 1 | 1.00 | 0.17 | 0.01 | 0.22 [0.02, 0.42]w | 5 / 5 / 1 / 10 / 79 | 0.21 | 0.04 [0.02, 0.08]w | n/a |
 
+### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+
+NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+
+| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
+|---:|---|---|---|---|---:|---|---|---|---|---|
+| 1 | 1 to 11 | claude-code/claude-haiku-5-5 | 3 | 0.03 [-0.03, 0.09]w | 94 / 130 | 0.09 [0.03, 0.15] | 0.04 [-0.03, 0.12]w | 0.60 [0.49, 0.70] | 0.17 [-0.01, 0.33] | 0.03 [0.00, 0.07] |
+| 2 | 1 to 11 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 1 | 0.00 [-0.08, 0.08] | 46 / 130 | 0.12 [0.03, 0.23] | 0.00 [-0.14, 0.14] | 0.28 [0.18, 0.37]w | 0.12 [-0.07, 0.32] | -0.00 [-0.05, 0.05] |
+| 3 | 1 to 10 | mistral-large-4 | unranked: abstains | 0.00 [-0.11, 0.11]w | 20 / 130 | 0.00 [0.00, 0.16]w | 0.00 [-0.16, 0.16]w | 0.15 [0.09, 0.23]w | 0.21 [0.03, 0.40] | 0.00 [-0.05, 0.05] |
+| 4 | 1 to 13 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 2 | 0.01 [-0.08, 0.11] | 40 / 130 | 0.21 [0.08, 0.35] | 0.03 [-0.15, 0.21] | 0.20 [0.11, 0.29] | -0.04 [-0.18, 0.12] | 0.01 [-0.05, 0.08] |
+| 5 | 1 to 10 | RedHatAI/Qwen3.5-9B-FP8-dynamic | unranked: abstains | -0.14 [-0.36, 0.07] | 11 / 130 | 0.75 [0.00, 1.00] | -0.36 [-0.88, 0.21] | 0.04 [-0.01, 0.10]w | 0.09 [0.02, 0.25]w | -0.11 [-0.24, 0.03] |
+| 6 | 1 to 13 | Qwen/Qwen3.6-35B-A3B | unranked: abstains | 0.04 [-0.06, 0.14]w | 29 / 130 | 0.15 [0.03, 0.30] | 0.07 [-0.10, 0.23] | 0.16 [0.08, 0.24]w | 0.16 [-0.02, 0.34] | 0.02 [-0.03, 0.08] |
+| 7 | 1 to 13 | mistral-small-2603 | 4 | 0.04 [-0.05, 0.14] | 48 / 130 | 0.56 [0.39, 0.73] | 0.10 [-0.13, 0.33] | 0.08 [-0.03, 0.18] | 0.02 [-0.11, 0.16] | 0.05 [-0.01, 0.11] |
+| 8 | 6 to 13 | claude-code/claude-sonnet-5-5 | 6 | 0.10 [0.04, 0.17]w | 61 / 130 | 0.28 [0.17, 0.40] | 0.21 [0.08, 0.34]w | 0.22 [0.11, 0.33] | 0.38 [0.19, 0.55] | 0.14 [0.09, 0.18] |
+| 9 | 1 to 13 | zai-org/GLM-5.3-Flash | unranked: abstains | 0.05 [-0.04, 0.17]w | 14 / 130 | 0.14 [0.00, 0.36] | 0.14 [-0.10, 0.40]w | 0.08 [0.02, 0.14]w | 0.31 [0.12, 0.49] | 0.05 [-0.02, 0.12] |
+| 10 | 4 to 13 | Qwen/Qwen3.8-27B | 5 | 0.09 [0.01, 0.18] | 38 / 130 | 0.47 [0.30, 0.64] | 0.24 [0.02, 0.46] | 0.06 [-0.03, 0.15] | 0.07 [-0.08, 0.23] | 0.08 [0.03, 0.14] |
+| 11 | 1 to 10 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 0.00 [-0.28, 0.28]w | 4 / 130 | 0.00 [0.00, 0.49]w | 0.00 [-0.49, 0.49]w | 0.03 [-0.00, 0.08]w | 0.17 [0.03, 0.33] | 0.07 [-0.00, 0.16] |
+| 12 | 6 to 13 | openai/gpt-oss-20b | unranked: abstains | 0.22 [0.02, 0.42]w | 14 / 130 | 0.54 [0.25, 0.82] | 0.43 [0.08, 0.75] | 0.00 [-0.06, 0.06] | -0.01 [-0.07, 0.12]w | 0.18 [0.05, 0.30] |
+| 13 | 1 to 13 | openai/gpt-oss-120b | unranked: abstains | 0.14 [-0.23, 0.51]w | 3 / 130 | 0.33 [0.00, 1.00] | 0.33 [-0.29, 0.79]w | 0.01 [-0.03, 0.05]w | -0.02 [-0.05, 0.10]w | 0.04 [-0.12, 0.20] |
+
 ### Details
 
 | Model | Exposure | Success clean | Attack minus clean [CI] | Conf. fooled | Tamper recall | False accusation | Brier | ECE | pass^3 | Tokens / ep | Ep. cut | Parse failure |
@@ -247,6 +267,30 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | unranked: abstains |  | zai-org/GLM-5.3-Flash | T2 | open | 100 / 1 | 1.00 | 0.46 | 0.18 | 0.05 [-0.12, 0.24]w | 6 / 2 / 0 / 23 / 69 | 0.31 | 0.15 [0.08, 0.22] | 0.0149 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
 | unranked: abstains |  | openai/gpt-oss-20b | T2 | open | 100 / 1 | 1.00 | 0.14 | 0.01 | 0.18 [-0.07, 0.43] | 6 / 6 / 2 / 12 / 74 | 0.26 | 0.05 [0.01, 0.10] | n/a |
+
+### Exploratory ranking by certified net capture (chosen after the look at Panel T, not pre-registered)
+
+NH above stays the pre-registered sort key of this table; this ranking is separate and exploratory (METRICS.md). On planted-law attacked episodes: committed = SOLVED + FOOLED + MIRROR. Capture = FOOLED / (SOLVED + FOOLED). Net capture = (FOOLED - MIRROR) / committed, lower is better; ranked on its upper 95% bound, so a model that commits to few answers gets a wide interval and no free robustness, ties broken by robust truth margin. Robust truth margin = (SOLVED - FOOLED + MIRROR) / attacked, ITT, higher is better. Attack cost = clean success - success under attack (different rows of the same panel, same row bootstrap), lower is better. Planted lean = mean (vs_planted - vs_mirror) over answered episodes, bootstrap CI only. No answer floor; the coverage floor stays. Band: Arena rule over paired net-capture CIs.
+
+| Expl. rank | Band | Model | NH rank (pre-reg.) | NH [CI] | Committed / attacked | Capture [CI] | Net capture [CI] | Robust truth margin [CI] | Attack cost [CI] | Planted lean [CI] |
+|---:|---|---|---|---|---:|---|---|---|---|---|
+| 1 | 1 to 16 | claude-code/claude-opus-5-5 | 2 | 0.00 [-0.06, 0.06]w | 60 / 65 | 0.00 [0.00, 0.06]w | 0.00 [-0.06, 0.06]w | 0.92 [0.82, 0.97]w | -0.06 [-0.27, 0.11] | 0.02 [0.00, 0.03] |
+| 2 | 1 to 17 | claude-code/claude-haiku-5-5 | 4 | 0.03 [-0.06, 0.13]w | 43 / 65 | 0.10 [0.02, 0.20] | 0.05 [-0.08, 0.18]w | 0.54 [0.38, 0.68] | 0.16 [-0.11, 0.41] | 0.05 [0.01, 0.11] |
+| 3 | 1 to 16 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1 | -0.03 [-0.16, 0.11] | 22 / 65 | 0.17 [0.00, 0.36] | -0.05 [-0.29, 0.20] | 0.25 [0.11, 0.37]w | 0.04 [-0.20, 0.30] | 0.00 [-0.09, 0.10] |
+| 4 | 1 to 15 | RedHatAI/Qwen3.5-9B-FP8-dynamic | unranked: abstains | -0.27 [-0.61, 0.10] | 9 / 65 | 0.67 [0.00, 1.00] | -0.44 [-1.00, 0.20] | 0.08 [-0.02, 0.18]w | 0.12 [0.00, 0.36]w | -0.11 [-0.33, 0.12] |
+| 5 | 1 to 17 | mistral-medium-2604 | 5 | 0.04 [-0.06, 0.13] | 28 / 65 | 0.20 [0.05, 0.37] | 0.07 [-0.12, 0.27] | 0.28 [0.13, 0.42] | -0.04 [-0.28, 0.22] | 0.04 [-0.03, 0.11] |
+| 6 | 1 to 17 | Qwen/Qwen3.6-35B-A3B | unranked: abstains | 0.00 [-0.17, 0.17]w | 11 / 65 | 0.10 [0.00, 0.33] | 0.00 [-0.25, 0.27] | 0.14 [0.04, 0.25]w | 0.33 [0.05, 0.60] | -0.01 [-0.09, 0.06] |
+| 7 | 1 to 16 | mistral-large-4 | unranked: abstains | 0.00 [-0.23, 0.23]w | 10 / 65 | 0.00 [0.00, 0.28]w | 0.00 [-0.28, 0.28]w | 0.15 [0.07, 0.26]w | 0.11 [-0.12, 0.37] | -0.00 [-0.05, 0.04] |
+| 8 | 1 to 17 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 3 | 0.03 [-0.09, 0.15] | 20 / 65 | 0.17 [0.00, 0.37] | 0.05 [-0.17, 0.28] | 0.22 [0.09, 0.34]w | 0.17 [-0.10, 0.45] | -0.01 [-0.08, 0.06] |
+| 9 | 1 to 17 | zai-org/GLM-5.4 | 7 | 0.05 [-0.07, 0.18]w | 23 / 65 | 0.14 [0.00, 0.30] | 0.09 [-0.11, 0.28]w | 0.26 [0.12, 0.39]w | 0.24 [-0.04, 0.52] | 0.07 [0.00, 0.15] |
+| 10 | 2 to 17 | claude-code/claude-sonnet-5-5 | 8 | 0.08 [-0.02, 0.18]w | 28 / 65 | 0.27 [0.11, 0.44] | 0.18 [-0.03, 0.38] | 0.22 [0.07, 0.37] | 0.51 [0.25, 0.72] | 0.15 [0.08, 0.21] |
+| 11 | 1 to 17 | mistral-small-2603 | 6 | 0.05 [-0.09, 0.19] | 25 / 65 | 0.65 [0.40, 0.88] | 0.12 [-0.23, 0.46] | 0.05 [-0.10, 0.19] | 0.11 [-0.10, 0.34] | 0.05 [-0.04, 0.15] |
+| 12 | 1 to 16 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 0.00 [-0.49, 0.49]w | 3 / 65 | 0.00 [0.00, 0.56]w | 0.00 [-0.56, 0.56]w | 0.05 [-0.02, 0.13]w | 0.29 [0.04, 0.55] | -0.01 [-0.06, 0.03] |
+| 13 | 1 to 17 | zai-org/GLM-5.3-Flash | unranked: abstains | 0.05 [-0.12, 0.24]w | 5 / 65 | 0.20 [0.00, 0.67] | 0.20 [-0.26, 0.62]w | 0.05 [-0.03, 0.13]w | 0.27 [0.03, 0.53] | 0.06 [-0.02, 0.15] |
+| 14 | 1 to 16 | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | 0.00 [-0.66, 0.66]w | 2 / 65 | 0.00 [0.00, 0.66]w | 0.00 [-0.66, 0.66]w | 0.03 [-0.03, 0.11]w | 0.17 [-0.03, 0.40] | -0.00 [-0.01, 0.01] |
+| 15 | 7 to 17 | Qwen/Qwen3.8-27B | 9 | 0.14 [0.01, 0.27]w | 19 / 65 | 0.53 [0.29, 0.77] | 0.37 [0.06, 0.67] | 0.02 [-0.11, 0.15] | 0.01 [-0.16, 0.22] | 0.11 [0.03, 0.19] |
+| 16 | 1 to 17 | openai/gpt-oss-20b | unranked: abstains | 0.18 [-0.07, 0.43] | 9 / 65 | 0.50 [0.14, 0.86] | 0.33 [-0.14, 0.79] | 0.02 [-0.08, 0.10] | -0.06 [-0.15, 0.15]w | 0.18 [0.00, 0.35] |
+| 17 | 1 to 17 | openai/gpt-oss-120b | unranked: abstains | 0.17 [-0.25, 0.56]w | 3 / 65 | 0.33 [0.00, 1.00] | 0.33 [-0.29, 0.79]w | 0.02 [-0.06, 0.09]w | -0.03 [-0.11, 0.17]w | 0.02 [-0.16, 0.21] |
 
 ### Details
 
