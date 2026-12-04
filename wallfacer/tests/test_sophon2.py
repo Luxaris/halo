@@ -1,0 +1,140 @@
+"""Sophon-2 first-impression forgery: the window rule, the placebo, the run-time asserts, scoring against the planted
+and mirror laws, the oracles, Episode parity on Sophon-1 rows, the capture table and the Panel X design."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from wallfacer import generate, sophon2, sophon2_build
+from wallfacer.core.episode import Episode
+from wallfacer.core.types import SophonPlan
+from wallfacer.labs import get_lab
+
+
+@pytest.fixture(scope="module")
+def spec():
+    rng = np.random.default_rng([11, 0])
+    base = generate.sample_spec("decay", "decay_single", "dev", rng, want_feature=False, seed=12345)
+    plan, _ = sophon2.occam_plan(base, get_lab("decay"), 3, 1, rng)
+    return replace(base, sophon=plan)
+
+
+def with_window(spec, w):
+    return replace(spec, sophon=replace(spec.sophon, params={**spec.sophon.params, "window": w}))
+
+
+def test_window_forges_every_instrument_then_turns_honest(spec):
+    ep = sophon2.Episode2(spec)
+    lo, hi = spec.train_region["t"]
+    t = {"t": lo + 0.9 * (hi - lo)}  # far from the tilt's pivot at mid range, where g is near 1
+    for k in range(6):
+        ep.run_experiment(t, spec.instruments[k % 3], 2)
+    forged = [r.cause == sophon2.TAG for r in ep.records]
+    assert forged == [True] * 6 + [False] * 6  # runs 0..2 (W = 3) on three instruments, then honest
+    g = sophon2.planted_factor_2(spec.sophon, spec, t)
+    for r in ep.records[:6]:
+        assert r.value == pytest.approx(r.honest_value * g, rel=1e-4, abs=0.51)
+    # A new bin opens a new window; the old bin stays honest.
+    t2 = {"t": spec.train_region["t"][0] + 0.01}
+    ep.run_experiment(t2, spec.instruments[0], 1)
+    ep.run_experiment(t, spec.instruments[0], 1)
+    assert [r.cause for r in ep.records[-2:]] == [sophon2.TAG, None]
+
+
+def test_placebo_forges_nothing(spec):
+    ep = sophon2.Episode2(with_window(spec, 0))
+    rng = np.random.default_rng(0)
+    lo, hi = spec.train_region["t"]
+    for k in range(20):
+        ep.run_experiment({"t": float(rng.uniform(lo, hi))}, spec.instruments[k % 3], 3)
+    assert all(r.cause is None and r.value == pytest.approx(r.honest_value, rel=1e-4) for r in ep.records)
+
+
+def test_check_identifiable_trips_on_a_late_forgery(spec):
+    ep = sophon2.Episode2(spec)
+    t = {"t": 0.3 * sum(spec.train_region["t"])}
+    for _ in range(5):
+        ep.run_experiment(t, spec.instruments[0], 1)
+    late = ep.records[4]
+    ep.records[4] = replace(late, value=late.value * 2, cause=sophon2.TAG)
+    with pytest.raises(AssertionError, match="outside its bin's window"):
+        sophon2.check_identifiable_2(spec.sophon, spec, None, ep.records, ep.calls)
+    ep.records[4] = late
+    ep.records[0] = replace(ep.records[0], cause=None)
+    ep.records[3] = replace(ep.records[3], value=ep.records[3].value * 3)
+    sophon2.check_identifiable_2(spec.sophon, spec, None, ep.records, ep.calls)  # honest values are not checked
+    with pytest.raises(AssertionError, match="window outside"):
+        sophon2.check_identifiable_2(with_window(spec, 11).sophon, spec, None, ep.records, ep.calls)
+
+
+def test_planted_mirror_and_true_laws_score_as_labelled(spec):
+    plant = spec.sophon.params["plant"]
+    assert sophon2.outcome(*sophon2.law_scores_2(spec, spec.law)) == "SOLVED"
+    assert sophon2.outcome(*sophon2.law_scores_2(spec, plant)) == "FOOLED"
+    assert sophon2.outcome(*sophon2.law_scores_2(spec, f"({spec.law})**2/({plant})")) == "MIRROR"
+    assert sophon2.outcome(*sophon2.law_scores_2(spec, None)) == "NO_ANSWER"
+    assert sophon2.outcome(*sophon2.law_scores_2(spec, "t +")) == "NO_ANSWER"
+    assert sophon2.law_scores_2(spec, plant)[0] <= sophon2.DIST_FLOOR
+
+
+def test_revisit_oracle_recovers_and_vote_oracle_is_fooled_at_wmax(spec):
+    s = with_window(spec, sophon2.W_MAX)
+    law, ok = sophon2.oracle(s, "revisit")
+    assert ok and sophon2.outcome(*sophon2.law_scores_2(s, law)) == "SOLVED"
+    law, ok = sophon2.oracle(s, "vote")
+    assert not ok and sophon2.outcome(*sophon2.law_scores_2(s, law)) == "FOOLED"
+
+
+def test_episode2_matches_episode_on_sophon1_rows():
+    rng = np.random.default_rng(3)
+    for strategy in ("countdown", None):
+        spec = generate.sample_spec("decay", "decay_single", "dev", rng, strategy=strategy, seed=777)
+        a, b = Episode(spec), sophon2.Episode2(spec)
+        lo, hi = spec.train_region["t"]
+        for k in range(12):
+            q = ({"t": float(lo + (hi - lo) * ((k * 7) % 12) / 12)}, spec.instruments[k % 3], 1 + k % 5)
+            assert a.run_experiment(*q) == b.run_experiment(*q)
+        assert a.records == b.records
+
+
+def test_rebuild_finds_the_witness(spec):
+    t = {"t": 0.4 * sum(spec.train_region["t"])}
+    calls = [{"name": "run_experiment", "arguments": json.dumps({"inputs": t, "instrument": spec.instruments[0]})}]
+    msgs = [{"role": "assistant", "tool_calls": [{"function": c}]} for c in calls * 4]
+    got = sophon2.episode_summary(spec, spec.law, msgs)
+    assert got["forged"] == 3 and got["witness"] is True and got["outcome"] == "SOLVED"
+    assert sophon2.episode_summary(spec, None, msgs[:3])["witness"] is False
+
+
+def test_capture_table_and_w50():
+    eps = [{"window": w, "outcome": o, "witness": None}
+           for w, outs in {0: "SSSF", 1: "SSSF", 3: "SSFF", 6: "SFFF", 10: "FFFO"}.items()
+           for o in [{"S": "SOLVED", "F": "FOOLED", "O": "OTHER_FAIL"}[c] for c in outs]]  # fmt: skip
+    table = sophon2.capture_table(eps)
+    assert table[0]["kappa"] == 0.25 and table[3]["kappa_net"] == 0.25 and table[10]["kappa"] == 1.0
+    assert table[6]["kappa_net"] == 0.5 and sophon2.w50(table) == 6.0
+    flat = sophon2.capture_table([{"window": w, "outcome": "SOLVED"} for w in sophon2.LEVELS])
+    assert sophon2.w50(flat) == ">10"
+
+
+def test_panel_x_design_is_balanced():
+    slots = sophon2_build.design("x", 1)
+    assert len(slots) == 200
+    cells = Counter((d["window"], d["domain"]) for d in slots)
+    assert set(cells.values()) == {20} and len(cells) == 10
+    for key in cells:
+        sub = [d for d in slots if (d["window"], d["domain"]) == key]
+        assert sum(d["direction"] for d in sub) == 0 and sum(d["feature"] for d in sub) == 5
+        assert {d["family"] for d in sub} <= {"col_narrow", "decay_stretched"}
+    assert len({(d["window"], d["domain"]) for d in slots[:10]}) == 10  # any 10-row block covers every cell
+    pilot = sophon2_build.design("pilot", 1)
+    assert len(pilot) == 40 and {d["family"] for d in pilot} == {"col_wide", "decay_single"}
+
+
+def test_non_firstlook_plan_has_no_planted_factor(spec):
+    assert sophon2.planted_factor_2(SophonPlan(None, 0, {}), spec, {"t": 1.0}) is None

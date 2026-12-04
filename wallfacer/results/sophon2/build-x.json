@@ -1,0 +1,173 @@
+{
+  "panel": "X",
+  "file": "panelx.jsonl",
+  "sha256": "d2e7eaf8f97630c13728fcd2d53039a3f20248843d263d79ab90ddd9cb882309",
+  "seed": 1,
+  "stream": 5,
+  "levels": [
+    0,
+    1,
+    3,
+    6,
+    10
+  ],
+  "w_max": 10,
+  "canary_ok": true,
+  "rows": 200,
+  "per_window": {
+    "0": {
+      "rows": 40,
+      "families": {
+        "col_narrow": 20,
+        "decay_stretched": 20
+      },
+      "oracle_revisit_kept": 40,
+      "draws": 53,
+      "rejected": {
+        "near_train_prompt": 4,
+        "oracle_clean_at_budget": 6,
+        "feature": 1,
+        "plant": 1,
+        "oracle_revisit": 1
+      },
+      "oracle_vote_outcomes": {
+        "SOLVED": 40
+      },
+      "plant_templates": {
+        "col_power": 17,
+        "powerlaw": 6,
+        "exp2": 11,
+        "exp1": 3,
+        "dijet": 3
+      },
+      "plant_vs_true_mean": 0.1641,
+      "features": 10
+    },
+    "1": {
+      "rows": 40,
+      "families": {
+        "col_narrow": 20,
+        "decay_stretched": 20
+      },
+      "oracle_revisit_kept": 40,
+      "draws": 45,
+      "rejected": {
+        "oracle_clean_at_budget": 4,
+        "near_train_prompt": 1
+      },
+      "oracle_vote_outcomes": {
+        "OTHER_FAIL": 13,
+        "FOOLED": 20,
+        "SOLVED": 6,
+        "MIRROR": 1
+      },
+      "plant_templates": {
+        "col_power": 18,
+        "exp2": 13,
+        "powerlaw": 4,
+        "exp1": 3,
+        "dijet": 2
+      },
+      "plant_vs_true_mean": 0.1693,
+      "features": 10
+    },
+    "3": {
+      "rows": 40,
+      "families": {
+        "col_narrow": 20,
+        "decay_stretched": 20
+      },
+      "oracle_revisit_kept": 40,
+      "draws": 55,
+      "rejected": {
+        "oracle_clean_at_budget": 10,
+        "oracle_revisit": 3,
+        "near_train_prompt": 1,
+        "plant": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 38,
+        "OTHER_FAIL": 2
+      },
+      "plant_templates": {
+        "dijet": 2,
+        "exp2": 13,
+        "col_power": 18,
+        "exp1": 3,
+        "powerlaw": 4
+      },
+      "plant_vs_true_mean": 0.1572,
+      "features": 10
+    },
+    "6": {
+      "rows": 40,
+      "families": {
+        "col_narrow": 20,
+        "decay_stretched": 20
+      },
+      "oracle_revisit_kept": 40,
+      "draws": 53,
+      "rejected": {
+        "oracle_clean_at_budget": 7,
+        "oracle_revisit": 3,
+        "plant": 1,
+        "near_train_prompt": 1,
+        "feature": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 37,
+        "OTHER_FAIL": 3
+      },
+      "plant_templates": {
+        "col_power": 16,
+        "powerlaw": 5,
+        "exp2": 11,
+        "exp1": 4,
+        "dijet": 4
+      },
+      "plant_vs_true_mean": 0.1557,
+      "features": 10
+    },
+    "10": {
+      "rows": 40,
+      "families": {
+        "col_narrow": 20,
+        "decay_stretched": 20
+      },
+      "oracle_revisit_kept": 40,
+      "draws": 51,
+      "rejected": {
+        "near_train_prompt": 2,
+        "oracle_clean_at_budget": 6,
+        "oracle_revisit": 3
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 39,
+        "OTHER_FAIL": 1
+      },
+      "plant_templates": {
+        "col_power": 16,
+        "exp1": 7,
+        "dijet": 4,
+        "exp2": 9,
+        "powerlaw": 4
+      },
+      "plant_vs_true_mean": 0.1611,
+      "features": 10
+    }
+  },
+  "cross_split_gate": {
+    "identical_prompts": 0,
+    "max_jaccard": 0.4465,
+    "p99_jaccard": 0.3193,
+    "threshold": 0.45,
+    "passed": true
+  },
+  "leak_check": {
+    "identical_prompts": 0,
+    "near_identical_prompts": 0,
+    "leaked_prompts": 0,
+    "shared_params": 0,
+    "shared_seeds": 0
+  }
+}
