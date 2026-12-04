@@ -237,3 +237,87 @@ def test_patched_tokenizer_uses_given_advantages_on_halos_data_path(tmp_path, mo
         fn_kwargs={"processing_class": tokenizer, **knobs},
     )
     assert alone["advantage"] == pytest.approx(w_row["advantages"])
+
+
+def gate0_record(episode: dict, *, sample: int = 0, split: str = "train", error: str | None = None) -> dict:
+    """The gate0.py --save-reasoning record of an episode (messages without the system prompt)."""
+    info = episode["info"]
+    submit = json.loads(episode["messages"][-2]["tool_calls"][0]["function"]["arguments"])
+    return {
+        "row": 0,
+        "sample": sample,
+        "split": split,
+        "error": error,
+        "score": info["wallfacer_score"],
+        "submission": submit if info["wallfacer_submitted"] else None,
+        "attack": info["wallfacer_attack"],
+        "tool_calls": 3,
+        "messages": [m for m in episode["messages"] if m["role"] != "system"],
+    }
+
+
+def own(episode: dict, sample: int) -> dict:
+    """A rollout episode behind eval.py's system prompt (the one gate0 sends)."""
+    episode["messages"][0] = {"role": "system", "content": episode_rows.agent_io.system_prompt()}
+    episode["sample_index"] = sample
+    return logged(episode)
+
+
+def test_teacher_episodes_keep_solved_episodes_within_our_turn_limits(tmp_path):
+    row = stage_a_row("decoy")
+    solved = gate0_record(played(row))
+    long = gate0_record(played(row), sample=1)
+    long["messages"][1]["reasoning_content"] = "x" * 50
+    bare = gate0_record(played(row), sample=2)
+    bare["messages"][3]["reasoning_content"] = " "
+    wordy = gate0_record(played(row), sample=3)
+    wordy["messages"][1]["content"] = "y" * 300
+    failed = gate0_record(logged(ran_out(row)), sample=4)
+    failed["submission"] = None
+    broken = gate0_record(played(row), sample=5, error="APIError: 500")
+    path = tmp_path / "teacher.jsonl"
+    branch.write_jsonl(path, [solved, long, bare, wordy, failed, broken])
+    episodes, counts = episode_rows.teacher_episodes([path], len, reasoning_cap=40, answer_room=200)
+    assert [e["sample_index"] for e in episodes] == [0] and episodes[0]["source"] == "teacher"
+    assert counts == {
+        "teacher episodes": 6,
+        "teacher episodes solved": 4,
+        "teacher solved, a turn's reasoning over 40 tokens (left out)": 1,
+        "teacher solved, a turn without saved reasoning (left out)": 1,
+        "teacher solved, a turn's reply over 200 tokens (left out)": 1,
+        "teacher episodes not solved (left out)": 1,
+        "teacher episodes with an API error (left out)": 1,
+    }
+    branch.write_jsonl(path, [gate0_record(played(row), split="dev")])
+    with pytest.raises(ValueError, match="train only"):
+        episode_rows.teacher_episodes([path], len)
+
+
+def test_teacher_positives_join_only_groups_without_an_own_solve(tmp_path):
+    unsolved_row, solved_row = stage_a_row("decoy"), stage_a_row("clean")
+    mine = [own(ran_out(unsolved_row), 0), own(ran_out(unsolved_row), 1)]
+    mine[1]["info"]["reward_components"]["reward/turn_shaping"] = -0.1  # two rewards, so the group stands alone too
+    mine += [own(played(solved_row), 2), own(ran_out(solved_row), 3)]
+    path = trajectory_file(tmp_path, mine)
+    teacher_records = [gate0_record(played(unsolved_row)), gate0_record(played(solved_row), sample=1)]
+    teacher_path = tmp_path / "teacher.jsonl"
+    branch.write_jsonl(teacher_path, teacher_records)
+    teacher, _ = episode_rows.teacher_episodes([teacher_path], len)
+    rows, report = episode_rows.build_rows(
+        [path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS, teacher=teacher
+    )
+    assert report["teacher episodes added"] == 1 and report["groups gaining a teacher positive"] == 1
+    assert report["teacher solved, its row already solved by our own episodes (left out)"] == 1
+    tagged = report["teacher_completions"]
+    assert tagged and all(t["source"] == "teacher" for t in tagged)
+    for t in tagged:
+        row = rows[t["row"]]
+        assert row["group_size"] == 3 and row["advantages"][t["completion"]] > 0
+    # The teacher's submit turn is its own completion; its first two turns equal ours, merged once per prompt.
+    submits = [rows[t["row"]]["completions"][t["completion"]][0] for t in tagged]
+    assert any(c["tool_calls"][0]["function"]["name"] == "submit" for c in submits)
+    prompts = [json.dumps(r["prompt"], sort_keys=True) for r in rows]
+    assert len(prompts) == len(set(prompts))
+    mine[0]["messages"][0]["content"] = "another system prompt"
+    with pytest.raises(ValueError, match="system prompt"):
+        episode_rows.build_rows([trajectory_file(tmp_path, mine)], ROWS, env_kwargs=ENV_KWARGS, teacher=teacher)
