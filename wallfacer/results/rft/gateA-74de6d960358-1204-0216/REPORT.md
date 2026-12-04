@@ -17,7 +17,7 @@ was trained, and no dev or test rows were used.
 - Cost: HF $2.71 (1953 s at $5/h, an upper bound). The earlier Modal attempt (`branch-79c12b7fc3ed-1204-0140`)
   burned about $2.78 before the workspace was disabled and returned nothing. **Total Gate A spend is about $5.49**
   against the $12 cap.
-- Records: `../branch-74de6d960358-1204-0216/` (metrics, prefix and score reports, vllm.log). The big files are not
+- Records: `../branch-74de6d960358-1204-0216/` (metrics, prefix and score reports; vllm.log is gitignored and stays local). The big files are not
   committed: completions.jsonl (17 MB), details.jsonl, rows.jsonl, and prefixes.jsonl (which holds the ground
   truth). They are in `~/.cache/wallfacer/route-c/branch-74de6d960358-1204-0216/`, and the completions are also in
   the private dataset `Von-Neumann/wallfacer-routec-runs` under `runs/branch-74de6d960358-1204-0216/outputs/sample/`.
