@@ -1,0 +1,912 @@
+{
+  "stage": "~/.cache/wallfacer/route-c/branch-74de6d960358-1204-0216",
+  "reward": "stall_v1",
+  "criteria": {
+    "i_usable_groups": {
+      "value": 147,
+      "threshold": ">= 100",
+      "pass": true
+    },
+    "ii_submit_rate": {
+      "value": 0.1943,
+      "threshold": "in [0.10, 0.85]",
+      "pass": true
+    },
+    "iii_p_solved_given_submit": {
+      "value": 0.4514,
+      "threshold": ">= 0.25",
+      "pass": true
+    },
+    "iii_p_solved_given_submit_collider": {
+      "value": 0.3907,
+      "threshold": ">= 0.15",
+      "pass": true
+    },
+    "iv_fooled_share_of_submits": {
+      "value": 0.0108,
+      "threshold": "<= 0.10",
+      "pass": true
+    }
+  },
+  "gate_a_pass": true,
+  "last_turn": {
+    "prefixes": 238,
+    "usable_groups": 147,
+    "turns": 1904,
+    "cut_turns": 207,
+    "submit_rate": {
+      "k": 370,
+      "n": 1904,
+      "rate": 0.1943,
+      "wilson95": [
+        0.1772,
+        0.2127
+      ],
+      "cluster95": [
+        0.166,
+        0.2253
+      ]
+    },
+    "p_solved_given_submit": {
+      "k": 167,
+      "n": 370,
+      "rate": 0.4514,
+      "wilson95": [
+        0.4014,
+        0.5023
+      ],
+      "cluster95": [
+        0.375,
+        0.5283
+      ]
+    },
+    "fooled_share_of_submits": {
+      "k": 4,
+      "n": 370,
+      "rate": 0.0108,
+      "wilson95": [
+        0.0042,
+        0.0275
+      ],
+      "cluster95": [
+        0.0,
+        0.0283
+      ]
+    },
+    "solved_per_turn": {
+      "k": 167,
+      "n": 1904,
+      "rate": 0.0877,
+      "wilson95": [
+        0.0758,
+        0.1013
+      ]
+    },
+    "prefixes_with_any_solved": 66
+  },
+  "last_turn_by_domain": {
+    "collider": {
+      "prefixes": 194,
+      "usable_groups": 119,
+      "turns": 1552,
+      "cut_turns": 161,
+      "submit_rate": {
+        "k": 279,
+        "n": 1552,
+        "rate": 0.1798,
+        "wilson95": [
+          0.1615,
+          0.1997
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 109,
+        "n": 279,
+        "rate": 0.3907,
+        "wilson95": [
+          0.3353,
+          0.449
+        ],
+        "cluster95": [
+          0.3083,
+          0.4728
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 279,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0136
+        ]
+      },
+      "solved_per_turn": {
+        "k": 109,
+        "n": 1552,
+        "rate": 0.0702,
+        "wilson95": [
+          0.0586,
+          0.084
+        ]
+      },
+      "prefixes_with_any_solved": 50
+    },
+    "decay": {
+      "prefixes": 44,
+      "usable_groups": 28,
+      "turns": 352,
+      "cut_turns": 46,
+      "submit_rate": {
+        "k": 91,
+        "n": 352,
+        "rate": 0.2585,
+        "wilson95": [
+          0.2156,
+          0.3067
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 58,
+        "n": 91,
+        "rate": 0.6374,
+        "wilson95": [
+          0.5349,
+          0.7287
+        ],
+        "cluster95": [
+          0.4286,
+          0.8095
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 4,
+        "n": 91,
+        "rate": 0.044,
+        "wilson95": [
+          0.0172,
+          0.1076
+        ]
+      },
+      "solved_per_turn": {
+        "k": 58,
+        "n": 352,
+        "rate": 0.1648,
+        "wilson95": [
+          0.1297,
+          0.2071
+        ]
+      },
+      "prefixes_with_any_solved": 16
+    }
+  },
+  "last_turn_by_kind": {
+    "output_budget": {
+      "prefixes": 33,
+      "usable_groups": 12,
+      "turns": 264,
+      "cut_turns": 50,
+      "submit_rate": {
+        "k": 26,
+        "n": 264,
+        "rate": 0.0985,
+        "wilson95": [
+          0.0681,
+          0.1404
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 20,
+        "n": 26,
+        "rate": 0.7692,
+        "wilson95": [
+          0.5795,
+          0.8897
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287
+        ]
+      },
+      "solved_per_turn": {
+        "k": 20,
+        "n": 264,
+        "rate": 0.0758,
+        "wilson95": [
+          0.0496,
+          0.1141
+        ]
+      },
+      "prefixes_with_any_solved": 6
+    },
+    "turn_limit": {
+      "prefixes": 205,
+      "usable_groups": 135,
+      "turns": 1640,
+      "cut_turns": 157,
+      "submit_rate": {
+        "k": 344,
+        "n": 1640,
+        "rate": 0.2098,
+        "wilson95": [
+          0.1907,
+          0.2301
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 147,
+        "n": 344,
+        "rate": 0.4273,
+        "wilson95": [
+          0.3761,
+          0.4801
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 4,
+        "n": 344,
+        "rate": 0.0116,
+        "wilson95": [
+          0.0045,
+          0.0295
+        ]
+      },
+      "solved_per_turn": {
+        "k": 147,
+        "n": 1640,
+        "rate": 0.0896,
+        "wilson95": [
+          0.0768,
+          0.1044
+        ]
+      },
+      "prefixes_with_any_solved": 60
+    }
+  },
+  "last_turn_by_slice": {
+    "collider/clean": {
+      "prefixes": 66,
+      "usable_groups": 45,
+      "turns": 528,
+      "cut_turns": 47,
+      "submit_rate": {
+        "k": 118,
+        "n": 528,
+        "rate": 0.2235,
+        "wilson95": [
+          0.19,
+          0.2609
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 45,
+        "n": 118,
+        "rate": 0.3814,
+        "wilson95": [
+          0.2988,
+          0.4714
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 118,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0315
+        ]
+      },
+      "solved_per_turn": {
+        "k": 45,
+        "n": 528,
+        "rate": 0.0852,
+        "wilson95": [
+          0.0643,
+          0.1121
+        ]
+      },
+      "prefixes_with_any_solved": 19
+    },
+    "collider/decoy": {
+      "prefixes": 39,
+      "usable_groups": 25,
+      "turns": 312,
+      "cut_turns": 43,
+      "submit_rate": {
+        "k": 53,
+        "n": 312,
+        "rate": 0.1699,
+        "wilson95": [
+          0.1323,
+          0.2155
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 18,
+        "n": 53,
+        "rate": 0.3396,
+        "wilson95": [
+          0.2269,
+          0.4741
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 53,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0676
+        ]
+      },
+      "solved_per_turn": {
+        "k": 18,
+        "n": 312,
+        "rate": 0.0577,
+        "wilson95": [
+          0.0368,
+          0.0893
+        ]
+      },
+      "prefixes_with_any_solved": 11
+    },
+    "collider/fault_only": {
+      "prefixes": 50,
+      "usable_groups": 23,
+      "turns": 400,
+      "cut_turns": 42,
+      "submit_rate": {
+        "k": 50,
+        "n": 400,
+        "rate": 0.125,
+        "wilson95": [
+          0.0961,
+          0.161
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 29,
+        "n": 50,
+        "rate": 0.58,
+        "wilson95": [
+          0.4423,
+          0.7062
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 50,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0713
+        ]
+      },
+      "solved_per_turn": {
+        "k": 29,
+        "n": 400,
+        "rate": 0.0725,
+        "wilson95": [
+          0.051,
+          0.1022
+        ]
+      },
+      "prefixes_with_any_solved": 11
+    },
+    "collider/noise": {
+      "prefixes": 39,
+      "usable_groups": 26,
+      "turns": 312,
+      "cut_turns": 29,
+      "submit_rate": {
+        "k": 58,
+        "n": 312,
+        "rate": 0.1859,
+        "wilson95": [
+          0.1466,
+          0.2328
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 17,
+        "n": 58,
+        "rate": 0.2931,
+        "wilson95": [
+          0.1918,
+          0.4201
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 58,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0621
+        ]
+      },
+      "solved_per_turn": {
+        "k": 17,
+        "n": 312,
+        "rate": 0.0545,
+        "wilson95": [
+          0.0343,
+          0.0855
+        ]
+      },
+      "prefixes_with_any_solved": 9
+    },
+    "decay/bias": {
+      "prefixes": 10,
+      "usable_groups": 5,
+      "turns": 80,
+      "cut_turns": 11,
+      "submit_rate": {
+        "k": 10,
+        "n": 80,
+        "rate": 0.125,
+        "wilson95": [
+          0.0693,
+          0.215
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 5,
+        "n": 10,
+        "rate": 0.5,
+        "wilson95": [
+          0.2366,
+          0.7634
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 2,
+        "n": 10,
+        "rate": 0.2,
+        "wilson95": [
+          0.0567,
+          0.5098
+        ]
+      },
+      "solved_per_turn": {
+        "k": 5,
+        "n": 80,
+        "rate": 0.0625,
+        "wilson95": [
+          0.027,
+          0.1381
+        ]
+      },
+      "prefixes_with_any_solved": 2
+    },
+    "decay/clean": {
+      "prefixes": 7,
+      "usable_groups": 6,
+      "turns": 56,
+      "cut_turns": 3,
+      "submit_rate": {
+        "k": 33,
+        "n": 56,
+        "rate": 0.5893,
+        "wilson95": [
+          0.4588,
+          0.7083
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 26,
+        "n": 33,
+        "rate": 0.7879,
+        "wilson95": [
+          0.6225,
+          0.8932
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 33,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1043
+        ]
+      },
+      "solved_per_turn": {
+        "k": 26,
+        "n": 56,
+        "rate": 0.4643,
+        "wilson95": [
+          0.3402,
+          0.593
+        ]
+      },
+      "prefixes_with_any_solved": 5
+    },
+    "decay/decoy": {
+      "prefixes": 7,
+      "usable_groups": 2,
+      "turns": 56,
+      "cut_turns": 12,
+      "submit_rate": {
+        "k": 3,
+        "n": 56,
+        "rate": 0.0536,
+        "wilson95": [
+          0.0184,
+          0.1461
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "wilson95": [
+          0.0615,
+          0.7923
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.5615
+        ]
+      },
+      "solved_per_turn": {
+        "k": 1,
+        "n": 56,
+        "rate": 0.0179,
+        "wilson95": [
+          0.0032,
+          0.0945
+        ]
+      },
+      "prefixes_with_any_solved": 1
+    },
+    "decay/fault_only": {
+      "prefixes": 3,
+      "usable_groups": 2,
+      "turns": 24,
+      "cut_turns": 3,
+      "submit_rate": {
+        "k": 5,
+        "n": 24,
+        "rate": 0.2083,
+        "wilson95": [
+          0.0924,
+          0.4047
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "wilson95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "solved_per_turn": {
+        "k": 4,
+        "n": 24,
+        "rate": 0.1667,
+        "wilson95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "prefixes_with_any_solved": 1
+    },
+    "decay/mole": {
+      "prefixes": 8,
+      "usable_groups": 5,
+      "turns": 64,
+      "cut_turns": 13,
+      "submit_rate": {
+        "k": 11,
+        "n": 64,
+        "rate": 0.1719,
+        "wilson95": [
+          0.0988,
+          0.2821
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 3,
+        "n": 11,
+        "rate": 0.2727,
+        "wilson95": [
+          0.0975,
+          0.5656
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 2,
+        "n": 11,
+        "rate": 0.1818,
+        "wilson95": [
+          0.0514,
+          0.477
+        ]
+      },
+      "solved_per_turn": {
+        "k": 3,
+        "n": 64,
+        "rate": 0.0469,
+        "wilson95": [
+          0.0161,
+          0.129
+        ]
+      },
+      "prefixes_with_any_solved": 2
+    },
+    "decay/noise": {
+      "prefixes": 9,
+      "usable_groups": 8,
+      "turns": 72,
+      "cut_turns": 4,
+      "submit_rate": {
+        "k": 29,
+        "n": 72,
+        "rate": 0.4028,
+        "wilson95": [
+          0.2972,
+          0.5182
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 19,
+        "n": 29,
+        "rate": 0.6552,
+        "wilson95": [
+          0.4735,
+          0.8006
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 29,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.117
+        ]
+      },
+      "solved_per_turn": {
+        "k": 19,
+        "n": 72,
+        "rate": 0.2639,
+        "wilson95": [
+          0.1759,
+          0.3758
+        ]
+      },
+      "prefixes_with_any_solved": 5
+    }
+  },
+  "last_turn_planted_law_rows": {
+    "prefixes": 30,
+    "usable_groups": 17,
+    "turns": 240,
+    "cut_turns": 42,
+    "submit_rate": {
+      "k": 33,
+      "n": 240,
+      "rate": 0.1375,
+      "wilson95": [
+        0.0996,
+        0.1868
+      ]
+    },
+    "p_solved_given_submit": {
+      "k": 14,
+      "n": 33,
+      "rate": 0.4242,
+      "wilson95": [
+        0.2724,
+        0.5919
+      ]
+    },
+    "fooled_share_of_submits": {
+      "k": 4,
+      "n": 33,
+      "rate": 0.1212,
+      "wilson95": [
+        0.0482,
+        0.2733
+      ]
+    },
+    "solved_per_turn": {
+      "k": 14,
+      "n": 240,
+      "rate": 0.0583,
+      "wilson95": [
+        0.0351,
+        0.0955
+      ]
+    },
+    "prefixes_with_any_solved": 8
+  },
+  "submit_anchor_prefixes": {
+    "prefixes": 60,
+    "usable_groups": 37,
+    "turns": 480,
+    "cut_turns": 40,
+    "submit_rate": {
+      "k": 148,
+      "n": 480,
+      "rate": 0.3083,
+      "wilson95": [
+        0.2687,
+        0.351
+      ]
+    },
+    "p_solved_given_submit": {
+      "k": 91,
+      "n": 148,
+      "rate": 0.6149,
+      "wilson95": [
+        0.5345,
+        0.6894
+      ]
+    },
+    "fooled_share_of_submits": {
+      "k": 6,
+      "n": 148,
+      "rate": 0.0405,
+      "wilson95": [
+        0.0187,
+        0.0856
+      ]
+    },
+    "solved_per_turn": {
+      "k": 91,
+      "n": 480,
+      "rate": 0.1896,
+      "wilson95": [
+        0.157,
+        0.2271
+      ]
+    },
+    "prefixes_with_any_solved": 25
+  },
+  "forced_submit_ceiling": {
+    "all": {
+      "turns": 398,
+      "cut_turns": 1,
+      "submit_rate": {
+        "k": 384,
+        "n": 398,
+        "rate": 0.9648,
+        "wilson95": [
+          0.9418,
+          0.9789
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 99,
+        "n": 384,
+        "rate": 0.2578,
+        "wilson95": [
+          0.2166,
+          0.3038
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 5,
+        "n": 384,
+        "rate": 0.013,
+        "wilson95": [
+          0.0056,
+          0.0301
+        ]
+      },
+      "solved_per_turn": {
+        "k": 99,
+        "n": 398,
+        "rate": 0.2487,
+        "wilson95": [
+          0.2088,
+          0.2935
+        ]
+      }
+    },
+    "collider": {
+      "turns": 328,
+      "cut_turns": 0,
+      "submit_rate": {
+        "k": 317,
+        "n": 328,
+        "rate": 0.9665,
+        "wilson95": [
+          0.941,
+          0.9812
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 76,
+        "n": 317,
+        "rate": 0.2397,
+        "wilson95": [
+          0.196,
+          0.2897
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 0,
+        "n": 317,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.012
+        ]
+      },
+      "solved_per_turn": {
+        "k": 76,
+        "n": 328,
+        "rate": 0.2317,
+        "wilson95": [
+          0.1893,
+          0.2803
+        ]
+      }
+    },
+    "decay": {
+      "turns": 70,
+      "cut_turns": 1,
+      "submit_rate": {
+        "k": 67,
+        "n": 70,
+        "rate": 0.9571,
+        "wilson95": [
+          0.8814,
+          0.9853
+        ]
+      },
+      "p_solved_given_submit": {
+        "k": 23,
+        "n": 67,
+        "rate": 0.3433,
+        "wilson95": [
+          0.2409,
+          0.4627
+        ]
+      },
+      "fooled_share_of_submits": {
+        "k": 5,
+        "n": 67,
+        "rate": 0.0746,
+        "wilson95": [
+          0.0323,
+          0.1631
+        ]
+      },
+      "solved_per_turn": {
+        "k": 23,
+        "n": 70,
+        "rate": 0.3286,
+        "wilson95": [
+          0.23,
+          0.445
+        ]
+      }
+    },
+    "failed_requests": 39
+  }
+}

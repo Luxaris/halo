@@ -1,0 +1,29 @@
+{
+  "model_load_s": 156.3,
+  "sample_wall_s": 1788.3,
+  "requests": 298,
+  "failed_requests": 0,
+  "completions": 2384,
+  "failed_forced_requests": 39,
+  "forced_completions": 398,
+  "k": 8,
+  "max_workers": 32,
+  "generation_tokens": 6405309.0,
+  "prompt_tokens": 52348180.0,
+  "generation_tok_per_s": 3581.8,
+  "model": "base",
+  "rev": "74de6d960358",
+  "platform": "hf-jobs",
+  "hf_jobs": {
+    "sample": {
+      "job": "Von-Neumann/6b12227ceac0109646ad0d69",
+      "stage": "COMPLETED",
+      "flavor": "h200",
+      "scheduling_s": 3,
+      "running_s": 1950,
+      "total_s": 1953,
+      "usd_upper_bound": 2.712
+    }
+  },
+  "usd_upper_bound": 2.712
+}
