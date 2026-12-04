@@ -21,7 +21,8 @@ trained adapter to the private model repo ADAPTER_REPO under <label>/. No bucket
 
 - resample: one h200 job on the vLLM image (modal_branch_sample.py `sample`). Prefixes are built and fitted
   locally by wallfacer.rft.branch; only requests.jsonl ships (no ground truth), and `collect` scores the
-  completions locally into ~/.cache/wallfacer/route-c/<label>/rows.jsonl.
+  completions locally into ~/.cache/wallfacer/route-c/<label>/rows.jsonl. --submit-prefixes, --forced-submit and
+  --reward are modal_branch_sample.py's.
 - train: one h200 job on the hopper image (modal_sft.py offline-grpo): the checked rows, the config and template.
 - eval: two jobs in one network group: `serve` (h200, vLLM image, alias `vllm`) and `eval-client` (--client-flavor,
   hopper image, wallfacer/ at git HEAD) which runs eval.py against it and cancels the server when done. The train
@@ -239,13 +240,18 @@ def stage_prefixes(args: argparse.Namespace, stage: Path) -> tuple[list[dict], d
     prefixes = _read_jsonl(out)
     fits = [p for p in prefixes if p["meta"]["prompt_tokens"] + p["sampling"]["max_tokens"] <= MAX_MODEL_LEN]
     report["over_context"] = len(prefixes) - len(fits)
+    if args.submit_prefixes is not None:
+        submits = set([p["id"] for p in fits if p["meta"]["kind"] == "submit"][: args.submit_prefixes])
+        fits = [p for p in fits if p["meta"]["kind"] != "submit" or p["id"] in submits]
     kept = fits[: args.limit] if args.limit else fits
     report["sampled_prefixes"] = len(kept)
+    report["sampled_by_kind"] = {k: sum(p["meta"]["kind"] == k for p in kept) for k in report["by_kind"]}
     report["sampled_prompt_tokens"] = sum(p["meta"]["prompt_tokens"] for p in kept)
     _write_jsonl(out, kept)
     out.with_suffix(".report.json").write_text(json.dumps(report, indent=2) + "\n")
     requests = [
         {"id": p["id"], "messages": p["prompt"], "tools": json.loads(p["tools"]), "sampling": p["sampling"]}
+        | ({"forced": args.forced_submit} if args.forced_submit and p["meta"]["kind"] != "submit" else {})
         for p in kept
     ]
     _write_jsonl(stage / "requests.jsonl", requests)
@@ -258,7 +264,9 @@ def plan_resample(args: argparse.Namespace, label: str, rev: str) -> Plan:
     if not prefixes:
         raise SystemExit(f"no prefix to sample: {json.dumps(report)}")
     n, k = len(prefixes), args.k
-    expected_s = PULL_ALLOWANCE_S[VLLM_IMAGE] + RESAMPLE_LOAD_S + n * k * RESAMPLE_GEN_TOKENS / RESAMPLE_TOK_PER_S
+    forced = args.forced_submit * sum(p["meta"]["kind"] != "submit" for p in prefixes)
+    turns = n * k + forced
+    expected_s = PULL_ALLOWANCE_S[VLLM_IMAGE] + RESAMPLE_LOAD_S + turns * RESAMPLE_GEN_TOKENS / RESAMPLE_TOK_PER_S
     timeout_s = timeout_for(args.max_usd, [GPU_FLAVOR])
     deadline_s = deadline_for(timeout_s, VLLM_IMAGE)
     lora = args.model == "lora"
@@ -285,11 +293,14 @@ def plan_resample(args: argparse.Namespace, label: str, rev: str) -> Plan:
         f"{report['by_kind']}) {report['by_slice']}, skipped {report['skipped']}",
         f"prompt tokens: mean {tokens['mean']}, max {tokens['max']}, over 24k {tokens['over_24000']}; "
         f"{report['over_context']} over the {MAX_MODEL_LEN} window (left out); sampling {n}",
-        f"plan: pull {PULL_ALLOWANCE_S[VLLM_IMAGE]} s + load {RESAMPLE_LOAD_S:.0f} s + {n * k} turns x "
-        f"{RESAMPLE_GEN_TOKENS} tokens at {RESAMPLE_TOK_PER_S:.0f} tok/s",
+        f"plan: pull {PULL_ALLOWANCE_S[VLLM_IMAGE]} s + load {RESAMPLE_LOAD_S:.0f} s + {n * k} + {forced} forced "
+        f"turns x {RESAMPLE_GEN_TOKENS} tokens at {RESAMPLE_TOK_PER_S:.0f} tok/s",
         f"at a submit rate of {p:.2f} per sampled turn, about {two_submits * n:.0f} of {n} groups get 2+ submits",
     ]
-    local = {"stage": str(stage), "report": report, "model": args.model, "k": k, "non_submit": args.non_submit}
+    local = {
+        "stage": str(stage), "report": report, "model": args.model, "k": k, "non_submit": args.non_submit,
+        "reward": args.reward,
+    }  # fmt: skip
     return Plan("resample", label, rev, inputs, [spec], expected_s, lines, local)
 
 
@@ -627,7 +638,7 @@ def collect(label: str) -> None:
         shutil.copyfile(src / "completions.jsonl", stage / "completions.jsonl")
         _branch(
             "score", str(stage / "prefixes.jsonl"), str(stage), "--completions", str(stage / "completions.jsonl"),
-            "--non-submit", manifest["non_submit"],
+            "--non-submit", manifest["non_submit"], "--reward", manifest.get("reward", "stall_v1"),
         )  # fmt: skip
         shutil.copyfile(stage / "score.report.json", records / "score.report.json")
         print(f"  {(stage / 'score.report.json').read_text().strip()}")  # noqa: T201
@@ -686,6 +697,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     r.add_argument("--history-reasoning", action="store_true", help="Keep earlier turns' reasoning in the prompt.")
     r.add_argument("--last-turn", action="store_true", help="Also branch turn-limit and output-budget exits.")
     r.add_argument("--non-submit", choices=("auto", "drop", "penalize"), default="auto", help="branch.py score.")
+    r.add_argument("--reward", choices=("stall_v1", "full"), default="stall_v1", help="branch.py score.")
+    r.add_argument("--submit-prefixes", type=int, default=None, help="Keep the first N submit prefixes only.")
+    r.add_argument("--forced-submit", type=int, default=0, help="Forced-submit samples per last-turn prefix.")
     r.add_argument("--model", choices=("base", "lora"), default="base")
     r.add_argument("--adapter-dir", type=Path, default=None, help="LoRA adapter directory (with --model lora).")
     r.add_argument("--k", type=int, default=6, help="Final turns sampled per prefix (6).")
@@ -726,6 +740,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if args.kind == "resample":
         if args.k < 2 or (args.limit is not None and args.limit <= 0):
             p.error("--k must be at least 2 and --limit positive")
+        if (args.submit_prefixes is not None and args.submit_prefixes < 0) or args.forced_submit < 0:
+            p.error("--submit-prefixes and --forced-submit must not be negative")
         if args.rows is None:
             sys.path.insert(0, str(REPO))
             from wallfacer.rft.to_sft import STAGE_A_ROWS  # noqa: PLC0415 - local side only

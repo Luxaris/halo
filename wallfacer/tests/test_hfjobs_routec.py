@@ -129,13 +129,16 @@ sys.path.insert(0, {str(REPO / "wallfacer" / "launch")!r})
 import modal_branch_sample as m
 cmd, served = m.serve_command("KEY", True)
 print(json.dumps({{"cmd": cmd, "served": served, "msg": m.assistant_message({choice!r}),
-                  "payload": m.request_payload({request!r}, "wallfacer", 6)}}))
+                  "payload": m.request_payload({request!r}, "wallfacer", 6),
+                  "forced": m.request_payload({request!r}, "wallfacer", 2, True)}}))
 """
     run = subprocess.run([str(MODAL_PYTHON), "-c", probe], cwd=REPO, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr[-2000:]
     modal = json.loads(run.stdout.strip().splitlines()[-1])
     assert remote.assistant_message(choice) == modal["msg"]
     assert remote.request_payload(request, "wallfacer", 6) == modal["payload"]
+    assert remote.request_payload(request, "wallfacer", 2, True) == modal["forced"]
+    assert modal["forced"]["tool_choice"] == {"type": "function", "function": {"name": "submit"}}
     cmd, served = remote.vllm_command(Path("/wf/qwen3.6-reasoning-effort.jinja"), Path("/adapter"))
     i = modal["cmd"].index("--api-key")
     assert cmd == modal["cmd"][:i] + modal["cmd"][i + 2 :] and served == modal["served"]

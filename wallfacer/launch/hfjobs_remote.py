@@ -627,8 +627,10 @@ def assistant_message(choice: dict) -> dict:
     return out
 
 
-def request_payload(request: dict, served: str, k: int) -> dict:
-    """The rollout's chat request for the decision turn with n=K and no seed (modal_branch_sample.request_payload)."""
+def request_payload(request: dict, served: str, k: int, forced: bool = False) -> dict:
+    """The rollout's chat request for the decision turn with n=K and no seed; `forced`: tool_choice names submit
+    (modal_branch_sample.request_payload)."""
+    choice = {"tool_choice": {"type": "function", "function": {"name": "submit"}}} if forced else {}
     return {
         "model": served,
         "messages": request["messages"],
@@ -636,6 +638,7 @@ def request_payload(request: dict, served: str, k: int) -> dict:
         "n": k,
         "return_token_ids": True,
         **request["sampling"],
+        **choice,
     }
 
 
@@ -655,17 +658,11 @@ def sample(inputs: Path, job: dict) -> None:
             cmd, stdout=vlog, stderr=subprocess.STDOUT, env={**vllm_env(), "VLLM_API_KEY": api_key}
         )
 
-    def one(request: dict) -> dict:
-        if time.monotonic() - T_START > stop_at:
-            return {"id": request["id"], "error": "not sent: past the deadline"}
-        body = json.dumps(request_payload(request, served, k)).encode()
+    def chat(request: dict, n: int, forced: bool) -> list[dict]:
+        body = json.dumps(request_payload(request, served, n, forced)).encode()
         req = urllib.request.Request(f"{base}/v1/chat/completions", data=body, headers=headers)
-        try:
-            reply = json.loads(urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S).read())
-        except Exception as e:  # noqa: BLE001 - recorded per request
-            detail = e.read().decode()[:2000] if hasattr(e, "read") else ""
-            return {"id": request["id"], "error": f"{type(e).__name__}: {e} {detail}".strip()}
-        choices = [
+        reply = json.loads(urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S).read())
+        return [
             {
                 "message": assistant_message(c),
                 "finish_reason": c.get("finish_reason"),
@@ -673,7 +670,21 @@ def sample(inputs: Path, job: dict) -> None:
             }
             for c in sorted(reply.get("choices") or [], key=lambda c: c.get("index", 0))
         ]
-        return {"id": request["id"], "choices": choices}
+
+    def one(request: dict) -> dict:
+        """K sampled turns ("choices"), and the request's "forced" forced-submit ones ("forced_choices", a ceiling
+        figure branch.py score never reads), as modal_branch_sample.sample."""
+        if time.monotonic() - T_START > stop_at:
+            return {"id": request["id"], "error": "not sent: past the deadline"}
+        out = {"id": request["id"]}
+        for key, n, forced in (("choices", k, False), ("forced_choices", request.get("forced", 0), True)):
+            try:
+                if n:
+                    out[key] = chat(request, n, forced)
+            except Exception as e:  # noqa: BLE001 - recorded per request
+                detail = e.read().decode()[:2000] if hasattr(e, "read") else ""
+                out["forced_error" if forced else "error"] = f"{type(e).__name__}: {e} {detail}".strip()
+        return out
 
     requests = [json.loads(line) for line in (inputs / "requests.jsonl").read_text().splitlines() if line.strip()]
     try:
@@ -694,6 +705,8 @@ def sample(inputs: Path, job: dict) -> None:
             "requests": len(requests),
             "failed_requests": sum("error" in r for r in records),
             "completions": sum(len(r.get("choices") or []) for r in records),
+            "failed_forced_requests": sum("forced_error" in r for r in records),
+            "forced_completions": sum(len(r.get("forced_choices") or []) for r in records),
             "k": k,
             "max_workers": job["max_workers"],
             "generation_tokens": gen,
