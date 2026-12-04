@@ -676,7 +676,7 @@ def test_max_usd_caps_one_run_and_the_tighter_cap_wins(gate0, monkeypatch, tmp_p
     assert gate0.list_price("https://api.tokenfactory.nebius.com/v1", "openai/gpt-oss-120b") == (0.15, 0.60)
     assert gate0.list_price("https://openrouter.ai/api/v1", "openai/gpt-oss-120b") == (0.03, 0.187)
     assert gate0.list_price("https://api.openai.com/v1", "openai/gpt-oss-120b") is None
-    assert gate0.list_price("https://api.mistral.ai/v1", "mistral-medium-2604") == (1.50, 7.50)
+    assert gate0.list_price("https://api.mistral.ai/v1", "mistral-medium-2604") == (1.50, 7.50, 0.15)
 
     budget = gate0.RunBudget(1.0, 0.1)
     assert budget.reserve()
@@ -734,6 +734,16 @@ def test_rate_limiter_holds_tokens_per_minute_and_requests_per_second(gate0):
         assert clock[0] == 60.0
 
     asyncio.run(go())
+
+
+def test_split_content_takes_mistral_thinking_chunks_out_of_the_reply(gate0):
+    chunks = [
+        {"type": "thinking", "thinking": [{"type": "text", "text": "fit two "}, {"type": "text", "text": "exps"}]},
+        {"type": "text", "text": "Submitting."},
+    ]
+    assert gate0.split_content(chunks) == ("Submitting.", "fit two exps")
+    assert gate0.split_content("plain") == ("plain", "")
+    assert gate0.split_content(None) == ("", "")
 
 
 def test_watcher_stops_on_lost_signal_and_eval_plateau_only():

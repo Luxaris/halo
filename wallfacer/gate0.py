@@ -115,8 +115,9 @@ def _thread_env() -> dict[str, str]:
 #   no price API); ids as listed by its /v1/models.
 # - inference.baseten.co: https://inference.baseten.co/v1/models (pricing.prompt, pricing.completion,
 #   pricing.input_cache_read), fetched 2026-12-02 19:20 UTC.
-# - api.mistral.ai: the model cards at https://docs.mistral.ai/models (Input, Output per 1M tokens; no cached-input
-#   price listed), fetched 2026-12-03; ids as listed by its /v1/models.
+# - api.mistral.ai: the model cards at https://docs.mistral.ai/models (Input, Output per 1M tokens; every input price
+#   there is marked cachable, and the cards render cached input at 10% of input), fetched 2026-12-03; ids as listed
+#   by its /v1/models.
 PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
     "openrouter.ai": {
         "openai/gpt-oss-20b": (0.17, 0.36),
@@ -144,8 +145,9 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
         "zai-org/GLM-5.3-Flash": (0.15, 0.50, 0.03),
     },
     "api.mistral.ai": {
-        "mistral-medium-2604": (1.50, 7.50),
-        "mistral-small-2603": (0.15, 0.60),
+        "mistral-large-4": (0.70, 2.10, 0.07),
+        "mistral-medium-2604": (1.50, 7.50, 0.15),
+        "mistral-small-2603": (0.15, 0.60, 0.015),
     },
 }
 
@@ -494,6 +496,24 @@ def estimate_request_tokens(messages: list[dict], tools: list[dict], cap: int) -
     return len(json.dumps(messages)) // 3 + len(json.dumps(tools)) // 3 + cap
 
 
+def split_content(content: Any) -> tuple[str, str]:
+    """(text, reasoning) of a reply's content: a string, or Mistral's list of chunks, where "thinking" chunks carry
+    the reasoning (a list of text chunks) and "text" chunks the reply. The reasoning is kept out of the history, as
+    it is for every provider that returns it in its own field."""
+    if isinstance(content, str) or content is None:
+        return content or "", ""
+    text, reasoning = [], []
+    for chunk in content:
+        chunk = chunk if isinstance(chunk, dict) else chunk.model_dump()
+        if chunk.get("type") == "text":
+            text.append(chunk.get("text") or "")
+        elif chunk.get("type") == "thinking":
+            inner = chunk.get("thinking") or []
+            parts = [inner] if isinstance(inner, str) else [c.get("text") or "" for c in inner if isinstance(c, dict)]
+            reasoning += parts
+    return "".join(text), "".join(reasoning)
+
+
 class OpenAIModel:
     def __init__(
         self,
@@ -558,7 +578,10 @@ class OpenAIModel:
             {"id": c.id, "name": c.function.name, "arguments": c.function.arguments or "{}"}
             for c in (msg.tool_calls or [])
         ]
-        reasoning = getattr(msg, "reasoning", None) or (msg.model_extra or {}).get("reasoning_content") or ""
+        content, thinking = split_content(msg.content)
+        reasoning = (
+            getattr(msg, "reasoning", None) or (msg.model_extra or {}).get("reasoning_content") or thinking or ""
+        )
         usage = resp.usage
         completion_tokens = getattr(usage, "completion_tokens", 0) or 0
         finish_reason = choice.finish_reason
@@ -566,7 +589,7 @@ class OpenAIModel:
         if finish_reason != "length" and completion_tokens >= cap:
             finish_reason = "length"
         return Reply(
-            content=msg.content or "",
+            content=content,
             tool_calls=calls,
             finish_reason=finish_reason,
             reasoning_chars=len(reasoning),
