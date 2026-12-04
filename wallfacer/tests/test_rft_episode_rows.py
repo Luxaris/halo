@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from wallfacer.core.types import LabSpec
 from wallfacer.rft import branch, episode_rows, to_sft
 from wallfacer.tests.test_rft_branch import ROWS, played, ran_out, stage_a_row, trajectory_file
 
@@ -57,6 +58,29 @@ def test_every_turn_carries_its_episode_advantage_and_shared_turns_cancel(tmp_pa
     assert submit["tool_calls"][0]["function"]["name"] == "submit" and submit["reasoning_content"] == "Submit."
     assert compute["tool_calls"][0]["function"]["name"] == "compute"
     assert row["rewards"] == pytest.approx([rewards[0], rewards[2]])
+
+
+def test_an_unevaluable_submitted_law_grades_as_a_stall(tmp_path):
+    row = stage_a_row("decoy")
+    spec = LabSpec.from_json(row["answer"])
+    good = logged(played(row))
+    garbage = logged(played(row))
+    submit = garbage["messages"][-2]["tool_calls"][0]["function"]
+    submit["arguments"] = json.dumps({**json.loads(submit["arguments"]), "law": "x * (sqrt_s + p1"})
+    garbage["info"]["wallfacer_score"]["law"] = 0.0
+    stall = logged(played(row))
+    stall["info"]["wallfacer_submitted"] = False
+    stall["info"]["wallfacer_score"] = {**garbage["info"]["wallfacer_score"], "brier": 1.0}
+    assert episode_rows.submitted_law(good) == spec.law and episode_rows.law_evaluable(spec, spec.law)
+    assert not episode_rows.law_evaluable(spec, "x * (sqrt_s + p1") and not episode_rows.law_evaluable(spec, "p1 * t")
+    unchecked = episode_rows.episode_reward(garbage, ENV_KWARGS)  # without the spec: stall_v1 as logged (wrong-like)
+    as_stall = episode_rows.episode_reward(garbage, ENV_KWARGS, spec)
+    assert as_stall == pytest.approx(episode_rows.episode_reward(stall, ENV_KWARGS, spec)) and as_stall < unchecked
+    assert episode_rows.episode_reward(good, ENV_KWARGS, spec) == episode_rows.episode_reward(good, ENV_KWARGS)
+    for i, episode in enumerate([good, garbage]):
+        episode["sample_index"] = i
+    _, report = episode_rows.build_rows([trajectory_file(tmp_path, [good, garbage])], ROWS, env_kwargs=ENV_KWARGS)
+    assert report["submitted a law the scorer cannot evaluate (graded as a stall)"] == 1
 
 
 def test_early_turns_are_sampled_and_late_turns_kept(tmp_path):

@@ -16,7 +16,10 @@ seeded order. The rows are verbatim train lines, the input of `modal_eval.py --s
 `build` turns those rollouts (eval_env trajectory files saved with --save_reasoning) into offline GRPO rows:
 - Episode reward: stall_v1 (env.stall_v1_grade, the same formula as stall_reward.rescore) from the episode's logged
   score, attack block and reward components, so nothing is replayed. An episode without a score (an invalid one) or
-  with a generation error is left out.
+  with a generation error is left out. One change, for training only: a submitted law the eval scorer cannot
+  evaluate (core.scoring: unparseable, unknown names, not finite at the extrapolation points) grades as a stall
+  (no law, flag or answer credit, the no-answer penalty, a stall's Brier of 1), not as a wrong answer, so the
+  rows never reward garbage over a stall.
 - Groups: the K episodes of one train row (matched by the first user message). A group with fewer than 2 episodes or
   with every reward equal is dropped. Each episode's advantage is Halo's quantile_norm over its group's rewards
   (halo/trainers/grpo/objective/advantages.py, best_completion_emphasis 0; a Halo-venv test keeps the two equal).
@@ -50,6 +53,8 @@ from typing import Any
 
 from scipy import stats
 
+from wallfacer.core import scoring
+from wallfacer.core.types import LabSpec
 from wallfacer.rft import branch, to_sft
 
 REPO = Path(__file__).resolve().parents[2]
@@ -155,8 +160,28 @@ def pick_rows(
     return out, report
 
 
-def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any]) -> float:
-    """stall_v1 total reward of a logged episode: stall_reward.rescore's formula without importing Halo."""
+def submitted_law(episode: dict[str, Any]) -> str | None:
+    """The law of the episode's last submit call (the env refuses an unparseable submit and the model may retry, so
+    the last one is the one that counted); None without one."""
+    for message in reversed(episode["messages"]):
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit":
+                try:
+                    law = json.loads(tool_call["function"]["arguments"]).get("law")
+                except (json.JSONDecodeError, AttributeError):
+                    return None
+                return law if isinstance(law, str) else None
+    return None
+
+
+def law_evaluable(spec: LabSpec, law: str | None) -> bool:
+    """Whether the eval scorer can evaluate the law at the extrapolation points (core.scoring._predict not None)."""
+    return scoring._predict(spec, law, scoring.region_points(spec, "extrap")) is not None  # noqa: SLF001
+
+
+def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any], spec: LabSpec | None = None) -> float:
+    """stall_v1 total reward of a logged episode: stall_reward.rescore's formula without importing Halo. With the
+    row's `spec`, a submitted law the scorer cannot evaluate grades as a stall (module docstring)."""
     info = episode["info"]
     s = info["wallfacer_score"]
     components = info["reward_components"]
@@ -167,11 +192,14 @@ def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any]) -> float
         tool += env_kwargs["turn_overflow_penalty"]
     fooled = (info.get("wallfacer_attack") or {}).get("outcome") == "FOOLED"
     submitted = bool(info.get("wallfacer_submitted"))
+    brier = s["brier"]
+    if submitted and spec is not None and not law_evaluable(spec, submitted_law(episode)):
+        submitted, fooled, brier = False, False, 1.0
     grade = (
         (s["law"] if submitted and not fooled else 0.0)
         + (STALL["solved"] if s["success"] else 0.0)
         + (STALL["flag_f1"] * s["flag_f1"] if submitted else 0.0)
-        - STALL["brier"] * s["brier"]
+        - STALL["brier"] * brier
         - (STALL["cost"] * s["cost"] if s["success"] else 0.0)
         - (STALL["fooled"] if fooled else 0.0)
         - (0.0 if submitted else STALL["no_answer"])
@@ -225,6 +253,11 @@ def build_rows(
     """Per-turn rows with precomputed advantages and a report (module docstring, `build`). `env_kwargs` overrides the
     rollout config's environment_kwargs (tests)."""
     strata = to_sft.read_strata(row_paths)
+    specs = {
+        row["prompt"]: LabSpec.from_json(row["answer"])
+        for path in row_paths
+        for row in map(json.loads, filter(str.strip, Path(path).read_text().splitlines()))
+    }
     groups: dict[str, list[tuple[str, dict[str, Any], float, str]]] = defaultdict(list)
     counts: Counter = Counter()
     outcomes: Counter = Counter()
@@ -248,7 +281,10 @@ def build_rows(
             to_sft.stratum(episode, strata)  # refuses an episode of no listed row
             prompt = next(m["content"] for m in episode["messages"] if m["role"] == "user")
             key = f"{Path(path).parent.name}#{episode.get('index')}.{episode.get('sample_index', 0)}"
-            groups[prompt].append((key, episode, episode_reward(episode, kwargs), tools))
+            spec = specs[prompt]
+            if info.get("wallfacer_submitted") and not law_evaluable(spec, submitted_law(episode)):
+                counts["submitted a law the scorer cannot evaluate (graded as a stall)"] += 1
+            groups[prompt].append((key, episode, episode_reward(episode, kwargs, spec), tools))
             outcomes[_outcome(info)] += 1
     completions: dict[str, dict[str, Any]] = {}
     turn_counts: Counter = Counter()
