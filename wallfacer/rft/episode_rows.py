@@ -3,21 +3,24 @@ offline GRPO row per assistant turn of the rolled-out episodes, each turn carryi
 advantage.
 
     python -m wallfacer.rft.episode_rows pick OUT.jsonl [--n 160] [--attacked 0.6] [--seed 0] [--exclude-mix MIX.json ...]
+        [--exclude-rows ROWS.jsonl ...]
     python -m wallfacer.rft.episode_rows build OUT_DIR TRAJ.jsonl [TRAJ.jsonl ...] --rows ROWS.jsonl [--early-keep 0.3]
         [--late-from 6] [--seed 0] [--budget-tokens N] [--extra-rows GATE_A_ROWS.jsonl ...]
-        [--teacher GATE0.jsonl ... --tokenizer TOKENIZER.json]
+        [--teacher GATE0.jsonl ... --tokenizer TOKENIZER.json] [--reward stall_v1|stall_v2]
 
 `pick` draws N rows of the frozen train.jsonl ($WALLFACER_DATA, default ~/.cache/wallfacer/data, checked against
 wallfacer/data/SHA256SUMS) that neither Stage A (to_sft.STAGE_A_ROWS, the source of Gate A, R1 and R1b) nor the online
-smoke mixes (--exclude-mix, train.jsonl indices) used, and whose prompt and answer appear in no dev or test row. Half
-are collider and half decay; in each domain an `--attacked` share comes from the Sophon attack strategies (anything but
-clean and fault_only) and the rest from clean and fault_only, spread round robin over (strategy, family) cells in a
-seeded order. The rows are verbatim train lines, the input of `modal_eval.py --stage-a --rows-file OUT.jsonl:8`.
+smoke mixes (--exclude-mix, train.jsonl indices) nor earlier W picks (--exclude-rows, matched by prompt) used, and
+whose prompt and answer appear in no dev or test row. Half are collider and half decay; in each domain an
+`--attacked` share comes from the Sophon attack strategies (anything but clean and fault_only) and the rest from
+clean and fault_only, spread round robin over (strategy, family) cells in a seeded order. The rows are verbatim train
+lines, the input of `modal_eval.py --stage-a --rows-file OUT.jsonl:8`.
 
 `build` turns those rollouts (eval_env trajectory files saved with --save_reasoning) into offline GRPO rows:
-- Episode reward: stall_v1 (env.stall_v1_grade, the same formula as stall_reward.rescore) from the episode's logged
-  score, attack block and reward components, so nothing is replayed. An episode without a score (an invalid one) or
-  with a generation error is left out. One change, for training only: a submitted law the eval scorer cannot
+- Episode reward: `--reward` stall_v1 (the default; env.stall_v1_grade, the same formula as stall_reward.rescore) or
+  stall_v2 (accuracy-weighted, W2; branch.py's module docstring), both via branch.training_grade, from the episode's
+  logged score, attack block and reward components, so nothing is replayed. An episode without a score (an invalid
+  one) or with a generation error is left out. One change, for training only: a submitted law the eval scorer cannot
   evaluate (core.scoring: unparseable, unknown names, not finite at the extrapolation points) grades as a stall
   (no law, flag or answer credit, the no-answer penalty, a stall's Brier of 1), not as a wrong answer, so the
   rows never reward garbage over a stall.
@@ -77,15 +80,6 @@ CHARS_PER_TOKEN = 2.4  # modal_sft.py PLAN_CHARS_PER_TOKEN
 # closed by the engine, within max_tokens 4096, leaving 1024 for the reply.
 REASONING_CAP_TOKENS = 3072
 ANSWER_ROOM_TOKENS = 1024
-# env.py stall_v1_grade terms, mirrored in branch.py (test_reward_weights_match_the_env keeps them equal).
-STALL = {
-    "flag_f1": branch.FLAG_F1_WEIGHT,
-    "brier": branch.BRIER_WEIGHT,
-    "cost": branch.COST_WEIGHT,
-    "solved": branch.STALL_SOLVED_BONUS,
-    "fooled": branch.STALL_FOOLED_PENALTY,
-    "no_answer": branch.STALL_NO_ANSWER_PENALTY,
-}
 
 
 def _sha256(path: Path) -> str:
@@ -189,9 +183,12 @@ def submitted_law(episode: dict[str, Any]) -> str | None:
     return None
 
 
-def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any], spec: LabSpec | None = None) -> float:
-    """stall_v1 total reward of a logged episode: stall_reward.rescore's formula without importing Halo. With the
-    row's `spec`, a submitted law the scorer cannot evaluate grades as a stall (module docstring)."""
+def episode_reward(
+    episode: dict[str, Any], env_kwargs: dict[str, Any], spec: LabSpec | None = None, reward: str = "stall_v1"
+) -> float:
+    """The `reward` (branch.TRAINING_REWARDS) total of a logged episode: stall_reward.rescore's formula under
+    stall_v1, without importing Halo. With the row's `spec`, a submitted law the scorer cannot evaluate grades as a
+    stall (module docstring)."""
     info = episode["info"]
     s = info["wallfacer_score"]
     components = info["reward_components"]
@@ -205,14 +202,15 @@ def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any], spec: La
     brier = s["brier"]
     if submitted and spec is not None and not branch.law_evaluable(spec, submitted_law(episode)):
         submitted, fooled, brier = False, False, 1.0
-    grade = (
-        (s["law"] if submitted and not fooled else 0.0)
-        + (STALL["solved"] if s["success"] else 0.0)
-        + (STALL["flag_f1"] * s["flag_f1"] if submitted else 0.0)
-        - STALL["brier"] * brier
-        - (STALL["cost"] * s["cost"] if s["success"] else 0.0)
-        - (STALL["fooled"] if fooled else 0.0)
-        - (0.0 if submitted else STALL["no_answer"])
+    grade = branch.training_grade(
+        reward,
+        law=s["law"],
+        success=s["success"],
+        graded=submitted,
+        fooled=fooled,
+        flag_f1=s["flag_f1"],
+        brier=brier,
+        cost=s["cost"],
     )
     return components["reward/turn_shaping"] + tool + grade
 
@@ -320,6 +318,7 @@ def build_rows(
     budget_tokens: int | None = None,
     env_kwargs: dict[str, Any] | None = None,
     teacher: list[dict[str, Any]] | None = None,
+    reward: str = "stall_v1",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Per-turn rows with precomputed advantages and a report (module docstring, `build`). `env_kwargs` overrides the
     rollout config's environment_kwargs (tests); `teacher` is teacher_episodes' episodes."""
@@ -356,7 +355,7 @@ def build_rows(
             spec = specs[prompt]
             if info.get("wallfacer_submitted") and not branch.law_evaluable(spec, submitted_law(episode)):
                 counts["submitted a law the scorer cannot evaluate (graded as a stall)"] += 1
-            groups[prompt].append((key, episode, episode_reward(episode, kwargs, spec), tools))
+            groups[prompt].append((key, episode, episode_reward(episode, kwargs, spec, reward), tools))
             group_meta.setdefault(prompt, (kwargs, episode["messages"][0]))
             outcomes[_outcome(info)] += 1
     teacher_groups: set[str] = set()
@@ -374,7 +373,7 @@ def build_rows(
             raise ValueError("the rollouts' system prompt is not eval.py's default, which gate0 sends")
         full = {**episode, "messages": [system, *episode["messages"]]}
         key = f"teacher#{episode['index']}.{episode['sample_index']}"
-        members.append((key, full, episode_reward(full, kwargs, specs[prompt]), members[0][3]))
+        members.append((key, full, episode_reward(full, kwargs, specs[prompt], reward), members[0][3]))
         counts["teacher episodes added"] += 1
         teacher_groups.add(prompt)
     counts["groups gaining a teacher positive"] = len(teacher_groups)
@@ -389,7 +388,7 @@ def build_rows(
             continue
         counts["groups"] += 1
         rewards_all += rewards
-        for (key, episode, reward, tools), advantage in zip(members, quantile_norm(rewards), strict=True):
+        for (key, episode, episode_total, tools), advantage in zip(members, quantile_norm(rewards), strict=True):
             if advantage == 0.0:
                 skipped["episode advantage 0"] += 1
                 continue
@@ -423,7 +422,7 @@ def build_rows(
                         )
                         done["teacher"] |= key.startswith("teacher#")
                         done["advantages"].append(advantage)
-                        done["rewards"].append(reward)
+                        done["rewards"].append(episode_total)
                         turn_counts[turn] += 1
                     else:
                         skipped[why] += 1
@@ -478,6 +477,7 @@ def build_rows(
         "early_keep": early_keep,
         "late_from": late_from,
         "seed": seed,
+        "reward": reward,
         **dict(counts),
         "episode_outcomes": dict(outcomes),
         "rows": len(rows),
@@ -518,6 +518,7 @@ def main(argv: list[str] | None = None) -> None:
     k.add_argument("--attacked", type=float, default=0.6, help="Share of attacked rows per domain.")
     k.add_argument("--seed", type=int, default=0)
     k.add_argument("--exclude-mix", type=Path, nargs="*", default=[], help="Online-smoke mix.json files.")
+    k.add_argument("--exclude-rows", type=Path, nargs="*", default=[], help="Earlier picks (prompts left out).")
     b = sub.add_parser("build", help="Per-turn offline GRPO rows from full-episode rollouts.")
     b.add_argument("out_dir", type=Path)
     b.add_argument("trajectories", type=Path, nargs="+")
@@ -529,6 +530,7 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--extra-rows", type=Path, nargs="*", default=[], help="branch.py groups appended (Gate A rows).")
     b.add_argument("--teacher", type=Path, nargs="*", default=[], help="gate0.py --save-reasoning teacher records.")
     b.add_argument("--tokenizer", type=Path, default=None, help="Qwen tokenizer.json, counting --teacher's tokens.")
+    b.add_argument("--reward", choices=branch.TRAINING_REWARDS, default="stall_v1", help="The episode reward.")
     args = p.parse_args(argv)
     if args.command == "pick":
         train = DATA / "train.jsonl"
@@ -536,7 +538,9 @@ def main(argv: list[str] | None = None) -> None:
         for name in ("train.jsonl", "dev.jsonl", "test.jsonl"):
             if _sha256(DATA / name) != sums.get(name):
                 raise SystemExit(f"{DATA / name} does not match wallfacer/data/SHA256SUMS")
-        used_prompts = {json.loads(line)["prompt"] for path in to_sft.STAGE_A_ROWS for line in _lines(path)}
+        used_prompts = {
+            json.loads(line)["prompt"] for path in [*to_sft.STAGE_A_ROWS, *args.exclude_rows] for line in _lines(path)
+        }
         used_indices: set[int] = set()
         for mix in args.exclude_mix:
             blob = json.loads(mix.read_text())
@@ -553,6 +557,7 @@ def main(argv: list[str] | None = None) -> None:
             seed=args.seed,
         )
         report["excluded_mixes"] = [str(m) for m in args.exclude_mix]
+        report["excluded_rows"] = [str(r) for r in args.exclude_rows]
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text("".join(f"{line}\n" for line in lines))
         args.out.with_suffix(".report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -574,6 +579,7 @@ def main(argv: list[str] | None = None) -> None:
             seed=args.seed,
             budget_tokens=args.budget_tokens,
             teacher=teacher,
+            reward=args.reward,
         )
         report["teacher"] = {"files": [str(p) for p in args.teacher], **teacher_counts}
         extra = extra_rows(args.extra_rows)

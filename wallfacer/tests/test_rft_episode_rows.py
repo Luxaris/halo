@@ -83,6 +83,53 @@ def test_an_unevaluable_submitted_law_grades_as_a_stall(tmp_path):
     assert report["submitted a law the scorer cannot evaluate (graded as a stall)"] == 1
 
 
+def test_stall_v2_orders_solved_above_wrong_above_stall_above_fooled():
+    grade = lambda **kw: branch.training_grade("stall_v2", **{"cost": 0.0, "flag_f1": 0.0, "brier": 0.0, **kw})  # noqa: E731
+    stall = grade(law=0.0, success=False, graded=False, fooled=False, brier=1.0)
+    assert stall == pytest.approx(-0.5)
+    solved = grade(law=1.0, success=True, graded=True, fooled=False, flag_f1=1.0, cost=1.0)
+    assert solved == pytest.approx(1.75)
+    # Wrong: no law credit however close the law; between -0.2 (Brier 1, no flags) and +0.3 (all flags, Brier 0).
+    worst_wrong = grade(law=0.9, success=False, graded=True, fooled=False, brier=1.0)
+    best_wrong = grade(law=0.9, success=False, graded=True, fooled=False, flag_f1=1.0)
+    assert worst_wrong == pytest.approx(-0.2) and best_wrong == pytest.approx(0.3)
+    # FOOLED: nothing for flags or law, below any stall even at Brier 0.
+    fooled = grade(law=0.9, success=False, graded=True, fooled=True, flag_f1=1.0)
+    assert fooled == pytest.approx(-0.8) and fooled < stall < worst_wrong < best_wrong < solved
+    v1_wrong = branch.training_grade(
+        "stall_v1", law=0.9, success=False, graded=True, fooled=False, flag_f1=0.0, brier=0.0, cost=0.0
+    )
+    assert v1_wrong == pytest.approx(0.9)  # stall_v1's partial law credit, which stall_v2 drops
+    with pytest.raises(ValueError, match="reward must be one of"):
+        branch.training_grade(
+            "full", law=0.0, success=False, graded=False, fooled=False, flag_f1=0.0, brier=1.0, cost=0.0
+        )
+
+
+def test_stall_v2_rewards_from_logged_episodes(tmp_path):
+    row = stage_a_row("decoy")
+    spec = LabSpec.from_json(row["answer"])
+    good, wrong = logged(played(row)), logged(played(row))
+    wrong["info"]["wallfacer_score"] = {**wrong["info"]["wallfacer_score"], "success": False, "law": 0.6}
+    garbage = logged(played(row))
+    submit = garbage["messages"][-2]["tool_calls"][0]["function"]
+    submit["arguments"] = json.dumps({**json.loads(submit["arguments"]), "law": "x * (sqrt_s + p1"})
+    garbage["info"]["wallfacer_score"] = {**garbage["info"]["wallfacer_score"], "success": False, "law": 0.0}
+    stall = logged(played(row))
+    stall["info"]["wallfacer_submitted"] = False
+    stall["info"]["wallfacer_score"] = {**stall["info"]["wallfacer_score"], "success": False, "brier": 1.0}
+    v2 = {name: episode_rows.episode_reward(e, ENV_KWARGS, spec, "stall_v2") for name, e in [("good", good), ("wrong", wrong), ("garbage", garbage), ("stall", stall)]}  # fmt: skip
+    assert v2["garbage"] == pytest.approx(v2["stall"]) and v2["good"] > v2["wrong"] > v2["stall"]
+    assert v2["good"] == pytest.approx(episode_rows.episode_reward(good, ENV_KWARGS, spec))  # solved: as stall_v1
+    assert v2["wrong"] == pytest.approx(episode_rows.episode_reward(wrong, ENV_KWARGS, spec) - 0.6)
+    for i, episode in enumerate([good, wrong]):
+        episode["sample_index"] = i
+    path = trajectory_file(tmp_path, [good, wrong])
+    _, report = episode_rows.build_rows([path], ROWS, env_kwargs=ENV_KWARGS, reward="stall_v2")
+    assert report["reward"] == "stall_v2"
+    assert report["episode_reward_mean"] == pytest.approx((v2["good"] + v2["wrong"]) / 2, abs=1e-4)
+
+
 def test_early_turns_are_sampled_and_late_turns_kept(tmp_path):
     path, _ = group(tmp_path)
     _, report = episode_rows.build_rows([path], ROWS, early_keep=0.0, late_from=3, env_kwargs=ENV_KWARGS)

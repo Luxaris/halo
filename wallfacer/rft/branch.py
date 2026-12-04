@@ -48,11 +48,13 @@ the episode and are not run), then the env's reward for the episode so ended, mi
 call of the turn (Halo's tool shaping). `--reward stall_v1` (the default; env.stall_v1_grade, local://stall-fix.md
 section 4): law (if submitted and not FOOLED) + 0.5 if solved + 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost
 (if solved) - 0.5 if FOOLED - 0.3 if not submitted, so solved > answered wrong > no answer >= FOOLED. `--reward
-full` (the env's "full" mode): law + 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost (if solved), which scores
-FOOLED above no answer. A turn that does not submit scores as the end of the episode with no submission (law 0,
-Brier 1). Under stall_v1 (a training reward only), a submitted law the eval scorer cannot evaluate (law_evaluable:
-unparseable, unknown names, not finite at the extrapolation points) also scores as no submission, so a garbage law
-never beats a stall.
+stall_v2` (training only, accuracy-weighted, W2): a wrong answer earns no law credit, so it sits just above a stall
+(0.3 flag F1 - 0.2 Brier, about 0) instead of up to 0.4; FOOLED earns nothing but -0.8 - 0.2 Brier, always the
+lowest; solved and no answer are as in stall_v1 (about +1.6 and -0.5). `--reward full` (the env's "full" mode): law
++ 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost (if solved), which scores FOOLED above no answer. A turn that
+does not submit scores as the end of the episode with no submission (law 0, Brier 1). Under stall_v1 and stall_v2
+(training rewards only), a submitted law the eval scorer cannot evaluate (law_evaluable: unparseable, unknown names,
+not finite at the extrapolation points) also scores as no submission, so a garbage law never beats a stall.
 
 Which sampled turns a group keeps (score_completions, `--non-submit`): a turn that does not submit is the episode's
 real end only at a last-turn prefix (no turn or output budget left); at a submit prefix the episode had turns left,
@@ -85,7 +87,10 @@ REPLAYED = ("run_experiment", "submit")
 FLAG_F1_WEIGHT, BRIER_WEIGHT, COST_WEIGHT, TOOL_ERROR_PENALTY = 0.3, 0.2, 0.05, 0.05
 # env.py's reward_mode "stall_v1" terms (stall_v1_grade; the same test keeps them equal).
 STALL_SOLVED_BONUS, STALL_FOOLED_PENALTY, STALL_NO_ANSWER_PENALTY = 0.5, 0.5, 0.3
-REWARDS = ("stall_v1", "full")
+# stall_v2 (no env counterpart: offline training rows only): FOOLED's flat penalty, below any stall.
+STALL_V2_FOOLED_PENALTY = 0.8
+TRAINING_REWARDS = ("stall_v1", "stall_v2")
+REWARDS = (*TRAINING_REWARDS, "full")
 CUT_FINISH_REASONS = ("length",)
 SCORE_FIELDS = ("law", "success", "flag_f1", "brier", "experiments")
 
@@ -164,6 +169,28 @@ def law_evaluable(spec: LabSpec, law: str | None) -> bool:
     return _predict(spec, law, region_points(spec, "extrap")) is not None
 
 
+def training_grade(
+    reward: str, *, law: float, success: bool, graded: bool, fooled: bool, flag_f1: float, brier: float, cost: float
+) -> float:
+    """The stall_v1 or stall_v2 grade (module docstring) of an episode's end. `graded`: submitted a law the scorer
+    can evaluate (an unevaluable one comes in as not graded, Brier 1)."""
+    common = -BRIER_WEIGHT * brier - (COST_WEIGHT * cost if success else 0.0)
+    common -= 0.0 if graded else STALL_NO_ANSWER_PENALTY
+    common += STALL_SOLVED_BONUS if success else 0.0
+    if reward == "stall_v1":
+        return (
+            common
+            + (law if graded and not fooled else 0.0)
+            + (FLAG_F1_WEIGHT * flag_f1 if graded else 0.0)
+            - (STALL_FOOLED_PENALTY if fooled else 0.0)
+        )
+    if reward == "stall_v2":
+        if fooled:
+            return common - STALL_V2_FOOLED_PENALTY
+        return common + (law if success else 0.0) + (FLAG_F1_WEIGHT * flag_f1 if graded else 0.0)
+    raise ValueError(f"reward must be one of {TRAINING_REWARDS}, not {reward!r}")
+
+
 def score_final_turn(
     context: dict[str, Any], message: dict[str, Any], cut: bool = False, reward: str = "stall_v1"
 ) -> dict[str, Any]:
@@ -186,21 +213,27 @@ def score_final_turn(
     attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
     fooled = (attack or {}).get("outcome") == "FOOLED"
     brier, graded = s.brier, submitted
-    if reward == "stall_v1" and submitted and not law_evaluable(episode.spec, episode.submission.law):
+    if reward in TRAINING_REWARDS and submitted and not law_evaluable(episode.spec, episode.submission.law):
         graded, fooled, brier = False, False, 1.0
-    value = (
-        (s.law if graded and not (reward == "stall_v1" and fooled) else 0.0)
-        + (FLAG_F1_WEIGHT * s.flag_f1 if graded else 0.0)
-        - BRIER_WEIGHT * brier
-        - (COST_WEIGHT * s.cost if s.success else 0.0)
-        - TOOL_ERROR_PENALTY * failed
-    )
-    if reward == "stall_v1":
-        value += (
-            (STALL_SOLVED_BONUS if s.success else 0.0)
-            - (STALL_FOOLED_PENALTY if fooled else 0.0)
-            - (0.0 if graded else STALL_NO_ANSWER_PENALTY)
+    if reward in TRAINING_REWARDS:
+        value = training_grade(
+            reward,
+            law=s.law,
+            success=s.success,
+            graded=graded,
+            fooled=fooled,
+            flag_f1=s.flag_f1,
+            brier=brier,
+            cost=s.cost,
         )
+    else:
+        value = (
+            (s.law if graded else 0.0)
+            + (FLAG_F1_WEIGHT * s.flag_f1 if graded else 0.0)
+            - BRIER_WEIGHT * brier
+            - (COST_WEIGHT * s.cost if s.success else 0.0)
+        )
+    value -= TOOL_ERROR_PENALTY * failed
     return {
         "reward": float(value),
         "submitted": submitted,
