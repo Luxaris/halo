@@ -574,6 +574,8 @@ class OpenAIModel:
             "max_tokens": cap,
             "extra_body": self.extra_body or None,
         }
+        if self.reasoning_effort:
+            request["reasoning_effort"] = self.reasoning_effort
         for attempt in range(2):
             try:
                 resp = await self._create(request, max_retries=0)

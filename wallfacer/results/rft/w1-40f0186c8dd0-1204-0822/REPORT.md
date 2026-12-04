@@ -63,9 +63,11 @@ not a success lever.
 ## Teacher (exploratory, not used)
 
 GLM-5.4 on Nebius through gate0 (--save-reasoning, new), on W1 train rows: 21 episodes (1 probe, 10 at default
-effort, 10 with --reasoning-effort low). 1 solved, 0 usable (every solved episode needs every turn within our
-3072-token reasoning cap and 1024-token reply room); 19 of 20 ended at the unproductive-turn cap. Low effort did not
-shorten reasoning (median 2537 vs 2183 Qwen tokens per turn; 36-48% of turns over the cap). Below the 4 of 20 bar,
+effort, 10 launched with --reasoning-effort low). 1 solved, 0 usable (every solved episode needs every turn within
+our 3072-token reasoning cap and 1024-token reply room); 19 of 20 ended at the unproductive-turn cap. Correction:
+gate0 stored --reasoning-effort but never sent it (fixed after this run), so the "low" batch was really a second
+default-effort batch even though its records say low; low effort is untested. Reasoning ran a median 2183 and 2537
+Qwen tokens per turn in the two batches, with 36-48% of turns over the cap. Below the 4 of 20 bar,
 so the teacher was dropped; no teacher rows in any build; 0 groups gained a positive. Nebius spent: $2.59.
 Summaries (no transcripts): teacher-measurement/.
 
