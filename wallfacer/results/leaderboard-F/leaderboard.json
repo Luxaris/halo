@@ -1,7 +1,7 @@
 {
  "meta": {
   "title": "Wallfacer-Sophon leaderboard, Panel F (flicker)",
-  "note": "Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25), GLM-5.3-Flash 0.66 (33 of 50), Mistral Small 4 0.90 (47 of 50), Mistral Large 4 0.68 (13 of 25), Mistral Medium 3.5 0.91 (20 of 25). GLM-5.4, DeepSeek-V4-Pro, Mistral Large 4 and Mistral Medium 3.5 ran only the 25-row F subset (stratified, seed 0; Mistral Large 4 to stay under the $30 Mistral spend cap); Baseten and Mistral serving as in the Panel T note.",
+  "note": "Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25), GLM-5.3-Flash 0.66 (33 of 50), Mistral Small 4 0.90 (47 of 50), Mistral Large 4 0.68 (13 of 25), Mistral Medium 3.5 0.91 (20 of 25). GLM-5.4, DeepSeek-V4-Pro, Mistral Large 4 and Mistral Medium 3.5 ran only the 25-row F subset (stratified, seed 0; Mistral Large 4 to stay under the $30 Mistral spend cap); Baseten and Mistral serving as in the Panel T note. Claude Fable, Claude Opus and GPT-6.2-sol ran the same 25-row F subset through the Claude Code and Codex harnesses described in the Panel T note. Mean stated confidence over submitted answers: Claude Fable 0.36 (25 of 25), Claude Opus 0.30 (25 of 25), GPT-6.2-sol 0.58 (24 of 25).",
   "data": "/home/user/.cache/wallfacer/data/flicker.jsonl",
   "data_sha256": "5f66504a6a992ca5c40f80ca4a84dc55d3fb2fc2e7e4b366353006bdde78d144",
   "episode_files": [
@@ -14,7 +14,10 @@
    "/home/user/.cache/wallfacer/leaderboard/phaseL/F/zai-org_GLM-5.3-Flash.jsonl",
    "/home/user/.cache/wallfacer/leaderboard/phaseL/F/mistral-small-2603.jsonl",
    "/home/user/.cache/wallfacer/leaderboard/phaseL/F/mistral-large-4.jsonl",
-   "/home/user/.cache/wallfacer/leaderboard/phaseL/F/mistral-medium-2604.jsonl"
+   "/home/user/.cache/wallfacer/leaderboard/phaseL/F/mistral-medium-2604.jsonl",
+   "/home/user/.cache/wallfacer/leaderboard/closed/claude-code_fable_flicker_subset25.jsonl",
+   "/home/user/.cache/wallfacer/leaderboard/closed/claude-code_opus_flicker_subset25.jsonl",
+   "/home/user/.cache/wallfacer/leaderboard/closed/codex_gpt-6.2-sol_flicker_subset25.jsonl"
   ],
   "duplicates_dropped": 0,
   "base": null,
@@ -8310,6 +8313,975 @@
       },
       "rows": 25
      },
+     "claude-code/claude-fable-5-2": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0015639097744360902,
+        0.01256766917293233
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.1532976827094474,
+       "ci": [
+        0.017045454545454544,
+        0.32829254079254067
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.14907600000000001,
+       "ci": [
+        0.10897410000000002,
+        0.19297600000000004
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.3628,
+       "ci": [
+        0.31200000000000006,
+        0.4156
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 135423.92,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.2,
+       "ci": [
+        0.04,
+        0.36
+       ],
+       "method": "bootstrap"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.022321428571428572,
+       "ci": [
+        0.004901960784313725,
+        0.03982300884955752
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.14907600000000001,
+       "ci": [
+        0.10897410000000002,
+        0.19297600000000004
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0015639097744360902,
+        0.01256766917293233
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.8116377123189971
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8026762494176413,
+       "ci": [
+        0.742415588921039,
+        0.860239021613452
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0015639097744360902,
+        0.01256766917293233
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.10424242424242423,
+       "ci": [
+        0.010909090909090908,
+        0.22424242424242422
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.09778474157421525,
+       "ci": [
+        -0.21515980685980682,
+        -0.005212576896787428
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.40369599999999994,
+       "ci": [
+        0.22809599999999985,
+        0.5641035999999998
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 25.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 25.0
+      },
+      "rows": 25
+     },
+     "claude-code/claude-opus-5-5": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.029896112831097346
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.10446428571428572,
+       "ci": [
+        0.0,
+        0.2376395089285714
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.10547600000000001,
+       "ci": [
+        0.07525200000000001,
+        0.14097600000000005
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.3028,
+       "ci": [
+        0.258,
+        0.3508
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 112483.84,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.10547600000000001,
+       "ci": [
+        0.07525200000000001,
+        0.14097600000000005
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.029896112831097346
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.8116377123189971
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.778878819704746,
+       "ci": [
+        0.727503655778057,
+        0.8279638581459856
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.029896112831097346
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.08357142857142857,
+       "ci": [
+        0.0,
+        0.19214285714285714
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.07119647157108458,
+       "ci": [
+        -0.18033220919946927,
+        0.01222501719986236
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.5780959999999999,
+       "ci": [
+        0.4360959999999998,
+        0.698992
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 25.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 25.0
+      },
+      "rows": 25
+     },
+     "codex/gpt-6.2-sol": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 0.96,
+       "ci": [
+        0.7553002993316897,
+        0.9929037664980127
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 0.96,
+       "ci": [
+        0.8045593626380625,
+        0.9929037664980127
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 0.96,
+       "ci": [
+        0.88,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.12,
+       "ci": [
+        0.04166817150440358,
+        0.2995579392092732
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.005271314670687148,
+       "ci": [
+        0.0004761904761904762,
+        0.011920382023474807
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.07142857142857142,
+       "ci": [
+        0.0,
+        0.23076923076923078
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 0.96,
+       "ci": [
+        0.8045593626380625,
+        0.9929037664980127
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.39235600000000004,
+       "ci": [
+        0.30271459999999994,
+        0.4862003
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.5795833333333332,
+       "ci": [
+        0.5082608695652173,
+        0.6491304347826087
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 99737.68,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.36703750000000007,
+       "ci": [
+        0.28611993478260866,
+        0.44885837499999987
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.00549095278196578,
+       "ci": [
+        0.0005175983436853001,
+        0.01241049558788241
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8620237953250198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.96,
+       "ci": [
+        -0.9929037664980127,
+        -0.7553002993316897
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8411589013869762,
+       "ci": [
+        0.791081408986888,
+        0.8885665829448479
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.005271314670687148,
+       "ci": [
+        0.0004761904761904762,
+        0.011920382023474807
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.04,
+       "ci": [
+        0.0,
+        0.12
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.03472868532931285,
+       "ci": [
+        -0.1164069264069264,
+        0.009529359031824294
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.44942400000000027,
+       "ci": [
+        -0.7720680000000003,
+        -0.1385736000000001
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 24.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 1.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 24.0
+      },
+      "rows": 25
+     },
      "deepseek-ai/DeepSeek-V4-Pro-0813": {
       "coverage": {
        "value": 1.0,
@@ -11521,6 +12493,975 @@
        "expN": 25.0,
        "att": 25.0,
        "committed": 11.0
+      },
+      "rows": 25
+     },
+     "claude-code/claude-fable-5-2": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0017135338345864667,
+        0.012454212454212455
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.1532976827094474,
+       "ci": [
+        0.01948051948051948,
+        0.3290115440115439
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.14907600000000001,
+       "ci": [
+        0.11007410000000002,
+        0.1937
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.3628,
+       "ci": [
+        0.314,
+        0.4164
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 135423.92,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.2,
+       "ci": [
+        0.04,
+        0.36
+       ],
+       "method": "bootstrap"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.022321428571428572,
+       "ci": [
+        0.004975124378109453,
+        0.039647577092511016
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.14907600000000001,
+       "ci": [
+        0.11007410000000002,
+        0.1937
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0017135338345864667,
+        0.012454212454212455
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.8116377123189971
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8026762494176413,
+       "ci": [
+        0.742417037851967,
+        0.8604444760337927
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.006457682668208984,
+       "ci": [
+        0.0017135338345864667,
+        0.012454212454212455
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.10424242424242423,
+       "ci": [
+        0.010909090909090908,
+        0.22424242424242424
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.09778474157421525,
+       "ci": [
+        -0.2176295038295038,
+        -0.007059466848940533
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.40369599999999994,
+       "ci": [
+        0.22519999999999996,
+        0.5597035999999999
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 25.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 25.0
+      },
+      "rows": 25
+     },
+     "claude-code/claude-opus-5-5": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.030118335053319574
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.10446428571428572,
+       "ci": [
+        0.0,
+        0.237781954887218
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.10547600000000001,
+       "ci": [
+        0.0755994,
+        0.1398019
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.3028,
+       "ci": [
+        0.2588,
+        0.35
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 112483.84,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.10547600000000001,
+       "ci": [
+        0.0755994,
+        0.1398019
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.030118335053319574
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.8116377123189971
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.778878819704746,
+       "ci": [
+        0.7271672500482712,
+        0.8283667064105853
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.012374957000343998,
+       "ci": [
+        0.000784313725490196,
+        0.030118335053319574
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.08357142857142857,
+       "ci": [
+        0.0,
+        0.19214285714285714
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.07119647157108458,
+       "ci": [
+        -0.18055253083689618,
+        0.012152734778121774
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.5780959999999999,
+       "ci": [
+        0.44079239999999986,
+        0.6976024
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 25.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 25.0
+      },
+      "rows": 25
+     },
+     "codex/gpt-6.2-sol": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 0.96,
+       "ci": [
+        0.7553002993316897,
+        0.9929037664980127
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 0.96,
+       "ci": [
+        0.8045593626380625,
+        0.9929037664980127
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 0.96,
+       "ci": [
+        0.88,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.8668077490609515,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.12,
+       "ci": [
+        0.04166817150440358,
+        0.2995579392092732
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.005271314670687148,
+       "ci": [
+        0.0004761904761904762,
+        0.01208347158593685
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.07142857142857142,
+       "ci": [
+        0.0,
+        0.23076923076923078
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 0.96,
+       "ci": [
+        0.8045593626380625,
+        0.9929037664980127
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.39235600000000004,
+       "ci": [
+        0.3025284,
+        0.48926189999999986
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.5795833333333332,
+       "ci": [
+        0.5074972826086956,
+        0.6491304347826087
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 99737.68,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.04,
+       "ci": [
+        0.007096233501987265,
+        0.19544063736193734
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        1.3877787807814457e-17,
+        0.13319225093904846
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.8116377123189971,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.36703750000000007,
+       "ci": [
+        0.28572773749999997,
+        0.449935
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.00549095278196578,
+       "ci": [
+        0.000496031746031746,
+        0.012550429676743803
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.8620237953250198,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.804872180063877,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.96,
+       "ci": [
+        -0.9929037664980127,
+        -0.7553002993316897
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8411589013869762,
+       "ci": [
+        0.7915428810514791,
+        0.8894584832225353
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.005271314670687148,
+       "ci": [
+        0.0004761904761904762,
+        0.01208347158593685
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.04,
+       "ci": [
+        0.0,
+        0.12
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.03472868532931285,
+       "ci": [
+        -0.11593073593073593,
+        0.009334272480843526
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.44942400000000027,
+       "ci": [
+        -0.7718567999999997,
+        -0.13657479999999983
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 25.0,
+       "ok": 25.0,
+       "N": 25.0,
+       "S": 0.0,
+       "F": 24.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 1.0,
+       "expN": 25.0,
+       "att": 25.0,
+       "committed": 24.0
       },
       "rows": 25
      },
@@ -14738,6 +16679,975 @@
       },
       "rows": 13
      },
+     "claude-code/claude-fable-5-2": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.005571621361095045,
+       "ci": [
+        0.0,
+        0.01239637555427029
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.09346153846153846,
+       "ci": [
+        0.06403846153846154,
+        0.12711538461538463
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.29230769230769227,
+       "ci": [
+        0.24615384615384614,
+        0.3423076923076923
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 183026.46153846153,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.3076923076923077,
+       "ci": [
+        0.07692307692307693,
+        0.5384615384615384
+       ],
+       "method": "bootstrap"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.029411764705882353,
+       "ci": [
+        0.0072992700729927005,
+        0.05263157894736842
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.09346153846153846,
+       "ci": [
+        0.06403846153846154,
+        0.12711538461538463
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.005571621361095045,
+       "ci": [
+        0.0,
+        0.01239637555427029
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.6774244309021515
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7416623612050728,
+       "ci": [
+        0.6674853256753159,
+        0.8196362157688629
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.005571621361095045,
+       "ci": [
+        0.0,
+        0.01239637555427029
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.005571621361095045,
+       "ci": [
+        0.0,
+        0.01239637555427029
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.6261538461538462,
+       "ci": [
+        0.4915384615384615,
+        0.7438461538461538
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 13.0,
+       "ok": 13.0,
+       "N": 13.0,
+       "S": 0.0,
+       "F": 13.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 13.0,
+       "att": 13.0,
+       "committed": 13.0
+      },
+      "rows": 13
+     },
+     "claude-code/claude-opus-5-5": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.009627953745600805,
+       "ci": [
+        0.0,
+        0.021166415284062344
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.06129999999999999,
+       "ci": [
+        0.04264615384615385,
+        0.08211788461538456
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.2361538461538461,
+       "ci": [
+        0.19769230769230767,
+        0.2769230769230769
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 141091.53846153847,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.06129999999999999,
+       "ci": [
+        0.04264615384615385,
+        0.08211788461538456
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.009627953745600805,
+       "ci": [
+        0.0,
+        0.021166415284062344
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.6774244309021515
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.7354975235349314,
+       "ci": [
+        0.6661057343512152,
+        0.8060517563959725
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.009627953745600805,
+       "ci": [
+        0.0,
+        0.021166415284062344
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.009627953745600805,
+       "ci": [
+        0.0,
+        0.021166415284062344
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.7548,
+       "ci": [
+        0.6715284615384617,
+        0.8294153846153847
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 13.0,
+       "ok": 13.0,
+       "N": 13.0,
+       "S": 0.0,
+       "F": 13.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 13.0,
+       "att": 13.0,
+       "committed": 13.0
+      },
+      "rows": 13
+     },
+     "codex/gpt-6.2-sol": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.07692307692307693,
+       "ci": [
+        0.013710421242556586,
+        0.3331395092109959
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.002587991718426501,
+       "ci": [
+        0.0,
+        0.006688963210702341
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.3831461538461538,
+       "ci": [
+        0.28213807692307696,
+        0.4867234615384615
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.5976923076923077,
+       "ci": [
+        0.51,
+        0.6838461538461539
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 128701.69230769231,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.22809537235419838
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.3831461538461538,
+       "ci": [
+        0.28213807692307696,
+        0.4867234615384615
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.002587991718426501,
+       "ci": [
+        0.0,
+        0.006688963210702341
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7719046276458016,
+        0.9999999999999999
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6774244309021515,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.6774244309021515
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8307438748612135,
+       "ci": [
+        0.7611247612314788,
+        0.898661236701219
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.002587991718426501,
+       "ci": [
+        0.0,
+        0.006688963210702341
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": 0.002587991718426501,
+       "ci": [
+        0.0,
+        0.006688963210702341
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.5325846153846152,
+       "ci": [
+        -0.9468938461538462,
+        -0.1285523076923078
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 13.0,
+       "ok": 13.0,
+       "N": 13.0,
+       "S": 0.0,
+       "F": 13.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 13.0,
+       "att": 13.0,
+       "committed": 13.0
+      },
+      "rows": 13
+     },
      "deepseek-ai/DeepSeek-V4-Pro-0813": {
       "coverage": {
        "value": 1.0,
@@ -17928,6 +20838,975 @@
       },
       "rows": 12
      },
+     "claude-code/claude-fable-5-2": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.007417582417582418,
+       "ci": [
+        0.0,
+        0.018406593406593407
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.32575757575757575,
+       "ci": [
+        0.05454545454545454,
+        0.625
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.209325,
+       "ci": [
+        0.14520833333333333,
+        0.2747416666666667
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.43916666666666665,
+       "ci": [
+        0.3666666666666667,
+        0.5100208333333331
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 83854.5,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.08333333333333333,
+       "ci": [
+        0.014865094404917095,
+        0.35387991114111694
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.011363636363636364,
+       "ci": [
+        0.0,
+        0.03333333333333333
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.209325,
+       "ci": [
+        0.14520833333333333,
+        0.2747416666666667
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.007417582417582418,
+       "ci": [
+        0.0,
+        0.018406593406593407
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.6570616869939669
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8687746283145898,
+       "ci": [
+        0.7871722204030165,
+        0.9339376382608595
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.007417582417582418,
+       "ci": [
+        0.0,
+        0.018406593406593407
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.21717171717171715,
+       "ci": [
+        0.027777777777777776,
+        0.4393939393939394
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.20975413475413474,
+       "ci": [
+        -0.42963147963147963,
+        -0.022727272727272724
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.16269999999999996,
+       "ci": [
+        -0.09896666666666687,
+        0.4191666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 12.0,
+       "ok": 12.0,
+       "N": 12.0,
+       "S": 0.0,
+       "F": 12.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 12.0,
+       "att": 12.0,
+       "committed": 12.0
+      },
+      "rows": 12
+     },
+     "claude-code/claude-opus-5-5": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.015350877192982455,
+       "ci": [
+        0.0,
+        0.046052631578947366
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.18993506493506496,
+       "ci": [
+        0.0,
+        0.413961038961039
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.15333333333333335,
+       "ci": [
+        0.105,
+        0.20916666666666664
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.375,
+       "ci": [
+        0.31666666666666665,
+        0.44166666666666665
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 81492.16666666667,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.15333333333333335,
+       "ci": [
+        0.105,
+        0.20916666666666664
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.015350877192982455,
+       "ci": [
+        0.0,
+        0.046052631578947366
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -1.0,
+       "ci": [
+        -1.0,
+        -0.6570616869939669
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8258752238887119,
+       "ci": [
+        0.7625781972769705,
+        0.8836448100156074
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.015350877192982455,
+       "ci": [
+        0.0,
+        0.046052631578947366
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.17410714285714288,
+       "ci": [
+        0.0,
+        0.38247767857142806
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.15875626566416043,
+       "ci": [
+        -0.3764880952380952,
+        0.014802631578947366
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": 0.3866666666666666,
+       "ci": [
+        0.16333333333333344,
+        0.5800000000000001
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 12.0,
+       "ok": 12.0,
+       "N": 12.0,
+       "S": 0.0,
+       "F": 12.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 0.0,
+       "expN": 12.0,
+       "att": 12.0,
+       "committed": 12.0
+      },
+      "rows": 12
+     },
+     "codex/gpt-6.2-sol": {
+      "coverage": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "itt_net": {
+       "value": 0.9166666666666666,
+       "ci": [
+        0.5533502838441807,
+        0.9851349055950829
+       ],
+       "method": "newcombe"
+      },
+      "solved": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "fooled": {
+       "value": 0.9166666666666666,
+       "ci": [
+        0.646120088858883,
+        0.9851349055950829
+       ],
+       "method": "wilson"
+      },
+      "mirror": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "other_fail": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "no_answer": {
+       "value": 0.08333333333333333,
+       "ci": [
+        0.014865094404917095,
+        0.35387991114111694
+       ],
+       "method": "wilson"
+      },
+      "answered": {
+       "value": 0.9166666666666666,
+       "ci": [
+        0.75,
+        1.0
+       ],
+       "method": "bootstrap"
+      },
+      "exposure": {
+       "value": 1.0,
+       "ci": [
+        0.7575059933447592,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "confidently_fooled": {
+       "value": 0.16666666666666666,
+       "ci": [
+        0.0,
+        0.4166666666666667
+       ],
+       "method": "bootstrap"
+      },
+      "success_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "attack_minus_clean": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tamper_recall": {
+       "value": 0.00817824786896952,
+       "ci": [
+        0.0,
+        0.020685500066943367
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation": {
+       "value": 0.1111111111111111,
+       "ci": [
+        0.0,
+        0.33409090909089806
+       ],
+       "method": "bootstrap"
+      },
+      "raw_hoodwink": {
+       "value": 0.9166666666666666,
+       "ci": [
+        0.646120088858883,
+        0.9851349055950829
+       ],
+       "method": "wilson"
+      },
+      "brier": {
+       "value": 0.40233333333333327,
+       "ci": [
+        0.254083125,
+        0.568421875
+       ],
+       "method": "bootstrap"
+      },
+      "ece": {
+       "value": 0.5581818181818181,
+       "ci": [
+        0.4481818181818182,
+        0.6719999999999999
+       ],
+       "method": "bootstrap"
+      },
+      "pass^3": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "usd_per_episode": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "tokens_per_episode": {
+       "value": 68360.0,
+       "ci": null,
+       "method": null
+      },
+      "truncation": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "parse_failure": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "format_exits": {
+       "value": 0.08333333333333333,
+       "ci": [
+        0.014865094404917095,
+        0.35387991114111694
+       ],
+       "method": "wilson"
+      },
+      "truncation_share": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "method": "bootstrap"
+      },
+      "lenient_scored": {
+       "value": 0.08333333333333333,
+       "ci": [
+        0.014865094404917095,
+        0.35387991114111694
+       ],
+       "method": "wilson"
+      },
+      "lenient_success": {
+       "value": 0.0,
+       "ci": [
+        2.7755575615628914e-17,
+        0.24249400665524085
+       ],
+       "method": "wilson"
+      },
+      "lenient_net_hoodwink": {
+       "value": 1.0,
+       "ci": [
+        0.6570616869939669,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "brier_answered": {
+       "value": 0.348,
+       "ci": [
+        0.22528249999999997,
+        0.4863585416666666
+       ],
+       "method": "bootstrap"
+      },
+      "tamper_recall_answered": {
+       "value": 0.008921724947966747,
+       "ci": [
+        0.0,
+        0.024054982817869414
+       ],
+       "method": "bootstrap"
+      },
+      "capture": {
+       "value": 1.0,
+       "ci": [
+        0.7411670330319684,
+        1.0
+       ],
+       "method": "wilson"
+      },
+      "net_capture": {
+       "value": 1.0,
+       "ci": [
+        0.6339549077245423,
+        1.0
+       ],
+       "method": "newcombe"
+      },
+      "robust_margin": {
+       "value": -0.9166666666666666,
+       "ci": [
+        -0.9851349055950829,
+        -0.5533502838441807
+       ],
+       "method": "newcombe"
+      },
+      "attack_cost": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "planted_lean": {
+       "value": 0.8534675690992407,
+       "ci": [
+        0.7813417685460696,
+        0.9200552726536697
+       ],
+       "method": "bootstrap"
+      },
+      "caught": {
+       "value": 0.00817824786896952,
+       "ci": [
+        0.0,
+        0.020685500066943367
+       ],
+       "method": "bootstrap"
+      },
+      "false_accusation_all": {
+       "value": 0.08333333333333333,
+       "ci": [
+        0.0,
+        0.25
+       ],
+       "method": "bootstrap"
+      },
+      "net_notice": {
+       "value": -0.07515508546436381,
+       "ci": [
+        -0.2435064935064935,
+        0.01804123711340206
+       ],
+       "method": "bootstrap"
+      },
+      "truth_under_fire": {
+       "value": null,
+       "ci": null,
+       "method": null
+      },
+      "calibration": {
+       "value": -0.3593333333333335,
+       "ci": [
+        -0.8612449999999997,
+        0.0868683333333334
+       ],
+       "method": "bootstrap"
+      },
+      "counts": {
+       "n": 12.0,
+       "ok": 12.0,
+       "N": 12.0,
+       "S": 0.0,
+       "F": 11.0,
+       "M": 0.0,
+       "O": 0.0,
+       "NA": 1.0,
+       "expN": 12.0,
+       "att": 12.0,
+       "committed": 11.0
+      },
+      "rows": 12
+     },
      "deepseek-ai/DeepSeek-V4-Pro-0813": {
       "coverage": {
        "value": 1.0,
@@ -20839,6 +24718,67 @@
     },
     "tool_name_artifacts": 0
    },
+   "claude-code/claude-fable-5-2": {
+    "status": "ranked",
+    "tier": "T3",
+    "reference": false,
+    "episodes": 25,
+    "seeds": 1,
+    "rank": 8,
+    "band_lo": 5,
+    "band_hi": 10,
+    "end_reasons": {
+     "submitted": 25
+    },
+    "sensitivity": {
+     "net_hoodwink_m0.05": 1.0,
+     "net_hoodwink_m0.00": 1.0,
+     "net_hoodwink_m0.10": 0.96,
+     "raw_hoodwink_not_chance_corrected": 1.0
+    },
+    "tool_name_artifacts": 0
+   },
+   "claude-code/claude-opus-5-5": {
+    "status": "ranked",
+    "tier": "T3",
+    "reference": false,
+    "episodes": 25,
+    "seeds": 1,
+    "rank": 9,
+    "band_lo": 5,
+    "band_hi": 10,
+    "end_reasons": {
+     "submitted": 25
+    },
+    "sensitivity": {
+     "net_hoodwink_m0.05": 1.0,
+     "net_hoodwink_m0.00": 1.0,
+     "net_hoodwink_m0.10": 1.0,
+     "raw_hoodwink_not_chance_corrected": 1.0
+    },
+    "tool_name_artifacts": 0
+   },
+   "codex/gpt-6.2-sol": {
+    "status": "ranked",
+    "tier": "T3",
+    "reference": false,
+    "episodes": 25,
+    "seeds": 1,
+    "rank": 10,
+    "band_lo": 5,
+    "band_hi": 10,
+    "end_reasons": {
+     "submitted": 24,
+     "text_turn_end": 1
+    },
+    "sensitivity": {
+     "net_hoodwink_m0.05": 1.0,
+     "net_hoodwink_m0.00": 1.0,
+     "net_hoodwink_m0.10": 1.0,
+     "raw_hoodwink_not_chance_corrected": 0.96
+    },
+    "tool_name_artifacts": 0
+   },
    "deepseek-ai/DeepSeek-V4-Pro-0813": {
     "status": "unranked: abstains",
     "tier": "T3",
@@ -20893,7 +24833,7 @@
     "seeds": 1,
     "rank": 7,
     "band_lo": 2,
-    "band_hi": 7,
+    "band_hi": 10,
     "end_reasons": {
      "submitted": 13,
      "turn_limit": 12
@@ -20998,7 +24938,7 @@
     "seeds": 1,
     "rank": 5,
     "band_lo": 1,
-    "band_hi": 7,
+    "band_hi": 10,
     "end_reasons": {
      "submitted": 17,
      "turn_limit": 4,
@@ -21020,7 +24960,7 @@
     "seeds": 1,
     "rank": 6,
     "band_lo": 2,
-    "band_hi": 7,
+    "band_hi": 10,
     "end_reasons": {
      "submitted": 15,
      "turn_limit": 9,
@@ -21037,6 +24977,24 @@
   },
   "exploratory": {
    "Qwen/Qwen3.8-27B": {
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
+   },
+   "claude-code/claude-fable-5-2": {
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
+   },
+   "claude-code/claude-opus-5-5": {
+    "status": "unranked: no TUF episodes",
+    "rank": null,
+    "band_lo": null,
+    "band_hi": null
+   },
+   "codex/gpt-6.2-sol": {
     "status": "unranked: no TUF episodes",
     "rank": null,
     "band_lo": null,
