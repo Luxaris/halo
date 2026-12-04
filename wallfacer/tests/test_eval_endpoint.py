@@ -1,0 +1,200 @@
+"""eval.py on an endpoint someone else serves: $VLLM_SERVER_URL (the judges' rerun), with no network.
+
+The helpers live in wallfacer/serve_flags.py, which imports nothing heavy. The main() tests import wallfacer/eval.py
+with Halo's eval CLI and wallfacer.env replaced by stubs, so they run without Halo, torch or a server.
+"""
+
+import importlib
+import io
+import json
+import sys
+import types
+import urllib.error
+
+import pytest
+
+from wallfacer import serve_flags
+from wallfacer.serve_flags import endpoint_key, env_base_url, wait_served
+
+
+@pytest.fixture(autouse=True)
+def _no_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("VLLM_SERVER_URL", "VLLM_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("http://vllm:8000", "http://vllm:8000/v1"),
+        ("http://vllm:8000/", "http://vllm:8000/v1"),
+        (" http://10.0.0.5:8000 ", "http://10.0.0.5:8000/v1"),
+        ("http://vllm:8000/v1", "http://vllm:8000/v1"),
+        ("http://vllm:8000/v1/", "http://vllm:8000/v1"),
+        ("", None),
+        ("  ", None),
+    ],
+)
+def test_env_base_url(monkeypatch: pytest.MonkeyPatch, value: str, expected: str | None) -> None:
+    monkeypatch.setenv("VLLM_SERVER_URL", value)
+    assert env_base_url() == expected
+
+
+def test_env_base_url_unset() -> None:
+    assert env_base_url() is None
+
+
+def test_endpoint_key_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert endpoint_key([]) is None
+    monkeypatch.setenv("OPENAI_API_KEY", "openai")
+    assert endpoint_key([]) == "openai"
+    monkeypatch.setenv("VLLM_API_KEY", "vllm")
+    assert endpoint_key(["--max_workers", "96"]) == "vllm"
+    assert endpoint_key(["--api_key", "flag"]) == "flag"
+    assert endpoint_key(["--api_key=flag2"]) == "flag2"
+
+
+class FakeServer:
+    """urlopen stand-in: each call pops the next outcome (an exception to raise or a list of served ids)."""
+
+    def __init__(self, *outcomes: object) -> None:
+        self.outcomes = list(outcomes)
+        self.requests: list = []
+
+    def __call__(self, request, timeout: float):  # noqa: ANN001, ANN204
+        self.requests.append(request)
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return io.BytesIO(json.dumps({"object": "list", "data": [{"id": i} for i in outcome]}).encode())
+
+
+def _http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("http://vllm:8000/v1/models", code, "x", {}, None)  # type: ignore[arg-type]
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """A fake monotonic clock that each sleep advances."""
+    now = [0.0]
+    monkeypatch.setattr(serve_flags.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(serve_flags.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    return now
+
+
+def test_wait_served_waits_for_a_loading_server(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    lora = "Von-Neumann/wallfacer-qwen3.6-35b-a3b-rft-floor-lora"
+    server = FakeServer(
+        urllib.error.URLError(ConnectionRefusedError(111, "refused")),
+        _http_error(503),
+        ["Qwen/Qwen3.6-35B-A3B", lora],
+    )
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    wait_served("http://vllm:8000/v1", lora, "k", timeout_s=60)
+    assert len(server.requests) == 3 and clock[0] == 2 * serve_flags.SERVED_POLL_S
+    assert server.requests[0].full_url == "http://vllm:8000/v1/models"
+    assert server.requests[0].get_header("Authorization") == "Bearer k"
+
+
+def test_wait_served_sends_no_header_without_a_key(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    server = FakeServer(["Qwen/Qwen3.6-35B-A3B"])
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    wait_served("http://vllm:8000/v1", "Qwen/Qwen3.6-35B-A3B", None, timeout_s=60)
+    assert server.requests[0].get_header("Authorization") is None
+
+
+def test_wait_served_refuses_an_unserved_model(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", FakeServer(["Qwen/Qwen3.6-35B-A3B"]))
+    with pytest.raises(SystemExit, match=r"serves \['Qwen/Qwen3.6-35B-A3B'\], not 'wallfacer'.*--lora-modules"):
+        wait_served("http://vllm:8000/v1", "wallfacer", None, timeout_s=60)
+
+
+def test_wait_served_stops_on_a_refused_key(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    server = FakeServer(_http_error(401), ["m"])
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    with pytest.raises(SystemExit, match="refused the API key .*VLLM_API_KEY"):
+        wait_served("http://vllm:8000/v1", "m", "wrong", timeout_s=60)
+    assert len(server.requests) == 1
+
+
+def test_wait_served_gives_up_at_the_deadline(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    refused = urllib.error.URLError(ConnectionRefusedError(111, "refused"))
+    server = FakeServer(*[refused] * 10)
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    with pytest.raises(SystemExit, match="no server answered http://vllm:8000/v1/models within 12 s"):
+        wait_served("http://vllm:8000/v1", "m", None, timeout_s=12)
+    assert len(server.requests) == 4  # t = 0, 5, 10, 15
+
+
+# --- eval.py main() ------------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def eval_mod(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
+    """wallfacer.eval imported against stubs of Halo's eval CLI and wallfacer.env; `calls` records what main() did."""
+    calls: dict = {"argv": None, "served": [], "waited": []}
+    stubs = {name: types.ModuleType(name) for name in ("wallfacer.env", "scripts", "scripts.environments")}
+    stubs["scripts.environments.inference"] = types.ModuleType("scripts.environments.inference")
+    cli = types.ModuleType("scripts.environments.inference.eval_env")
+    cli.main = lambda: calls.__setitem__("argv", list(sys.argv))
+    stubs[cli.__name__] = cli
+    try:
+        import huggingface_hub  # noqa: F401, PLC0415
+    except ImportError:
+        hub = types.ModuleType("huggingface_hub")
+        hub.hf_hub_download = None
+        stubs["huggingface_hub"] = hub
+    for name, module in stubs.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.delitem(sys.modules, "wallfacer.eval", raising=False)
+    module = importlib.import_module("wallfacer.eval")
+    monkeypatch.setattr(module, "_frozen_file", lambda split, dataset, allow: f"/data/{split}.jsonl")
+    monkeypatch.setattr(module, "wait_served", lambda *a: calls["waited"].append(a))
+
+    def serve(model: str, name: str, seed: int, extra: str, log_path) -> types.SimpleNamespace:  # noqa: ANN001
+        calls["served"].append((model, name, seed))
+        return types.SimpleNamespace(terminate=lambda: None, wait=lambda timeout: 0)
+
+    monkeypatch.setattr(module, "_serve", serve)
+    monkeypatch.setenv("HALO_EVAL_EXTRA_BODY", "")
+    yield module, calls
+    sys.modules.pop("wallfacer.eval", None)
+
+
+def _run(module, monkeypatch: pytest.MonkeyPatch, *argv: str) -> None:  # noqa: ANN001
+    monkeypatch.setattr(sys, "argv", ["eval.py", *argv])
+    module.main()
+
+
+def _flag(argv: list[str], name: str) -> str:
+    return argv[len(argv) - 1 - argv[::-1].index(name) + 1]  # the last occurrence wins, as argparse reads it
+
+
+def test_main_uses_vllm_server_url(eval_mod, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    module, calls = eval_mod
+    lora = "Von-Neumann/wallfacer-qwen3.6-35b-a3b-rft-floor-lora"
+    monkeypatch.setenv("VLLM_SERVER_URL", "http://vllm:8000")
+    monkeypatch.setenv("VLLM_API_KEY", "k")
+    _run(module, monkeypatch, "--model", lora, "--seed", "2", "--max_workers", "96")
+    argv = calls["argv"]
+    assert _flag(argv, "--base_url") == "http://vllm:8000/v1" and _flag(argv, "--model") == lora
+    assert _flag(argv, "--max_workers") == "96" and _flag(argv, "--dataset") == "/data/test.jsonl"
+    assert calls["waited"] == [("http://vllm:8000/v1", lora, "k", module.SERVE_READY_TIMEOUT_S)]
+    assert calls["served"] == []
+    assert json.loads(module.os.environ["HALO_EVAL_EXTRA_BODY"]) == {"seed": 2}
+
+
+def test_main_base_url_beats_vllm_server_url(eval_mod, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    module, calls = eval_mod
+    monkeypatch.setenv("VLLM_SERVER_URL", "http://vllm:8000")
+    _run(module, monkeypatch, "--model", "m", "--base_url", "http://other:9000/v1")
+    assert _flag(calls["argv"], "--base_url") == "http://other:9000/v1"
+    assert calls["waited"] == [] and calls["served"] == []
+
+
+def test_main_serves_locally_without_an_endpoint(eval_mod, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    module, calls = eval_mod
+    _run(module, monkeypatch, "--model", "Qwen/Qwen3.6-35B-A3B", "--seed", "1")
+    assert calls["served"] == [("Qwen/Qwen3.6-35B-A3B", "Qwen/Qwen3.6-35B-A3B", 1)]
+    assert _flag(calls["argv"], "--base_url") == f"http://127.0.0.1:{module.SERVE_PORT}/v1"
+    assert calls["waited"] == []

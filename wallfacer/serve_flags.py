@@ -15,9 +15,19 @@ force_chat_template: true; resolved from the repo root, not the cwd) and --moe-b
 server. The config sets no reasoning_effort, so no --default-chat-template-kwargs. Flags that do not change inputs or
 outputs stay out: --weight-transfer-config, --return-tokens-as-token-ids, --logprobs-mode (training-side log-prob
 plumbing) and --enable-prefix-caching (a cache).
+
+An endpoint someone else serves (the judges' rerun, finetune.eval_command): $VLLM_SERVER_URL is Halo's name for a live
+vLLM server (docker-compose.vllm.yml, the Makefile), the server root such as http://vllm:8000. env_base_url turns it
+into the OpenAI base URL eval_env takes, and wait_served holds the eval until that server lists the model, so an
+eval started next to a server that is still loading waits for it instead of scoring connection errors as failures.
 """
 
+import json
+import os
 import re
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -49,3 +59,57 @@ def serve_flags(model: str) -> list[str]:
         if re.search(pattern, name):
             return list(args)
     raise SystemExit(f"no known vLLM tool/reasoning parser for {model!r}: serve it yourself and pass --base_url")
+
+
+SERVER_URL_ENV = "VLLM_SERVER_URL"
+SERVED_POLL_S = 5.0
+
+
+def env_base_url() -> str | None:
+    """$VLLM_SERVER_URL as an OpenAI base URL (a URL already ending in /v1 is kept); None when unset or empty."""
+    url = os.environ.get(SERVER_URL_ENV, "").strip().rstrip("/")
+    if not url:
+        return None
+    return url if url.endswith("/v1") else f"{url}/v1"
+
+
+def endpoint_key(argv: list[str]) -> str | None:
+    """The API key eval_env will send: an explicit --api_key in `argv`, else Halo's default order (VLLM_API_KEY, then
+    OPENAI_API_KEY; halo.inference.endpoints.resolve_local_api_key). None means a keyless server."""
+    for i, arg in enumerate(argv):
+        if arg == "--api_key" and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith("--api_key="):
+            return arg.split("=", 1)[1]
+    return os.environ.get("VLLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or None
+
+
+def wait_served(base_url: str, model: str, api_key: str | None, timeout_s: float) -> None:
+    """Poll `base_url`/models until the server answers, then require `model` among the names it serves (for a LoRA,
+    the name its --lora-modules gives the adapter). Exits on a refused key, on a server that never answers within
+    `timeout_s`, or on a model it does not serve, naming the ones it does."""
+    request = urllib.request.Request(f"{base_url}/models")
+    if api_key:
+        request.add_header("Authorization", f"Bearer {api_key}")
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                served = [entry["id"] for entry in json.load(response)["data"]]
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise SystemExit(
+                    f"{base_url} refused the API key (HTTP {e.code}): set VLLM_API_KEY to the server's --api-key"
+                ) from None
+            error: OSError = e
+        except OSError as e:  # connection refused or reset while the server loads
+            error = e
+        if time.monotonic() >= deadline:
+            raise SystemExit(f"no server answered {base_url}/models within {timeout_s:.0f} s (last error: {error})")
+        time.sleep(SERVED_POLL_S)
+    if model not in served:
+        raise SystemExit(
+            f"{base_url} serves {served}, not {model!r}: pass --model one of them (for a LoRA adapter, the name its "
+            "--lora-modules NAME=PATH gives it)"
+        )

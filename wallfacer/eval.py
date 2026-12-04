@@ -1,6 +1,7 @@
 """Score a model on Wallfacer: ONE command, run inside the Halo image (finetune.eval_command).
 
     python wallfacer/eval.py --model <hub-id-or-served-name> --seed 0 [--base_url URL] [--split test]
+    VLLM_SERVER_URL=http://vllm:8000 python -m wallfacer.eval --model <served-name> --seed 0 [...]
 
 It registers environment_type "wallfacer" and runs Halo's own eval CLI (scripts/environments/inference/eval_env.py,
 its main()), so the episode loop, the reply parsing, the report (success@k from outcome/solve_rate) and the
@@ -14,10 +15,14 @@ trajectory files are Halo's.
   (agent-docs/reference/configuration-reference.md). It does not change the episodes. A fixed request seed makes
   the --num_samples copies of a row identical (same prompt, same seed), so --unseeded leaves it out of the body and
   each request samples freshly (RFT rollouts with --num_samples K > 1).
-- Endpoint: --base_url points at any OpenAI-compatible server (OpenRouter, a vLLM server). Without it, the model is
-  served locally with `vllm serve` (needs vLLM, which the Halo vLLM image has and the training image does not); the
-  server gets the same seed and is stopped at exit. OPENROUTER_API_KEY is read from the environment or the repo's
-  .env for an openrouter.ai URL and is never printed.
+- Endpoint, first found: --base_url (any OpenAI-compatible server: OpenRouter, a vLLM server); else $VLLM_SERVER_URL,
+  the root of a vLLM server someone else runs (http://host:8000; /v1 is added), which is how the judges' rerun
+  serves the model; else the model is served locally with `vllm serve` (needs vLLM, which the Halo vLLM image has
+  and the training image does not; the server gets the same seed and is stopped at exit). On $VLLM_SERVER_URL the
+  eval first waits up to SERVE_READY_TIMEOUT_S for the server to list --model in /v1/models and stops if it serves
+  only other names, so a loading server or a wrong name costs no episodes. --model is the name the server serves:
+  the Hub id for a base model, the --lora-modules NAME for an adapter. VLLM_API_KEY is sent if the server has a key.
+  OPENROUTER_API_KEY is read from the environment or the repo's .env for an openrouter.ai URL and is never printed.
 
 Every flag this wrapper does not know is passed on to eval_env.py unchanged (for example --num_samples 8,
 --training_config wallfacer/configs/wallfacer-gptoss20b.yaml, --save_trajectories /tmp/eval.jsonl).
@@ -45,7 +50,7 @@ import wallfacer.env  # noqa: F401  registers "wallfacer" before eval_env resolv
 from scripts.environments.inference.eval_env import main as eval_env_main
 from wallfacer import generate
 from wallfacer.gate0 import read_env_key
-from wallfacer.serve_flags import SERVE_ENV, serve_flags
+from wallfacer.serve_flags import SERVE_ENV, SERVER_URL_ENV, endpoint_key, env_base_url, serve_flags, wait_served
 
 REPO = Path(__file__).resolve().parents[1]
 SERVE_PORT = 8765
@@ -57,7 +62,9 @@ def _parse() -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--model", required=True, help="Served model name, or the Hub id to serve locally.")
     p.add_argument("--seed", type=int, default=0, help="Sampling seed (request body 'seed').")
     p.add_argument("--unseeded", action="store_true", help="Send no request seed, so --num_samples copies differ.")
-    p.add_argument("--base_url", default=None, help="OpenAI-compatible endpoint; omit to serve --model locally.")
+    p.add_argument(
+        "--base_url", default=None, help=f"OpenAI-compatible endpoint; default ${SERVER_URL_ENV}, else serve locally."
+    )
     p.add_argument("--split", default="test", choices=generate.SPLITS, help="Episode split.")
     p.add_argument("--dataset", default=None, help="Hub id or .jsonl; default: the frozen <split>.jsonl.")
     p.add_argument("--num_rows", type=int, default=200, help="Rows to score (eval_env --num_examples).")
@@ -144,6 +151,9 @@ def main() -> None:
         dataset = _frozen_file(args.split, args.dataset, args.allow_unfrozen)
         server = None
         model, base_url = args.model, args.base_url
+        if base_url is None and (base_url := env_base_url()) is not None:
+            print(f"endpoint: {base_url} (${SERVER_URL_ENV}), model {model!r}")  # noqa: T201
+            wait_served(base_url, model, endpoint_key(passthrough), SERVE_READY_TIMEOUT_S)
         if base_url is None:
             model = args.served_model_name or args.model
             server = _serve(args.model, model, args.seed, args.serve_args, tmp / "vllm.log")
