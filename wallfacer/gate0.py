@@ -514,6 +514,18 @@ def split_content(content: Any) -> tuple[str, str]:
     return "".join(text), "".join(reasoning)
 
 
+def request_messages(messages: list[dict], base_url: str) -> list[dict]:
+    """The history as sent to `base_url`. Mistral rejects an assistant message with neither text nor tool calls (a
+    turn cut while still reasoning, whose reasoning stays out of the history): there a single space stands in for the
+    empty text. Every other host gets the history as recorded."""
+    if urlparse(base_url).hostname != "api.mistral.ai":
+        return messages
+    return [
+        {**m, "content": " "} if m["role"] == "assistant" and not m.get("content") and not m.get("tool_calls") else m
+        for m in messages
+    ]
+
+
 class OpenAIModel:
     def __init__(
         self,
@@ -553,7 +565,7 @@ class OpenAIModel:
         cap = self.max_tokens if max_tokens is None else max_tokens
         request = {
             "model": self.model,
-            "messages": messages,
+            "messages": request_messages(messages, str(self.client.base_url)),
             "tools": tools,
             "tool_choice": "auto",
             "temperature": self.temperature,

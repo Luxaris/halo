@@ -744,6 +744,9 @@ def test_split_content_takes_mistral_thinking_chunks_out_of_the_reply(gate0):
     assert gate0.split_content(chunks) == ("Submitting.", "fit two exps")
     assert gate0.split_content("plain") == ("plain", "")
     assert gate0.split_content(None) == ("", "")
+    cut = [{"role": "user", "content": "go"}, {"role": "assistant", "content": ""}, {"role": "user", "content": "nudge"}]
+    assert gate0.request_messages(cut, "https://api.mistral.ai/v1/")[1] == {"role": "assistant", "content": " "}
+    assert gate0.request_messages(cut, "https://openrouter.ai/api/v1") is cut
 
 
 def test_watcher_stops_on_lost_signal_and_eval_plateau_only():
