@@ -111,8 +111,8 @@ def _thread_env() -> dict[str, str]:
 # - openrouter.ai: https://openrouter.ai/api/v1/models (pricing.prompt, pricing.completion).
 # - api.tokenfactory.nebius.com: https://tokenfactory.nebius.com/api/public/models_info
 #   (input_price_per_million_tokens, output_price_per_million_tokens); ids as listed by its /v1/models.
-# - api.openai.com: OpenRouter's pass-through list prices for openai/gpt-6-luna and openai/gpt-6.2-sol (OpenAI has
-#   no price API); ids as listed by its /v1/models.
+# - api.openai.com: https://developers.openai.com/api/docs/pricing (Standard, short context: input, output, cached
+#   input), fetched 2026-12-04; ids as listed by its /v1/models. gpt-6-luna is OpenRouter's pass-through price.
 # - inference.baseten.co: https://inference.baseten.co/v1/models (pricing.prompt, pricing.completion,
 #   pricing.input_cache_read), fetched 2026-12-02 19:20 UTC.
 # - api.mistral.ai: the model cards at https://docs.mistral.ai/models (Input, Output per 1M tokens; every input price
@@ -137,7 +137,8 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
     },
     "api.openai.com": {
         "gpt-6-luna": (0.10, 0.50),
-        "gpt-6.2-sol": (2.00, 10.00),
+        "gpt-6.2-sol": (2.00, 10.00, 0.10),
+        "gpt-6.2-astra": (8.00, 40.00, 0.40),
     },
     "inference.baseten.co": {
         "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": (0.60, 2.40, 0.12),
@@ -553,6 +554,10 @@ class OpenAIModel:
             estimate = estimate_request_tokens(request["messages"], request["tools"], request["max_tokens"])
             event = await self.limiter.acquire(estimate)
         client = self.client.with_options(**options) if options else self.client
+        if urlparse(str(self.client.base_url)).hostname == "api.openai.com":
+            # OpenAI's reasoning models reject max_tokens; max_completion_tokens is the same cap (reasoning included).
+            request = {**request, "max_completion_tokens": request["max_tokens"]}
+            del request["max_tokens"]
         resp = await client.chat.completions.create(**request)
         if event is not None:
             usage = resp.usage
