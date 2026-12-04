@@ -21,7 +21,8 @@ prefix from vLLM on 1 H200, scored here into offline GRPO rows.
   n=K, the rollout's own sampler settings (temperature 1.0, top_p 1.0, top_k -1, min_p 0, repetition_penalty 1.0,
   the <|im_end|> stop id), the turn's max_tokens and thinking_token_budget, and no seed, so the K samples differ.
   --forced-submit M adds M samples per last-turn prefix with tool_choice forced to submit, stored apart in the
-  completions file ("forced_choices"): a ceiling figure that score never reads, so they never become training rows.
+  completions file ("forced_choices"): a ceiling figure the score run here never reads; only a later
+  `branch.py score --forced-positives` adds the solving ones to their groups (side test C).
 - Scoring (here, on CPU): branch.py `score` runs each sampled turn against its prefix's episode state and writes
   rows.jsonl (`{prompt, completions: [[assistant msg]], rewards, tools}`, the input of
   `modal_sft.py --trainer offline-grpo --grpo-rows`), details.jsonl and score.report.json to the stage dir; the

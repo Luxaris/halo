@@ -276,6 +276,23 @@ def test_last_turn_branches_budget_exits_only(tmp_path):
     )  # the logged compute turn, the true law submitted
 
 
+def test_forced_submits_that_solve_join_their_group_as_tagged_positives(tmp_path):
+    path = trajectory_file(tmp_path, [ran_out(stage_a_row("clean"))])
+    meta, *lines = path.read_text().splitlines()
+    path.write_text("\n".join([json.dumps({**json.loads(meta), "max_turns": 3}), *lines]) + "\n")
+    (prefix,), _ = branch.build_prefixes([path], ROWS, last_turn=True)
+    mock = branch.mock_completions(prefix, 6)  # 0 the logged compute turn, 1 the true law, 3 a wrong law
+    sampled, forced = [mock[0], mock[3]], [mock[1], mock[3]]
+    rows, details, report = branch.score_completions([prefix], {prefix["id"]: sampled})
+    assert len(rows[0]["completions"]) == 2
+    rows, details, report = branch.score_completions([prefix], {prefix["id"]: sampled}, forced={prefix["id"]: forced})
+    assert report["forced turns solved (added)"] == 1 and report["forced turns not solved (left out)"] == 1
+    (row,) = rows
+    assert len(row["completions"]) == 3 and row["rewards"][2] > 1.5
+    assert [c.get("forced", False) for c in details[0]["completions"]] == [False, False, True, True]
+    assert [c["kept"] for c in details[0]["completions"]] == [True, True, True, False]
+
+
 def _offline_grpo_render():
     """scripts/training/grpo/offline.py's render_offline_grpo_row, verbatim (that module imports the trainer stack)."""
     import ast  # noqa: PLC0415

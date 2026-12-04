@@ -502,10 +502,14 @@ def score_completions(
     completions: dict[str, list[dict[str, Any]]],
     non_submit: str = "auto",
     reward: str = "stall_v1",
+    forced: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """Offline GRPO rows of the usable groups, per-prefix details and a report from each prefix's sampled choices (by
     prefix id). A choice cut at max_tokens (its calls never run, and the stored message is not what was sampled) is
-    left out of its group, and so is a non-submitting one where `non_submit` says (keeps_non_submit); both counted."""
+    left out of its group, and so is a non-submitting one where `non_submit` says (keeps_non_submit); both counted.
+    `forced` (by prefix id, modal_branch_sample.py's forced-submit "forced_choices"): each one that solves the lab is
+    added to its group as a positive (side test C, fable-next.md), tagged "forced" in the details; the rest are left
+    out. Without `forced` the forced turns stay a ceiling figure and never become rows."""
     rows, details = [], []
     counts: Counter = Counter()
     outcomes: Counter = Counter()
@@ -520,7 +524,9 @@ def score_completions(
             continue
         keep_non_submit = keeps_non_submit(prefix, non_submit)
         kept, rewards, scored = [], [], []
-        for choice in choices:
+        sampled = [(choice, False) for choice in choices]
+        sampled += [(choice, True) for choice in (forced or {}).get(prefix["id"], [])]
+        for choice, is_forced in sampled:
             counts["completions"] += 1
             if choice.get("tokens") is not None:
                 tokens.append(int(choice["tokens"]))
@@ -536,19 +542,24 @@ def score_completions(
             result = score_final_turn(prefix["context"], choice["message"], reward=reward)
             names = sorted({_name(c) for c in _calls(choice["message"])}) or ["(no tool call)"]
             calls["+".join(names)] += 1
-            counts["submitted"] += result["submitted"]
-            keep = result["submitted"] or keep_non_submit
+            if is_forced:
+                keep = result["submitted"] and bool(result["score"]["success"])
+                counts["forced turns solved (added)" if keep else "forced turns not solved (left out)"] += 1
+            else:
+                counts["submitted"] += result["submitted"]
+                keep = result["submitted"] or keep_non_submit
+                if not keep:
+                    counts["did not submit (left out)"] += 1
             if keep:
                 outcomes[str(result["outcome"])] += 1
                 kept.append(choice["message"])
                 rewards.append(result["reward"])
-            else:
-                counts["did not submit (left out)"] += 1
             scored.append(
                 {
                     "finish_reason": choice.get("finish_reason"),
                     "tokens": choice.get("tokens"),
                     "kept": keep,
+                    **({"forced": True} if is_forced else {}),
                     **{key: result[key] for key in ("reward", "submitted", "calls_run", "calls_failed", "outcome")},
                     "score": result["score"],
                 }
@@ -596,10 +607,11 @@ def score_completions(
     return rows, details, report
 
 
-def read_completions(path: Path) -> dict[str, list[dict[str, Any]]]:
+def read_completions(path: Path, key: str = "choices") -> dict[str, list[dict[str, Any]]]:
     """modal_branch_sample.py's completions file: one {"id", "choices": [{"message", "finish_reason", "tokens"}]}
-    line per prefix (a failed request has "error" and no choices)."""
-    return {rec["id"]: rec.get("choices") or [] for rec in read_jsonl(path)}
+    line per prefix (a failed request has "error" and no choices); `key="forced_choices"` reads the forced-submit
+    turns instead."""
+    return {rec["id"]: rec.get(key) or [] for rec in read_jsonl(path)}
 
 
 def trim_rows(rows: list[dict[str, Any]], keep: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -644,6 +656,9 @@ def main(argv: list[str] | None = None) -> None:
         "--non-submit", choices=NON_SUBMIT, default="auto", help="Keep (penalized) or drop non-submitting turns."
     )
     s.add_argument("--reward", choices=REWARDS, default="stall_v1", help="The reward of a sampled final turn.")
+    s.add_argument(
+        "--forced-positives", action="store_true", help="Add the forced-submit turns that solve as positives (C)."
+    )
     t = sub.add_parser("trim", help="Keep the extremes of each scored group (2 best + 2 worst by default).")
     t.add_argument("rows", type=Path, help="The rows.jsonl `score` wrote.")
     t.add_argument("out", type=Path, help="Trimmed rows (.jsonl).")
@@ -671,8 +686,11 @@ def main(argv: list[str] | None = None) -> None:
             completions = {p["id"]: mock_completions(p, args.mock) for p in prefixes}
         else:
             completions = read_completions(args.completions)
+        if args.forced_positives and args.completions is None:
+            p.error("--forced-positives reads the forced turns of --completions")
+        forced = read_completions(args.completions, "forced_choices") if args.forced_positives else None
         rows, details, report = score_completions(
-            prefixes, completions, non_submit=args.non_submit, reward=args.reward
+            prefixes, completions, non_submit=args.non_submit, reward=args.reward, forced=forced
         )
         report["source"] = f"mock K={args.mock}" if args.mock is not None else str(args.completions)
         write_jsonl(args.out_dir / "rows.jsonl", rows)

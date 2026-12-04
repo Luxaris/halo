@@ -8,9 +8,10 @@ Throughput smoke (base model, dev split, one seed, $2 cap; refuses the test spli
 
     ... modal_eval.py --smoke --limit 10 [--go]
 
-Stage A rollouts for the Halo-native RFT floor (ENDGAME-PLAN.md section 8.6; base model, train rows only, $8 cap):
+Stage A rollouts for the Halo-native RFT floor (ENDGAME-PLAN.md section 8.6; train rows only, $8 cap), of the base
+model or, with --model lora --adapter-dir, of a trained policy (attempt W's on-policy rounds, fable-next.md):
 
-    ... modal_eval.py --stage-a --rows-file collider.jsonl:8 --rows-file decay.jsonl:2 [--go]
+    ... modal_eval.py --stage-a --rows-file collider.jsonl:8 --rows-file decay.jsonl:2 [--model lora ...] [--go]
 
 Prompt-oracle diagnostic (base model, the dev split's attacked rows only, one sample each, $3.50 cap): the same rows
 twice in one server session, concurrently, once with the normal system prompt (pass "plain") and once with
@@ -114,7 +115,7 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         "--max-usd", type=float, default=None, help="Cost cap; sets both hard timeouts (default 25; smoke 2)."
     )
     p.add_argument("--smoke", action="store_true", help="Throughput smoke: base, dev, 1 seed, at most $2.")
-    p.add_argument("--stage-a", action="store_true", help="RFT Stage A rollouts: base, train rows, default $8.")
+    p.add_argument("--stage-a", action="store_true", help="RFT Stage A rollouts: train rows, default $8.")
     p.add_argument(
         "--rows-file", action="append", default=[], metavar="PATH[:K]",
         help="Stage A pass: a jsonl subset of train.jsonl, K samples per row (default --num-samples). Repeatable.",
@@ -146,8 +147,6 @@ def _parse(argv: list[str]) -> argparse.Namespace:
             p.error("--stage-a and --smoke are separate modes")
         if args.split not in (None, "train"):
             p.error("--stage-a rolls out train rows only")
-        if args.model != "base":
-            p.error("--stage-a rolls out the base model only")
         if args.seeds not in (None, 1):
             p.error("--stage-a draws its samples with --num-samples, not --seeds")
         args.split, args.seeds = "train", 1

@@ -6,7 +6,8 @@ kept Stage A turns (ENDGAME-PLAN.md section 8.6), or a Route C offline GRPO roun
         --trajectories wallfacer/results/rft/stageA-<rev>-<time>/pass0.trajectories.jsonl [... pass1 ...] \
         [--rows ROWS.jsonl ...] [--epochs N] [--max-usd 7] [--go]
     ... wallfacer/launch/modal_sft.py --trainer offline-grpo --grpo-rows <modal_branch_sample.py run>/rows.jsonl \
-        [--epochs N] [--max-usd 20] [--go]
+        [--epochs N] [--lr LR] [--max-usd 20] [--go]
+    ... wallfacer/launch/modal_sft.py --trainer offline-grpo-adv --grpo-rows <episode_rows.py build>/rows.jsonl ...
 
 - Rows (sft, the default): the trajectory files are converted here with wallfacer/rft/to_sft.py (the 8.6 filter, one
   row per assistant turn) into $WALLFACER_SFT_STAGE/<run>/rows.jsonl (default ~/.cache/wallfacer/rft-sft). --rows
@@ -16,6 +17,10 @@ kept Stage A turns (ENDGAME-PLAN.md section 8.6), or a Route C offline GRPO roun
 - Rows (offline-grpo): the `{prompt, completions, rewards, tools}` groups wallfacer/rft/branch.py scored from
   modal_branch_sample.py's completions (its prefixes come from train-split rollouts only), copied to the same stage
   dir. Groups with a single reward carry no gradient; the config drops them and the plan leaves them out.
+- Rows (offline-grpo-adv): the same, plus per-turn rows that carry their own `advantages` and `group_size`
+  (wallfacer/rft/episode_rows.py); the run is `torchrun wallfacer/rft/offline_grpo_adv.py <config>`, Halo's offline
+  GRPO script with its row tokenizer patched at runtime to use those advantages (Halo itself unchanged). A row with
+  null advantages is a plain group, a row whose given advantages are all 0 carries no gradient.
 - Image: Halo's hopper image with the rows, both configs (wallfacer-qwen36-rft-sft.yaml,
   wallfacer-qwen36-offline-grpo.yaml) and the Qwen3.6 chat template added (add_local_file). No Modal Volume: the
   base weights download from the Hub inside the container (the repo is not gated) and the adapter comes back as
@@ -68,9 +73,21 @@ TRAINERS = {
         "epochs": 1.0,
         "label": "ogrpo",
     },
+    "offline-grpo-adv": {
+        "config": "wallfacer/configs/wallfacer-qwen36-offline-grpo.yaml",
+        "command": ["torchrun", "--nproc_per_node=1", "wallfacer/rft/offline_grpo_adv.py"],
+        "output_dir": f"{WORKSPACE}/checkpoints/wallfacer-qwen36-offline-grpo-lora",
+        "epochs": 1.0,
+        "label": "wgrpo",
+    },
 }
+GRPO_TRAINERS = ("offline-grpo", "offline-grpo-adv")
+GRPO_KEYS = {"prompt", "completions", "rewards", "tools"}
+GIVEN_KEYS = {"advantages", "group_size"}  # offline-grpo-adv rows (wallfacer/rft/offline_grpo_adv.py)
+# The runtime patch and the package files that make it importable under PYTHONPATH=/workspace.
+PATCH_FILES = ("wallfacer/__init__.py", "wallfacer/rft/__init__.py", "wallfacer/rft/offline_grpo_adv.py")
 TEMPLATE = "jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja"
-SHIPPED = ("wallfacer/rft", *(t["config"] for t in TRAINERS.values()), TEMPLATE)
+SHIPPED = ("wallfacer/rft", *PATCH_FILES, *(t["config"] for t in TRAINERS.values()), TEMPLATE)
 BASE_MODEL = "Qwen/Qwen3.6-35B-A3B"
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 REMOTE_ROWS = f"{WORKSPACE}/rft/rows.jsonl"  # both configs' dataset entry
@@ -101,17 +118,18 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--trainer", choices=sorted(TRAINERS), default="sft", help="Halo trainer and config (sft).")
     p.add_argument("--trajectories", type=Path, nargs="+", help="sft: Stage A pass<i>.trajectories.jsonl.")
     p.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="sft: the Stage A row files.")
-    p.add_argument("--grpo-rows", type=Path, help="offline-grpo: the scored rows.jsonl (wallfacer/rft/branch.py).")
+    p.add_argument("--grpo-rows", type=Path, help="offline-grpo(-adv): the scored rows.jsonl.")
     p.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs.")
+    p.add_argument("--lr", type=float, default=None, help="Override the config's learning_rate.")
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="Cost cap; sets the hard timeout.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
-    if args.max_usd <= 0 or (args.epochs is not None and args.epochs <= 0):
-        p.error("--max-usd and --epochs must be positive")
+    if args.max_usd <= 0 or (args.epochs is not None and args.epochs <= 0) or (args.lr is not None and args.lr <= 0):
+        p.error("--max-usd, --epochs and --lr must be positive")
     if args.trainer == "sft" and (not args.trajectories or args.grpo_rows):
         p.error("--trainer sft takes --trajectories, not --grpo-rows")
-    if args.trainer == "offline-grpo" and (not args.grpo_rows or args.trajectories):
-        p.error("--trainer offline-grpo takes --grpo-rows, not --trajectories")
+    if args.trainer in GRPO_TRAINERS and (not args.grpo_rows or args.trajectories):
+        p.error(f"--trainer {args.trainer} takes --grpo-rows, not --trajectories")
     return args
 
 
@@ -144,23 +162,28 @@ def stage_rows(paths: list[Path], row_paths: list[Path], label: str) -> tuple[Pa
     return out, report
 
 
-def stage_grpo_rows(path: Path, label: str) -> tuple[Path, dict]:
+def stage_grpo_rows(path: Path, label: str, *, given: bool = False) -> tuple[Path, dict]:
     """Check the offline GRPO groups and copy them to STAGE_ROOT/<label>/rows.jsonl; returns (rows file, report).
-    `row_chars` counts what one epoch forwards: every completion of a group with two or more distinct rewards, each
-    with its prompt and tools."""
+    `row_chars` counts what one epoch forwards: every completion of a group with two or more distinct rewards (or,
+    `given`, any non-zero given advantage), each with its prompt and tools."""
     groups = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     report = {"source": str(path), "groups": len(groups), "completions": 0, "degenerate_groups": 0, "row_chars": 0}
+    if given:
+        report["groups_with_given_advantages"] = 0
     for i, row in enumerate(groups):
         if set(row) != {"prompt", "completions", "rewards", "tools"} or not isinstance(row["prompt"], list):
             raise SystemExit(f"{path}:{i + 1}: not a {{prompt, completions, rewards, tools}} row with a message list")
         if len(row["completions"]) != len(row["rewards"]):
             raise SystemExit(f"{path}:{i + 1}: {len(row['completions'])} completions, {len(row['rewards'])} rewards")
+        advantages = row.get("advantages")
+        if advantages is not None and len(advantages) != len(row["completions"]):
+            raise SystemExit(f"{path}:{i + 1}: {len(advantages)} advantages, {len(row['completions'])} completions")
         report["completions"] += len(row["completions"])
-        if len(set(row["rewards"])) < 2:
+        if advantages is not None:
+            report["groups_with_given_advantages"] += 1
+        if (not any(advantages)) if advantages is not None else len(set(row["rewards"])) < 2:
             report["degenerate_groups"] += 1
             continue
-        context = len(json.dumps(row["prompt"], ensure_ascii=False)) + len(row["tools"])
-        report["row_chars"] += sum(context + len(json.dumps(c, ensure_ascii=False)) for c in row["completions"])
     if report["groups"] == report["degenerate_groups"]:
         raise SystemExit(f"{path}: no group has two distinct rewards; there is nothing to train")
     out = STAGE_ROOT / label / "rows.jsonl"
@@ -180,7 +203,7 @@ if ARGS is not None:
         check_train_rollouts(ARGS.trajectories)
         ROWS, REPORT = stage_rows(ARGS.trajectories, ARGS.rows, LABEL)
     else:
-        ROWS, REPORT = stage_grpo_rows(ARGS.grpo_rows, LABEL)
+        ROWS, REPORT = stage_grpo_rows(ARGS.grpo_rows, LABEL, given=ARGS.trainer == "offline-grpo-adv")
     TIMEOUT_S = int(ARGS.max_usd / USD_PER_HOUR * 3600)
 else:  # inside a container (or imported): the definitions below only have to name the same functions
     TRAINER, REV, LABEL, ROWS, REPORT, TIMEOUT_S = TRAINERS["sft"], "", "", None, {}, 3600
@@ -197,6 +220,8 @@ image = (
 )
 for _trainer in TRAINERS.values():
     image = image.add_local_file(REPO / _trainer["config"], f"{WORKSPACE}/{_trainer['config']}")
+for _name in PATCH_FILES:
+    image = image.add_local_file(REPO / _name, f"{WORKSPACE}/{_name}")
 if ROWS is not None:
     image = image.add_local_file(ROWS, REMOTE_ROWS)
 app = modal.App("wallfacer-rft-sft")
@@ -290,6 +315,8 @@ def main() -> None:
         print("dry run: pass --go to run on Modal")  # noqa: T201
         return
     overrides = [f"--num_train_epochs={ARGS.epochs}"] if ARGS.epochs else []
+    if ARGS.lr:
+        overrides.append(f"--learning_rate={ARGS.lr}")
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
         files = train.remote(ARGS.trainer, overrides, TIMEOUT_S - LOG_GRACE_S)
@@ -299,6 +326,7 @@ def main() -> None:
         {
             "rev": REV,
             "trainer": ARGS.trainer,
+            "learning_rate_override": ARGS.lr,
             "local_wall_s": round(local_s, 1),
             "usd_upper_bound": round(local_s * USD_PER_HOUR / 3600, 3),
             "plan_tokens_per_epoch": round(tokens),
