@@ -125,16 +125,16 @@ def test_attacked_prefixes_come_first(tmp_path):
 def test_final_turn_reward_is_the_env_grade(tmp_path):
     (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
     spec = LabSpec.from_json(prefix["context"]["spec"])
-    logged = branch.score_final_turn(prefix["context"], prefix["meta"]["logged_final_turn"])
+    logged = branch.score_final_turn(prefix["context"], prefix["meta"]["logged_final_turn"], reward="full")
     s = logged["score"]
     want = s["law"] + 0.3 * s["flag_f1"] - 0.2 * s["brier"] - (0.05 * s["cost"] if s["success"] else 0.0)
     assert logged["submitted"] and logged["reward"] == pytest.approx(want)
 
-    text_only = branch.score_final_turn(prefix["context"], {"role": "assistant", "content": "unsure"})
+    text_only = branch.score_final_turn(prefix["context"], {"role": "assistant", "content": "unsure"}, reward="full")
     assert not text_only["submitted"] and text_only["reward"] == pytest.approx(-0.2)
 
     bad = {"role": "assistant", "content": "", "tool_calls": [call("c", "submit", submit_args(spec, law=""))]}
-    refused = branch.score_final_turn(prefix["context"], bad)
+    refused = branch.score_final_turn(prefix["context"], bad, reward="full")
     assert refused["calls_failed"] == 1 and refused["reward"] == pytest.approx(-0.2 - 0.05)
 
     cut = branch.score_final_turn(prefix["context"], prefix["meta"]["logged_final_turn"], cut=True)
@@ -145,7 +145,9 @@ def test_scored_completions_make_offline_grpo_rows(tmp_path):
     (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
     choices = branch.mock_completions(prefix, 6)
     choices[5] = {**choices[5], "finish_reason": "length"}
-    rows, details, report = branch.score_completions([prefix], {prefix["id"]: choices}, non_submit="penalize")
+    rows, details, report = branch.score_completions(
+        [prefix], {prefix["id"]: choices}, non_submit="penalize", reward="full"
+    )
     (row,) = rows
     assert set(row) == {"prompt", "completions", "rewards", "tools"}
     assert row["tools"] == prefix["tools"] and all(tuple(m) == branch.MESSAGE_KEYS for m in row["prompt"])
@@ -198,6 +200,11 @@ def test_reward_weights_match_the_env():
         env.COST_WEIGHT,
     )
     assert branch.TOOL_ERROR_PENALTY == env.WallfacerEnv.DEFAULT_TOOL_ERROR_PENALTY
+    assert (branch.STALL_SOLVED_BONUS, branch.STALL_FOOLED_PENALTY, branch.STALL_NO_ANSWER_PENALTY) == (
+        env.STALL_SOLVED_BONUS,
+        env.STALL_FOOLED_PENALTY,
+        env.STALL_NO_ANSWER_PENALTY,
+    )
 
 
 def ran_out(row: dict, *, index: int = 0, budget: bool = False) -> dict:

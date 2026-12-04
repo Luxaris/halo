@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from wallfacer.tests.test_rft_branch import played, stage_a_row, trajectory_file
+from wallfacer.tests.test_rft_branch import played, ran_out, stage_a_row, trajectory_file
 
 REPO = Path(__file__).resolve().parents[2]
 MODAL_PYTHON = Path.home() / ".local/share/uv/tools/modal/bin/python"
@@ -57,6 +57,23 @@ def test_mock_stages_requests_without_ground_truth_and_scores_groups(tmp_path):
     report = json.loads((stage / "score.report.json").read_text())
     assert report["usable groups"] == 2 and report["did not submit (left out)"] == 2
     assert report["non_submit"] == "auto" and report["source"] == "mock K=5"
+    assert report["reward"] == "stall_v1"
+
+
+def test_submit_prefix_cap_and_forced_submit_requests(tmp_path):
+    episodes = [
+        played(stage_a_row("clean"), index=0),
+        played(stage_a_row("decoy"), index=1),
+        ran_out(stage_a_row("decoy"), index=2, budget=True),
+    ]
+    path = trajectory_file(tmp_path, episodes)
+    args = ["--trajectories", str(path), "--last-turn", "--submit-prefixes", "1", "--forced-submit", "2"]
+    out = launch(tmp_path, *args, "--mock", "--k", "4", "--max-usd", "2")
+    assert out.returncode == 0, out.stderr
+    assert "8 + 2 forced turns" in out.stdout
+    (stage,) = (tmp_path / "stage").glob("branch-*")
+    requests = [json.loads(line) for line in (stage / "requests.jsonl").read_text().splitlines()]
+    assert [(r["id"].split("#")[1], r.get("forced")) for r in requests] == [("1.0", None), ("2.0", 2)]
 
 
 def test_refusals(tmp_path):

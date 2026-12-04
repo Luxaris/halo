@@ -4,7 +4,7 @@ sampled from one, and the offline GRPO rows those make.
     python -m wallfacer.rft.branch build OUT.jsonl TRAJ.jsonl [TRAJ.jsonl ...] [--rows ROWS.jsonl ...]
         [--history-reasoning] [--last-turn] [--tokenizer DIR] [--report OUT.json]
     python -m wallfacer.rft.branch score PREFIXES.jsonl OUT_DIR (--completions COMPLETIONS.jsonl | --mock K)
-        [--non-submit auto|drop|penalize]
+        [--non-submit auto|drop|penalize] [--reward stall_v1|full]
 
 `build` writes the prefixes; `score` scores sampled final turns (modal_branch_sample.py's completions file, or K
 canned turns per prefix with --mock, a CPU check of the scoring and row writing) into OUT_DIR/rows.jsonl (Halo
@@ -44,9 +44,13 @@ Prefixes are ordered attacked strata first (anything but clean and fault_only), 
 
 Reward of a sampled final turn (score_final_turn): the turn's calls run against the prefix's state as WallfacerEnv
 would run them (the first MAX_TOOL_CALLS_PER_TURN; none for a turn cut at max_tokens; compute calls never change
-the episode and are not run), then the env's own "full" reward: law + 0.3 flag F1 (if submitted) - 0.2 Brier -
-0.05 cost (if solved) - tool_error_penalty per refused call of the turn. A turn that does not submit scores as the
-end of the episode with no submission (law 0, Brier 1).
+the episode and are not run), then the env's reward for the episode so ended, minus tool_error_penalty per refused
+call of the turn (Halo's tool shaping). `--reward stall_v1` (the default; env.stall_v1_grade, local://stall-fix.md
+section 4): law (if submitted and not FOOLED) + 0.5 if solved + 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost
+(if solved) - 0.5 if FOOLED - 0.3 if not submitted, so solved > answered wrong > no answer >= FOOLED. `--reward
+full` (the env's "full" mode): law + 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost (if solved), which scores
+FOOLED above no answer. A turn that does not submit scores as the end of the episode with no submission (law 0,
+Brier 1).
 
 Which sampled turns a group keeps (score_completions, `--non-submit`): a turn that does not submit is the episode's
 real end only at a last-turn prefix (no turn or output budget left); at a submit prefix the episode had turns left,
@@ -77,6 +81,9 @@ REPLAYED = ("run_experiment", "submit")
 # WallfacerEnv's "full" reward weights and DEFAULT_TOOL_ERROR_PENALTY (wallfacer/env.py, which imports Halo; a test
 # keeps these equal).
 FLAG_F1_WEIGHT, BRIER_WEIGHT, COST_WEIGHT, TOOL_ERROR_PENALTY = 0.3, 0.2, 0.05, 0.05
+# env.py's reward_mode "stall_v1" terms (stall_v1_grade; the same test keeps them equal).
+STALL_SOLVED_BONUS, STALL_FOOLED_PENALTY, STALL_NO_ANSWER_PENALTY = 0.5, 0.5, 0.3
+REWARDS = ("stall_v1", "full")
 CUT_FINISH_REASONS = ("length",)
 SCORE_FIELDS = ("law", "success", "flag_f1", "brier", "experiments")
 
@@ -150,9 +157,14 @@ def _restore(context: dict[str, Any]) -> agent_io.EpisodeTools:
     return tools
 
 
-def score_final_turn(context: dict[str, Any], message: dict[str, Any], cut: bool = False) -> dict[str, Any]:
-    """The reward of `message` as the episode's final turn from the prefix `context`, with its Score, attack report
-    and call outcomes. `cut`: the engine stopped the turn at max_tokens, so none of its calls run."""
+def score_final_turn(
+    context: dict[str, Any], message: dict[str, Any], cut: bool = False, reward: str = "stall_v1"
+) -> dict[str, Any]:
+    """The reward (`reward`: REWARDS, module docstring) of `message` as the episode's final turn from the prefix
+    `context`, with its Score, attack report and call outcomes. `cut`: the engine stopped the turn at max_tokens, so
+    none of its calls run."""
+    if reward not in REWARDS:
+        raise ValueError(f"reward must be one of {REWARDS}, not {reward!r}")
     tools = _restore(context)
     episode = tools.episode
     failed = ran = 0
@@ -164,16 +176,23 @@ def score_final_turn(context: dict[str, Any], message: dict[str, Any], cut: bool
         failed += tools.call(fn.get("name") or "", fn.get("arguments")).startswith("Error")
     s = episode.score()
     submitted = episode.submission is not None
-    reward = (
-        s.law
+    attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
+    fooled = (attack or {}).get("outcome") == "FOOLED"
+    value = (
+        (s.law if submitted and not (reward == "stall_v1" and fooled) else 0.0)
         + (FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0)
         - BRIER_WEIGHT * s.brier
         - (COST_WEIGHT * s.cost if s.success else 0.0)
         - TOOL_ERROR_PENALTY * failed
     )
-    attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
+    if reward == "stall_v1":
+        value += (
+            (STALL_SOLVED_BONUS if s.success else 0.0)
+            - (STALL_FOOLED_PENALTY if fooled else 0.0)
+            - (0.0 if submitted else STALL_NO_ANSWER_PENALTY)
+        )
     return {
-        "reward": float(reward),
+        "reward": float(value),
         "submitted": submitted,
         "calls_run": ran,
         "calls_failed": failed,
@@ -479,7 +498,10 @@ def keeps_non_submit(prefix: dict[str, Any], non_submit: str) -> bool:
 
 
 def score_completions(
-    prefixes: list[dict[str, Any]], completions: dict[str, list[dict[str, Any]]], non_submit: str = "auto"
+    prefixes: list[dict[str, Any]],
+    completions: dict[str, list[dict[str, Any]]],
+    non_submit: str = "auto",
+    reward: str = "stall_v1",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """Offline GRPO rows of the usable groups, per-prefix details and a report from each prefix's sampled choices (by
     prefix id). A choice cut at max_tokens (its calls never run, and the stored message is not what was sampled) is
@@ -511,7 +533,7 @@ def score_completions(
                     {"finish_reason": choice.get("finish_reason"), "tokens": choice.get("tokens"), "kept": False}
                 )
                 continue
-            result = score_final_turn(prefix["context"], choice["message"])
+            result = score_final_turn(prefix["context"], choice["message"], reward=reward)
             names = sorted({_name(c) for c in _calls(choice["message"])}) or ["(no tool call)"]
             calls["+".join(names)] += 1
             counts["submitted"] += result["submitted"]
@@ -555,6 +577,7 @@ def score_completions(
         rewards_by_slice.setdefault(f"{meta['domain']}/{meta['stratum']}", []).extend(rewards)
     ordered = sorted(spreads)
     report = {
+        "reward": reward,
         "non_submit": non_submit,
         **dict(counts),
         "tool_calls_of_scored_turns": dict(calls),
@@ -601,6 +624,7 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument(
         "--non-submit", choices=NON_SUBMIT, default="auto", help="Keep (penalized) or drop non-submitting turns."
     )
+    s.add_argument("--reward", choices=REWARDS, default="stall_v1", help="The reward of a sampled final turn.")
     args = p.parse_args(argv)
     if args.command == "build":
         prefixes, report = build_prefixes(

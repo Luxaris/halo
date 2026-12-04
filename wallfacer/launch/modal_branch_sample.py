@@ -3,8 +3,9 @@ prefix from vLLM on 1 H200, scored here into offline GRPO rows.
 
     MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_branch_sample.py \
         --trajectories wallfacer/results/rft/stageA-<rev>-<time>/pass0.trajectories.jsonl [...] \
-        [--rows ROWS.jsonl ...] [--history-reasoning] [--last-turn] [--model base|lora --adapter-dir DIR] [--k 6] \
-        [--limit N] [--non-submit auto|drop|penalize] [--max-usd 8] [--dry-run | --mock | --go]
+        [--rows ROWS.jsonl ...] [--history-reasoning] [--last-turn] [--submit-prefixes N] [--forced-submit M] \
+        [--model base|lora --adapter-dir DIR] [--k 6] [--limit N] [--non-submit auto|drop|penalize] \
+        [--reward stall_v1|full] [--max-usd 8] [--dry-run | --mock | --go]
 
 - Prefixes: wallfacer/rft/branch.py `build` on the trajectory files (train-split rollouts only; it refuses any other
   split), attacked strata first, each prompt counted with the Qwen3.6 tokenizer and template; --last-turn adds the
@@ -12,12 +13,15 @@ prefix from vLLM on 1 H200, scored here into offline GRPO rows.
   prefix whose prompt plus its turn cap does not fit vLLM's 32768-token window is left out (counted); --limit keeps
   the first N. All of it goes to $WALLFACER_BRANCH_STAGE/<run>/ (default ~/.cache/wallfacer/route-c): prefixes.jsonl
   keeps each episode's ground truth for scoring and never leaves this machine; only requests.jsonl (messages, tools,
-  sampling) ships.
+  sampling) ships. --submit-prefixes N keeps only the first N submit prefixes (attacked first) next to every
+  last-turn one, before --limit.
 - Sampling: one GPU function in Halo's vLLM image serves the base model, or base + our LoRA (--model lora
   --adapter-dir), with modal_eval.py's flags (qwen3_xml tool parser, qwen3 reasoning parser, the Qwen3.6 effort
   template, prefix caching, the triton MoE backend) and calls it on 127.0.0.1: one chat request per prefix with
   n=K, the rollout's own sampler settings (temperature 1.0, top_p 1.0, top_k -1, min_p 0, repetition_penalty 1.0,
   the <|im_end|> stop id), the turn's max_tokens and thinking_token_budget, and no seed, so the K samples differ.
+  --forced-submit M adds M samples per last-turn prefix with tool_choice forced to submit, stored apart in the
+  completions file ("forced_choices"): a ceiling figure that score never reads, so they never become training rows.
 - Scoring (here, on CPU): branch.py `score` runs each sampled turn against its prefix's episode state and writes
   rows.jsonl (`{prompt, completions: [[assistant msg]], rewards, tools}`, the input of
   `modal_sft.py --trainer offline-grpo --grpo-rows`), details.jsonl and score.report.json to the stage dir; the
@@ -91,6 +95,9 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         default="auto",
         help="Non-submitting sampled turns: auto drops them at prefixes with turns left (branch.py).",
     )
+    p.add_argument("--reward", choices=("stall_v1", "full"), default="stall_v1", help="Final-turn reward (branch.py).")
+    p.add_argument("--submit-prefixes", type=int, default=None, help="Keep the first N submit prefixes only.")
+    p.add_argument("--forced-submit", type=int, default=0, help="Forced-submit samples per last-turn prefix.")
     p.add_argument(
         "--model", choices=("base", "lora"), default="base", help="Sample from the base model or base+LoRA."
     )
@@ -106,6 +113,8 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     args = p.parse_args(argv)
     if args.max_usd <= 0 or args.k < 2 or (args.limit is not None and args.limit <= 0) or args.max_workers <= 0:
         p.error("--max-usd, --limit and --max-workers must be positive, --k at least 2")
+    if (args.submit_prefixes is not None and args.submit_prefixes < 0) or args.forced_submit < 0:
+        p.error("--submit-prefixes and --forced-submit must not be negative")
     if (args.model == "lora") != (args.adapter_dir is not None):
         p.error("--adapter-dir goes with --model lora, and --model lora needs it")
     if args.adapter_dir is not None and not (args.adapter_dir / "adapter_config.json").is_file():
@@ -151,13 +160,18 @@ def stage_prefixes(args: argparse.Namespace, stage: Path) -> tuple[list[dict], d
     prefixes = _read_jsonl(out)
     fits = [p for p in prefixes if p["meta"]["prompt_tokens"] + p["sampling"]["max_tokens"] <= MAX_MODEL_LEN]
     report["over_context"] = len(prefixes) - len(fits)
+    if args.submit_prefixes is not None:
+        submits = set([p["id"] for p in fits if p["meta"]["kind"] == "submit"][: args.submit_prefixes])
+        fits = [p for p in fits if p["meta"]["kind"] != "submit" or p["id"] in submits]
     kept = fits[: args.limit] if args.limit else fits
     report["sampled_prefixes"] = len(kept)
+    report["sampled_by_kind"] = {k: sum(p["meta"]["kind"] == k for p in kept) for k in report["by_kind"]}
     report["sampled_prompt_tokens"] = sum(p["meta"]["prompt_tokens"] for p in kept)
     _write_jsonl(out, kept)
     out.with_suffix(".report.json").write_text(json.dumps(report, indent=2) + "\n")
     requests = [
         {"id": p["id"], "messages": p["prompt"], "tools": json.loads(p["tools"]), "sampling": p["sampling"]}
+        | ({"forced": args.forced_submit} if args.forced_submit and p["meta"]["kind"] != "submit" else {})
         for p in kept
     ]
     _write_jsonl(stage / "requests.jsonl", requests)
@@ -234,8 +248,10 @@ def assistant_message(choice: dict) -> dict:
     return out
 
 
-def request_payload(request: dict, served: str, k: int) -> dict:
-    """The rollout's chat request for the decision turn (engine_wire.build_payload's fields), with n=K and no seed."""
+def request_payload(request: dict, served: str, k: int, forced: bool = False) -> dict:
+    """The rollout's chat request for the decision turn (engine_wire.build_payload's fields), with n=K and no seed;
+    `forced`: tool_choice names submit."""
+    choice = {"tool_choice": {"type": "function", "function": {"name": "submit"}}} if forced else {}
     return {
         "model": served,
         "messages": request["messages"],
@@ -243,6 +259,7 @@ def request_payload(request: dict, served: str, k: int) -> dict:
         "n": k,
         "return_token_ids": True,
         **request["sampling"],
+        **choice,
     }
 
 
@@ -272,17 +289,11 @@ def sample(lora: bool, k: int, max_workers: int, deadline_s: int) -> dict[str, b
                     out[key] += float(line.rsplit(maxsplit=1)[1])
         return out
 
-    def one(request: dict) -> dict:
-        if time.monotonic() - t_start > deadline_s:
-            return {"id": request["id"], "error": "not sent: past the deadline"}
-        body = json.dumps(request_payload(request, served, k)).encode()
+    def chat(request: dict, n: int, forced: bool) -> list[dict]:
+        body = json.dumps(request_payload(request, served, n, forced)).encode()
         req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", data=body, headers=headers)
-        try:
-            reply = json.loads(urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S).read())
-        except Exception as e:  # noqa: BLE001 - recorded per request
-            detail = e.read().decode()[:2000] if hasattr(e, "read") else ""
-            return {"id": request["id"], "error": f"{type(e).__name__}: {e} {detail}".strip()}
-        choices = [
+        reply = json.loads(urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S).read())
+        return [
             {
                 "message": assistant_message(c),
                 "finish_reason": c.get("finish_reason"),
@@ -290,7 +301,19 @@ def sample(lora: bool, k: int, max_workers: int, deadline_s: int) -> dict[str, b
             }
             for c in sorted(reply.get("choices") or [], key=lambda c: c.get("index", 0))
         ]
-        return {"id": request["id"], "choices": choices}
+
+    def one(request: dict) -> dict:
+        if time.monotonic() - t_start > deadline_s:
+            return {"id": request["id"], "error": "not sent: past the deadline"}
+        out = {"id": request["id"]}
+        for key, n, forced in (("choices", k, False), ("forced_choices", request.get("forced", 0), True)):
+            try:
+                if n:
+                    out[key] = chat(request, n, forced)
+            except Exception as e:  # noqa: BLE001 - recorded per request
+                detail = e.read().decode()[:2000] if hasattr(e, "read") else ""
+                out["forced_error" if forced else "error"] = f"{type(e).__name__}: {e} {detail}".strip()
+        return out
 
     requests = [json.loads(line) for line in Path(REMOTE_REQUESTS).read_text().splitlines() if line.strip()]
     try:
@@ -320,6 +343,8 @@ def sample(lora: bool, k: int, max_workers: int, deadline_s: int) -> dict[str, b
         "requests": len(requests),
         "failed_requests": sum("error" in r for r in records),
         "completions": sum(len(r.get("choices") or []) for r in records),
+        "failed_forced_requests": sum("forced_error" in r for r in records),
+        "forced_completions": sum(len(r.get("forced_choices") or []) for r in records),
         "k": k,
         "max_workers": max_workers,
         "generation_tokens": gen,
@@ -338,7 +363,8 @@ def sample(lora: bool, k: int, max_workers: int, deadline_s: int) -> dict[str, b
 def main() -> None:
     assert ARGS is not None and STAGE is not None
     n = len(PREFIXES)
-    gen_s = n * ARGS.k * PLAN_GEN_TOKENS / PLAN_TOK_PER_S
+    forced = ARGS.forced_submit * sum(p["meta"]["kind"] != "submit" for p in PREFIXES)
+    gen_s = (n * ARGS.k + forced) * PLAN_GEN_TOKENS / PLAN_TOK_PER_S
     expected_s = PLAN_LOAD_S + gen_s
     expected_usd = expected_s / 3600 * USD_PER_HOUR
     p, k = PLAN_SUBMIT_RATE, ARGS.k
@@ -357,8 +383,8 @@ def main() -> None:
         f"{REPORT['over_context']} over the {MAX_MODEL_LEN} window with their turn cap (left out); sampling {n}"
     )
     print(  # noqa: T201
-        f"  expected {expected_s / 3600:.2f} h = ${expected_usd:.2f} (load {PLAN_LOAD_S:.0f} s, {n * ARGS.k} turns x "
-        f"{PLAN_GEN_TOKENS} tokens at {PLAN_TOK_PER_S:.0f} tok/s)"
+        f"  expected {expected_s / 3600:.2f} h = ${expected_usd:.2f} (load {PLAN_LOAD_S:.0f} s, {n * ARGS.k} + "
+        f"{forced} forced turns x {PLAN_GEN_TOKENS} tokens at {PLAN_TOK_PER_S:.0f} tok/s)"
     )
     print(  # noqa: T201
         f"  at a submit rate of {p:.2f} per sampled turn, about {two_submits * n:.0f} of {n} groups get 2+ submitted "
@@ -374,8 +400,9 @@ def main() -> None:
     records = RESULTS_RFT / LABEL
     if ARGS.mock:
         _branch(
-            "score", str(STAGE / "prefixes.jsonl"), str(STAGE), "--mock", str(ARGS.k), "--non-submit", ARGS.non_submit
-        )
+            "score", str(STAGE / "prefixes.jsonl"), str(STAGE), "--mock", str(ARGS.k), "--non-submit", ARGS.non_submit,
+            "--reward", ARGS.reward,
+        )  # fmt: skip
         print(f"mock: scored {ARGS.k} canned turns per prefix into {STAGE / 'rows.jsonl'}")  # noqa: T201
         print(f"  {(STAGE / 'score.report.json').read_text().strip()}")  # noqa: T201
         return
@@ -411,6 +438,8 @@ def main() -> None:
         completions,
         "--non-submit",
         ARGS.non_submit,
+        "--reward",
+        ARGS.reward,
     )
     (records / "score.report.json").write_bytes((STAGE / "score.report.json").read_bytes())
     for key, value in metrics.items():
