@@ -310,12 +310,12 @@ def own(episode: dict, sample: int) -> dict:
     return logged(episode)
 
 
-def test_teacher_episodes_keep_solved_episodes_within_our_turn_limits(tmp_path):
+def test_teacher_episodes_keep_solved_episodes_within_our_engine_limits(tmp_path):
     row = stage_a_row("decoy")
     solved = gate0_record(played(row))
     long = gate0_record(played(row), sample=1)
     long["messages"][1]["reasoning_content"] = "x" * 50
-    bare = gate0_record(played(row), sample=2)
+    bare = gate0_record(played(row), sample=2)  # a turn without reasoning is kept, like our own rollouts' turns
     bare["messages"][3]["reasoning_content"] = " "
     wordy = gate0_record(played(row), sample=3)
     wordy["messages"][1]["content"] = "y" * 300
@@ -324,17 +324,19 @@ def test_teacher_episodes_keep_solved_episodes_within_our_turn_limits(tmp_path):
     broken = gate0_record(played(row), sample=5, error="APIError: 500")
     path = tmp_path / "teacher.jsonl"
     branch.write_jsonl(path, [solved, long, bare, wordy, failed, broken])
-    episodes, counts = episode_rows.teacher_episodes([path], len, reasoning_cap=40, answer_room=200)
-    assert [e["sample_index"] for e in episodes] == [0] and episodes[0]["source"] == "teacher"
+    episodes, counts = episode_rows.teacher_episodes([path], len, reasoning_cap=40, turn_tokens=200)
+    assert [e["sample_index"] for e in episodes] == [0, 2] and {e["source"] for e in episodes} == {"teacher"}
     assert counts == {
         "teacher episodes": 6,
         "teacher episodes solved": 4,
         "teacher solved, a turn's reasoning over 40 tokens (left out)": 1,
-        "teacher solved, a turn without saved reasoning (left out)": 1,
-        "teacher solved, a turn's reply over 200 tokens (left out)": 1,
+        "teacher solved, a turn over 200 tokens (left out)": 1,
         "teacher episodes not solved (left out)": 1,
         "teacher episodes with an API error (left out)": 1,
     }
+    branch.write_jsonl(path, [solved])
+    _, counts = episode_rows.teacher_episodes([path], len, episode_tokens=10)
+    assert counts["teacher solved, the episode over 10 tokens (left out)"] == 1
     branch.write_jsonl(path, [gate0_record(played(row), split="dev")])
     with pytest.raises(ValueError, match="train only"):
         episode_rows.teacher_episodes([path], len)
@@ -351,10 +353,11 @@ def test_teacher_positives_join_only_groups_without_an_own_solve(tmp_path):
     branch.write_jsonl(teacher_path, teacher_records)
     teacher, _ = episode_rows.teacher_episodes([teacher_path], len)
     rows, report = episode_rows.build_rows(
-        [path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS, teacher=teacher
+        [path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS, teacher=teacher + teacher
     )
     assert report["teacher episodes added"] == 1 and report["groups gaining a teacher positive"] == 1
-    assert report["teacher solved, its row already solved by our own episodes (left out)"] == 1
+    assert report["teacher solved, a copy of a kept teacher episode (left out)"] == 1
+    assert report["teacher solved, its row already solved by our own episodes (left out)"] == 2
     tagged = report["teacher_completions"]
     assert tagged and all(t["source"] == "teacher" for t in tagged)
     for t in tagged:

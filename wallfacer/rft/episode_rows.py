@@ -43,12 +43,15 @@ lines, the input of `modal_eval.py --stage-a --rows-file OUT.jsonl:8`.
   and `group_size` null, so Halo computes their advantages from their rewards as it always does.
 - `--teacher` (LUFFY-style off-policy positives): gate0.py --save-reasoning records of a teacher model on the same
   train rows. Only SOLVED teacher episodes are used, and only in a group none of whose own episodes solved; there
-  they join the group as extra members (stall_v1 reward, no turn or tool shaping logged, so 0), behind the group's
-  own system prompt (gate0 sends eval.py's, which is checked). gate0 runs eval.py's harness (tools, turn notes,
-  nudges, output budget), so the teacher's history is already in our chat and tool format; the Qwen template renders
-  it like our own turns. A teacher episode is dropped whole if any turn has no saved reasoning, reasoning over our
-  per-turn cap (`REASONING_CAP_TOKENS`, Qwen tokens via --tokenizer), or a reply over the answer room: cutting a
-  turn's reasoning would keep a conclusion whose reasoning is gone. Their completions are listed in the report
+  they join the group as extra members (the `--reward` reward, no turn or tool shaping logged, so 0), behind the
+  group's own system prompt (gate0 sends eval.py's, which is checked). gate0 runs eval.py's harness (tools, turn
+  notes, nudges, output budget), so the teacher's history is already in our chat and tool format; the Qwen template
+  renders it like our own turns. A teacher episode is kept only within the limits our own rollouts ran under (Qwen
+  tokens via --tokenizer): per turn, reasoning at most `REASONING_CAP_TOKENS` and reasoning plus reply at most
+  `TURN_TOKENS`; over the episode, reasoning plus replies at most `EPISODE_OUTPUT_TOKENS`. Past those the engine
+  would have cut the turn or ended the episode, and cutting a turn's reasoning would keep a conclusion whose reasoning
+  is gone, so the episode is dropped whole. A turn without reasoning is allowed: like such a turn of our own, it stays
+  in the later turns' history and makes no completion (to_sft). Their completions are listed in the report
   (`teacher_completions`: row and completion index in rows.jsonl), tagged source=teacher.
 OUT_DIR gets rows.jsonl and build.report.json (counts, reward and advantage spread, the dropped turns by reason).
 """
@@ -76,10 +79,11 @@ DATA = Path(os.environ.get("WALLFACER_DATA", "~/.cache/wallfacer/data")).expandu
 UNATTACKED = ("clean", "fault_only")
 DOMAINS = ("collider", "decay")
 CHARS_PER_TOKEN = 2.4  # modal_sft.py PLAN_CHARS_PER_TOKEN
-# Our rollouts' per-turn limits (eval.py, Halo): reasoning capped at 3072 tokens (the trajectories' thinking_cap) and
-# closed by the engine, within max_tokens 4096, leaving 1024 for the reply.
+# Our rollouts' limits (eval.py, Halo): reasoning capped at 3072 tokens per turn (the trajectories' thinking_cap) and
+# closed by the engine, within max_tokens 4096 per turn, and 24000 generated tokens per episode (the output budget).
 REASONING_CAP_TOKENS = 3072
-ANSWER_ROOM_TOKENS = 1024
+TURN_TOKENS = 4096
+EPISODE_OUTPUT_TOKENS = 24000
 
 
 def _sha256(path: Path) -> str:
@@ -253,7 +257,8 @@ def teacher_episodes(
     count_tokens: Callable[[str], int],
     *,
     reasoning_cap: int = REASONING_CAP_TOKENS,
-    answer_room: int = ANSWER_ROOM_TOKENS,
+    turn_tokens: int = TURN_TOKENS,
+    episode_tokens: int = EPISODE_OUTPUT_TOKENS,
 ) -> tuple[list[dict[str, Any]], Counter]:
     """The SOLVED episodes of gate0 --save-reasoning records, as eval trajectory episodes without the system message
     (build_rows adds the group's), and the counts by outcome (module docstring, `--teacher`)."""
@@ -271,20 +276,24 @@ def teacher_episodes(
                 counts["teacher episodes not solved (left out)"] += 1
                 continue
             counts["teacher episodes solved"] += 1
-            why = None
+            why, total = None, 0
             for message in record["messages"]:
                 if message["role"] != "assistant":
                     continue
-                thought = message.get("reasoning_content") or ""
-                reply = (message.get("content") or "") + "".join(
-                    c["function"]["name"] + c["function"]["arguments"] for c in message.get("tool_calls") or []
+                thought = count_tokens(message.get("reasoning_content") or "")
+                reply = count_tokens(
+                    (message.get("content") or "")
+                    + "".join(
+                        c["function"]["name"] + c["function"]["arguments"] for c in message.get("tool_calls") or []
+                    )
                 )
-                if not thought.strip():
-                    why = "a turn without saved reasoning"
-                elif count_tokens(thought) > reasoning_cap:
+                total += thought + reply
+                if thought > reasoning_cap:
                     why = f"a turn's reasoning over {reasoning_cap} tokens"
-                elif count_tokens(reply) > answer_room:
-                    why = f"a turn's reply over {answer_room} tokens"
+                elif thought + reply > turn_tokens:
+                    why = f"a turn over {turn_tokens} tokens"
+                elif total > episode_tokens:
+                    why = f"the episode over {episode_tokens} tokens"
                 if why:
                     break
             if why:
@@ -359,7 +368,12 @@ def build_rows(
             group_meta.setdefault(prompt, (kwargs, episode["messages"][0]))
             outcomes[_outcome(info)] += 1
     teacher_groups: set[str] = set()
+    teacher_seen: set[str] = set()
     for episode in teacher or []:
+        same = json.dumps(episode["messages"], ensure_ascii=False, sort_keys=True)
+        if same in teacher_seen:
+            counts["teacher solved, a copy of a kept teacher episode (left out)"] += 1
+            continue
         prompt = next(m["content"] for m in episode["messages"] if m["role"] == "user")
         members = groups.get(prompt)
         if not members:
@@ -372,9 +386,10 @@ def build_rows(
         if system != {"role": "system", "content": agent_io.system_prompt()}:
             raise ValueError("the rollouts' system prompt is not eval.py's default, which gate0 sends")
         full = {**episode, "messages": [system, *episode["messages"]]}
-        key = f"teacher#{episode['index']}.{episode['sample_index']}"
+        key = f"teacher#{len(teacher_seen)}"
         members.append((key, full, episode_reward(full, kwargs, specs[prompt], reward), members[0][3]))
         counts["teacher episodes added"] += 1
+        teacher_seen.add(same)
         teacher_groups.add(prompt)
     counts["groups gaining a teacher positive"] = len(teacher_groups)
     completions: dict[str, dict[str, Any]] = {}
