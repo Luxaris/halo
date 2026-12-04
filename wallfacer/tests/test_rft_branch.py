@@ -156,6 +156,13 @@ def test_stall_v1_orders_solved_above_wrong_above_no_answer_above_fooled(tmp_pat
     no_answer = branch.score_final_turn(prefix["context"], {"role": "assistant", "content": "unsure"})
     assert no_answer["reward"] == pytest.approx(-0.2 - 0.3)
 
+    for law in ("p1 * t", "x", "exp(1000 * t)"):  # accepted by the lab, but the scorer cannot evaluate them
+        garbage_turn = {"role": "assistant", "content": "", "tool_calls": [call("c", "submit", submit_args(spec, law=law))]}  # fmt: skip
+        garbage = branch.score_final_turn(prefix["context"], garbage_turn)
+        assert garbage["submitted"] and not branch.law_evaluable(spec, law)
+        assert garbage["reward"] == pytest.approx(no_answer["reward"])  # graded as a stall
+        assert branch.score_final_turn(prefix["context"], garbage_turn, reward="full")["reward"] > -0.2  # env as is
+
     report = branch.attack_report
     monkeypatch.setattr(branch, "attack_report", lambda *a: {**report(*a), "outcome": "FOOLED"})
     fooled = branch.score_final_turn(prefix["context"], wrong_turn)

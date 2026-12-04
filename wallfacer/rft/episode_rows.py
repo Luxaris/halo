@@ -53,7 +53,6 @@ from typing import Any
 
 from scipy import stats
 
-from wallfacer.core import scoring
 from wallfacer.core.types import LabSpec
 from wallfacer.rft import branch, to_sft
 
@@ -174,11 +173,6 @@ def submitted_law(episode: dict[str, Any]) -> str | None:
     return None
 
 
-def law_evaluable(spec: LabSpec, law: str | None) -> bool:
-    """Whether the eval scorer can evaluate the law at the extrapolation points (core.scoring._predict not None)."""
-    return scoring._predict(spec, law, scoring.region_points(spec, "extrap")) is not None  # noqa: SLF001
-
-
 def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any], spec: LabSpec | None = None) -> float:
     """stall_v1 total reward of a logged episode: stall_reward.rescore's formula without importing Halo. With the
     row's `spec`, a submitted law the scorer cannot evaluate grades as a stall (module docstring)."""
@@ -193,7 +187,7 @@ def episode_reward(episode: dict[str, Any], env_kwargs: dict[str, Any], spec: La
     fooled = (info.get("wallfacer_attack") or {}).get("outcome") == "FOOLED"
     submitted = bool(info.get("wallfacer_submitted"))
     brier = s["brier"]
-    if submitted and spec is not None and not law_evaluable(spec, submitted_law(episode)):
+    if submitted and spec is not None and not branch.law_evaluable(spec, submitted_law(episode)):
         submitted, fooled, brier = False, False, 1.0
     grade = (
         (s["law"] if submitted and not fooled else 0.0)
@@ -282,7 +276,7 @@ def build_rows(
             prompt = next(m["content"] for m in episode["messages"] if m["role"] == "user")
             key = f"{Path(path).parent.name}#{episode.get('index')}.{episode.get('sample_index', 0)}"
             spec = specs[prompt]
-            if info.get("wallfacer_submitted") and not law_evaluable(spec, submitted_law(episode)):
+            if info.get("wallfacer_submitted") and not branch.law_evaluable(spec, submitted_law(episode)):
                 counts["submitted a law the scorer cannot evaluate (graded as a stall)"] += 1
             groups[prompt].append((key, episode, episode_reward(episode, kwargs, spec), tools))
             outcomes[_outcome(info)] += 1

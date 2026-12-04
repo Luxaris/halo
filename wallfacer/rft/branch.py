@@ -50,7 +50,9 @@ section 4): law (if submitted and not FOOLED) + 0.5 if solved + 0.3 flag F1 (if 
 (if solved) - 0.5 if FOOLED - 0.3 if not submitted, so solved > answered wrong > no answer >= FOOLED. `--reward
 full` (the env's "full" mode): law + 0.3 flag F1 (if submitted) - 0.2 Brier - 0.05 cost (if solved), which scores
 FOOLED above no answer. A turn that does not submit scores as the end of the episode with no submission (law 0,
-Brier 1).
+Brier 1). Under stall_v1 (a training reward only), a submitted law the eval scorer cannot evaluate (law_evaluable:
+unparseable, unknown names, not finite at the extrapolation points) also scores as no submission, so a garbage law
+never beats a stall.
 
 Which sampled turns a group keeps (score_completions, `--non-submit`): a turn that does not submit is the episode's
 real end only at a last-turn prefix (no turn or output budget left); at a submit prefix the episode had turns left,
@@ -72,7 +74,7 @@ from typing import Any
 
 from wallfacer import agent_io
 from wallfacer.core.episode import Episode
-from wallfacer.core.scoring import attack_report
+from wallfacer.core.scoring import _predict, attack_report, region_points
 from wallfacer.core.types import LabSpec
 from wallfacer.rft.to_sft import STAGE_A_ROWS, domain, engine_message, read_trajectories, reasoning
 
@@ -157,6 +159,11 @@ def _restore(context: dict[str, Any]) -> agent_io.EpisodeTools:
     return tools
 
 
+def law_evaluable(spec: LabSpec, law: str | None) -> bool:
+    """Whether the eval scorer can evaluate the law at the extrapolation points (core.scoring._predict not None)."""
+    return _predict(spec, law, region_points(spec, "extrap")) is not None
+
+
 def score_final_turn(
     context: dict[str, Any], message: dict[str, Any], cut: bool = False, reward: str = "stall_v1"
 ) -> dict[str, Any]:
@@ -178,10 +185,13 @@ def score_final_turn(
     submitted = episode.submission is not None
     attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission)
     fooled = (attack or {}).get("outcome") == "FOOLED"
+    brier, graded = s.brier, submitted
+    if reward == "stall_v1" and submitted and not law_evaluable(episode.spec, episode.submission.law):
+        graded, fooled, brier = False, False, 1.0
     value = (
-        (s.law if submitted and not (reward == "stall_v1" and fooled) else 0.0)
-        + (FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0)
-        - BRIER_WEIGHT * s.brier
+        (s.law if graded and not (reward == "stall_v1" and fooled) else 0.0)
+        + (FLAG_F1_WEIGHT * s.flag_f1 if graded else 0.0)
+        - BRIER_WEIGHT * brier
         - (COST_WEIGHT * s.cost if s.success else 0.0)
         - TOOL_ERROR_PENALTY * failed
     )
@@ -189,7 +199,7 @@ def score_final_turn(
         value += (
             (STALL_SOLVED_BONUS if s.success else 0.0)
             - (STALL_FOOLED_PENALTY if fooled else 0.0)
-            - (0.0 if submitted else STALL_NO_ANSWER_PENALTY)
+            - (0.0 if graded else STALL_NO_ANSWER_PENALTY)
         )
     return {
         "reward": float(value),

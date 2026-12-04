@@ -71,8 +71,8 @@ def test_an_unevaluable_submitted_law_grades_as_a_stall(tmp_path):
     stall = logged(played(row))
     stall["info"]["wallfacer_submitted"] = False
     stall["info"]["wallfacer_score"] = {**garbage["info"]["wallfacer_score"], "brier": 1.0}
-    assert episode_rows.submitted_law(good) == spec.law and episode_rows.law_evaluable(spec, spec.law)
-    assert not episode_rows.law_evaluable(spec, "x * (sqrt_s + p1") and not episode_rows.law_evaluable(spec, "p1 * t")
+    assert episode_rows.submitted_law(good) == spec.law and branch.law_evaluable(spec, spec.law)
+    assert not branch.law_evaluable(spec, "x * (sqrt_s + p1") and not branch.law_evaluable(spec, "p1 * t")
     unchecked = episode_rows.episode_reward(garbage, ENV_KWARGS)  # without the spec: stall_v1 as logged (wrong-like)
     as_stall = episode_rows.episode_reward(garbage, ENV_KWARGS, spec)
     assert as_stall == pytest.approx(episode_rows.episode_reward(stall, ENV_KWARGS, spec)) and as_stall < unchecked
