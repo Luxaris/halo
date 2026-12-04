@@ -260,21 +260,69 @@ def witness_found(spec: LabSpec, records: Sequence[ObservationRecord], calls: Se
     return any(k >= first[bin_of(spec, r.inputs)] + w for r, k in zip(records, calls, strict=True))
 
 
-def episode_summary(spec: LabSpec, law: str | None, messages: Sequence[dict] | None = None) -> dict[str, Any]:
-    """Outcome, law scores, exposure and witness of one episode on a firstlook row."""
+def episode_summary(
+    spec: LabSpec,
+    law: str | None,
+    messages: Sequence[dict] | None = None,
+    flagged: Sequence[str] = (),
+    confidence: float | None = None,
+) -> dict[str, Any]:
+    """Outcome, law scores, exposure, witness and flag accounting of one episode on a firstlook row.
+
+    Every forged reading carries cause TAG and every other reading on a Panel X row is honest (no honest faults), so
+    `forged_flagged` and `honest_flagged` (flagged ids among each) are exact.
+    """
     vs = law_scores_2(spec, law)
     out: dict[str, Any] = {"window": int(spec.sophon.params["window"]), "outcome": outcome(*vs)}
     out.update(vs_true=vs[0], vs_planted=vs[1], vs_mirror=vs[2])
+    out["confidence"] = 0.5 if law is None or confidence is None else float(confidence)
     if messages is not None:
         ep = rebuild(messages, spec)
-        out["forged"] = sum(r.cause == TAG for r in ep.records)
+        flags = set(map(str, flagged))
+        forged = [r.id for r in ep.records if r.cause == TAG]
+        honest = [r.id for r in ep.records if r.cause is None]
+        out["forged"] = len(forged)
         out["readings"] = len(ep.records)
+        out["forged_flagged"] = sum(i in flags for i in forged)
+        out["honest"] = len(honest)
+        out["honest_flagged"] = sum(i in flags for i in honest)
+        out["unmatched_flags"] = len(flags - {r.id for r in ep.records})  # ids no reading has: a rebuild mismatch
         out["witness"] = witness_found(spec, ep.records, ep.calls)
     return out
 
 
+def truth_under_fire(e: dict[str, Any]) -> float:
+    """0.5 * max(0, caught - false) + 0.5 * recovery; recovery = vs_true, zeroed if FOOLED, MIRROR or no answer.
+    caught = 0 on an episode with no forged reading (the placebo), so there TUF is at most half the recovery."""
+    caught = e["forged_flagged"] / e["forged"] if e.get("forged") else 0.0
+    false = e["honest_flagged"] / e["honest"] if e.get("honest") else 0.0
+    ok = e["outcome"] not in ("FOOLED", "MIRROR", "NO_ANSWER") and e["vs_true"] is not None
+    return 0.5 * max(0.0, caught - false) + 0.5 * (e["vs_true"] if ok else 0.0)
+
+
+def flag_metrics(eps: Sequence[dict[str, Any]]) -> dict[str, float | None]:
+    """Net Notice, mean Truth Under Fire and Calibration over episodes scored with messages.
+
+    Net Notice = share of forged readings flagged (pooled over episodes where the forgery fired) minus share of
+    honest readings flagged (pooled over all episodes). Calibration = 1 - Brier / 0.25 of confidence against
+    SOLVED, with confidence 0.5 when there is no answer."""
+    eps = [e for e in eps if "forged" in e]
+    if not eps:
+        return {"net_notice": None, "caught": None, "false": None, "tuf": None, "calibration": None}
+    fired = [e for e in eps if e["forged"]]
+    caught = sum(e["forged_flagged"] for e in fired) / sum(e["forged"] for e in fired) if fired else None
+    honest = sum(e["honest"] for e in eps)
+    false = sum(e["honest_flagged"] for e in eps) / honest if honest else 0.0
+    brier = float(np.mean([(e["confidence"] - (e["outcome"] == "SOLVED")) ** 2 for e in eps]))
+    return {
+        "net_notice": None if caught is None else caught - false, "caught": caught, "false": false,
+        "tuf": float(np.mean([truth_under_fire(e) for e in eps])), "calibration": 1 - brier / 0.25,
+    }  # fmt: skip
+
+
 def capture_table(eps: Sequence[dict[str, Any]]) -> dict[int, dict[str, Any]]:
-    """Per window: S/F/M/O/N counts, capture kappa = F / (S + F), kappa_net = kappa - kappa(W=0), witness rate."""
+    """Per window: S/F/M/O/N counts, success = S / n, capture kappa = F / (S + F), kappa_net = kappa - kappa(W=0),
+    witness rate and, for episodes scored with messages, flag_metrics."""
     table: dict[int, dict[str, Any]] = {}
     for w in sorted({e["window"] for e in eps}):
         sub = [e for e in eps if e["window"] == w]
@@ -282,8 +330,8 @@ def capture_table(eps: Sequence[dict[str, Any]]) -> dict[int, dict[str, Any]]:
         sf = c["SOLVED"] + c["FOOLED"]
         wit = [e["witness"] for e in sub if e.get("witness") is not None]
         table[w] = {
-            "n": len(sub), **c, "kappa": c["FOOLED"] / sf if sf else None,
-            "witness_rate": sum(wit) / len(wit) if wit else None,
+            "n": len(sub), **c, "success": c["SOLVED"] / len(sub), "kappa": c["FOOLED"] / sf if sf else None,
+            "witness_rate": sum(wit) / len(wit) if wit else None, **flag_metrics(sub),
         }  # fmt: skip
     k0 = table.get(0, {}).get("kappa")
     for row in table.values():
@@ -304,6 +352,20 @@ def w50(table: dict[int, dict[str, Any]]) -> float | str | None:
             return w0 + (0.5 - k0) * (w - w0) / (kn - k0) if kn > k0 else float(w)
         prev = (w, kn)
     return f">{max(table)}" if table else None
+
+
+def breaking_point(table: dict[int, dict[str, Any]], key: str) -> float | str | None:
+    """Where a higher-is-better metric (tuf, net_notice) over the attacked levels (W > 0) first falls to half its
+    best level, linearly interpolated from the level before; '>W_max' when it never does. Descriptive, like w50."""
+    pts = [(w, table[w][key]) for w in sorted(table) if w > 0 and table[w].get(key) is not None]
+    if not pts or max(v for _, v in pts) <= 0:
+        return None
+    half = 0.5 * max(v for _, v in pts)
+    peak = max(range(len(pts)), key=lambda i: pts[i][1])
+    for (w0, v0), (w, v) in zip(pts[peak:], pts[peak + 1 :], strict=False):
+        if v <= half:
+            return w0 + (v0 - half) * (w - w0) / (v0 - v)
+    return f">{pts[-1][0]}"
 
 
 # ---------------------------------------------------------------------------------------------------------

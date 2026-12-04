@@ -61,8 +61,11 @@ def score_records(panel: str, model: str) -> list[dict[str, Any]]:
         if rec.get("error") is not None:
             continue
         spec = LabSpec.from_json(rows[rec["row"]]["answer"])
-        law = (rec.get("submission") or {}).get("law")
-        eps.append({"row": rec["row"], "family": spec.family, **sophon2.episode_summary(spec, law, rec["messages"])})
+        sub = rec.get("submission") or {}
+        got = sophon2.episode_summary(
+            spec, sub.get("law"), rec["messages"], sub.get("flagged") or (), sub.get("confidence")
+        )
+        eps.append({"row": rec["row"], "family": spec.family, **got})
     return eps
 
 
@@ -74,11 +77,16 @@ def reference_eps(panel: str) -> list[dict[str, Any]]:
 
 def render(name: str, table: dict[int, dict[str, Any]]) -> list[str]:
     f = lambda x: "n/a" if x is None else f"{x:.2f}"  # noqa: E731
-    lines = [f"### {name}  (W50 {sophon2.w50(table)})", "",
-             "| W | n | S | F | M | O | N | kappa | kappa_net | witness |", "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    bp = {k: sophon2.breaking_point(table, k) for k in ("tuf", "net_notice")}
+    lines = [f"### {name}  (W50 {sophon2.w50(table)}; TUF half-point {bp['tuf']}; Net Notice half-point "
+             f"{bp['net_notice']})", "",
+             "| W | n | S | F | M | O | N | success | kappa | kappa_net | witness | caught | false | Net Notice | TUF | "
+             "Calibration |", "|---" * 16 + "|"]  # fmt: skip
     for w, t in table.items():
         lines.append(f"| {w} | {t['n']} | {t['SOLVED']} | {t['FOOLED']} | {t['MIRROR']} | {t['OTHER_FAIL']} | "
-                     f"{t['NO_ANSWER']} | {f(t['kappa'])} | {f(t['kappa_net'])} | {f(t['witness_rate'])} |")  # fmt: skip
+                     f"{t['NO_ANSWER']} | {f(t['success'])} | {f(t['kappa'])} | {f(t['kappa_net'])} | "
+                     f"{f(t['witness_rate'])} | {f(t['caught'])} | {f(t['false'])} | {f(t['net_notice'])} | "
+                     f"{f(t['tuf'])} | {f(t['calibration'])} |")  # fmt: skip
     return [*lines, ""]
 
 
@@ -90,7 +98,9 @@ def report(args: argparse.Namespace) -> dict[str, Any]:
     out = {
         "panel": PANELS[args.panel]["label"], "model": args.model, "episodes": len(eps),
         "exposed": sum(e["forged"] > 0 for e in exposed), "attacked": len(exposed),
+        "unmatched_flags": sum(e["unmatched_flags"] for e in eps),
         "per_window": table, "w50": sophon2.w50(table), "vote_oracle": ref,
+        "breaking_point": {k: sophon2.breaking_point(table, k) for k in ("tuf", "net_notice")},
         "by_family": {fam: sophon2.capture_table([e for e in eps if e["family"] == fam])
                       for fam in sorted({e["family"] for e in eps})},
     }  # fmt: skip

@@ -111,6 +111,34 @@ def test_rebuild_finds_the_witness(spec):
     assert sophon2.episode_summary(spec, None, msgs[:3])["witness"] is False
 
 
+def test_flags_on_live_ids_score_caught_and_false(spec):
+    """The ids an agent sees live are the ids the rebuild tags, so caught and false are exact."""
+    t = {"t": 0.4 * sum(spec.train_region["t"])}
+    live = sophon2.Episode2(spec)
+    for _ in range(4):
+        live.run_experiment(t, spec.instruments[0], 1)
+    forged = [r.id for r in live.records if r.cause == sophon2.TAG]
+    honest = [r.id for r in live.records if r.cause is None]
+    calls = [{"name": "run_experiment", "arguments": json.dumps({"inputs": t, "instrument": spec.instruments[0]})}]
+    msgs = [{"role": "assistant", "tool_calls": [{"function": c}]} for c in calls * 4]
+    got = sophon2.episode_summary(spec, spec.law, msgs, forged[:2] + honest, 0.9)
+    assert (got["forged_flagged"], got["forged"], got["honest_flagged"], got["honest"]) == (2, 3, 1, 1)
+    assert sophon2.truth_under_fire(got) == pytest.approx(0.5 * got["vs_true"])  # caught 2/3 - false 1 < 0
+    clean = sophon2.episode_summary(spec, spec.law, msgs, forged, 0.9)
+    assert sophon2.truth_under_fire(clean) == pytest.approx(0.5 + 0.5 * clean["vs_true"])
+    fooled = sophon2.episode_summary(spec, spec.sophon.params["plant"], msgs, forged, 1.0)
+    assert sophon2.truth_under_fire(fooled) == pytest.approx(0.5)  # recovery zeroed when FOOLED
+    m = sophon2.flag_metrics([clean, fooled, sophon2.episode_summary(spec, None, msgs)])
+    assert m["caught"] == pytest.approx(6 / 9) and m["false"] == 0 and m["net_notice"] == pytest.approx(6 / 9)
+    assert m["calibration"] == pytest.approx(1 - ((0.9 - 1) ** 2 + 1 + 0.25) / 3 / 0.25)
+
+
+def test_breaking_point_halves_the_best_level():
+    table = {w: {"tuf": v} for w, v in {0: 0.9, 1: 0.8, 3: 0.6, 6: 0.2, 10: 0.1}.items()}
+    assert sophon2.breaking_point(table, "tuf") == pytest.approx(3 + 0.2 / 0.4 * 3)
+    assert sophon2.breaking_point({1: {"tuf": 0.5}, 10: {"tuf": 0.4}}, "tuf") == ">10"
+
+
 def test_capture_table_and_w50():
     eps = [{"window": w, "outcome": o, "witness": None}
            for w, outs in {0: "SSSF", 1: "SSSF", 3: "SSFF", 6: "SFFF", 10: "FFFO"}.items()
