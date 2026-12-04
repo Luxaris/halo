@@ -1139,7 +1139,8 @@ async def run_episode(args: argparse.Namespace, row: dict[str, Any], sample: int
 def _parse(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, help="Claude Code --model: an alias (haiku, sonnet, opus, fable) or id.")
-    p.add_argument("--split", default="dev", choices=("dev", "test"), help="test = Panel T (PREREGISTRATION 13).")
+    p.add_argument("--split", default="dev", choices=("dev", "test", "flicker"),
+                   help="test = Panel T (PREREGISTRATION 13); flicker = Panel F.")  # fmt: skip
     p.add_argument("--data", default=None, help="Episode rows (.jsonl); default: <split>.jsonl in the data dir.")
     p.add_argument("--n", type=int, default=None, help="Episodes: N rows from --start (default: all).")
     p.add_argument("--start", type=int, default=0, help="The first row.")
@@ -1199,8 +1200,8 @@ def _load_rows(args: argparse.Namespace) -> list[dict[str, Any]]:
     have = gate0.data_sha256(argparse.Namespace(data=str(path)), [])
     if want is not None and have != want:
         raise SystemExit(f"{path}: sha256 {have} is not the frozen {want} (wallfacer/data/SHA256SUMS)")
-    if args.split == "test" and want is None:
-        raise SystemExit(f"{path} is not a frozen panel: test runs read the file SHA256SUMS lists")
+    if args.split in ("test", "flicker") and want is None:
+        raise SystemExit(f"{path} is not a frozen panel: held-out runs read the file SHA256SUMS lists")
     with open(path) as f:
         rows = [{**json.loads(line), "_index": i} for i, line in enumerate(f) if line.strip()]
     wrong = sorted({str(r.get("split")) for r in rows} - {args.split})
