@@ -1,0 +1,55 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0337/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0338/pass0.trajectories.jsonl"
+  ],
+  "row_files": [
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-decay.jsonl",
+    "/home/user/projects/Wallfacer/wallfacer/results/rft/stageA-collider.jsonl"
+  ],
+  "history_reasoning": false,
+  "last_turn": true,
+  "episodes": 480,
+  "prefixes": 465,
+  "attacked": 231,
+  "by_kind": {
+    "submit": 217,
+    "turn_limit": 214,
+    "output_budget": 34
+  },
+  "by_domain": {
+    "collider": 309,
+    "decay": 156
+  },
+  "by_slice": {
+    "collider/decoy": 63,
+    "collider/noise": 60,
+    "decay/bias": 32,
+    "decay/decoy": 31,
+    "decay/mole": 15,
+    "decay/noise": 30,
+    "collider/fault_only": 76,
+    "decay/fault_only": 24,
+    "collider/clean": 110,
+    "decay/clean": 24
+  },
+  "skipped": {
+    "decision turn without reasoning": 4,
+    "no submission, turns and budget left (not a budget exit)": 11
+  },
+  "prompt_tokens": {
+    "total": 8617081,
+    "mean": 18531.4,
+    "median": 18242,
+    "max": 32162,
+    "over_24000": 57
+  },
+  "over_context": 12,
+  "sampled_prefixes": 238,
+  "sampled_by_kind": {
+    "submit": 0,
+    "turn_limit": 205,
+    "output_budget": 33
+  },
+  "sampled_prompt_tokens": 4382454
+}

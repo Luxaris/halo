@@ -1,0 +1,15 @@
+{
+  "model_load_s": 380.1,
+  "eval_wall_s": 901.2,
+  "episodes": 100,
+  "max_workers": 64,
+  "wall_s_per_episode": 9.01,
+  "generation_tokens": 1595759.0,
+  "prompt_tokens": 6496086.0,
+  "generation_tok_per_s": 1770.8,
+  "gpu_function_s": 1282.4,
+  "usd_gpu_function": 1.778,
+  "usd_eval_container": 0.079,
+  "local_wall_s": 1294.8,
+  "usd_upper_bound": 1.908
+}

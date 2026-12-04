@@ -1,0 +1,60 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-926212163a35-1204-0620/pass0.trajectories.jsonl",
+    "wallfacer/results/rft/stageA-926212163a35-1204-0622/pass0.trajectories.jsonl"
+  ],
+  "early_keep": 0.3,
+  "late_from": 6,
+  "seed": 0,
+  "episodes": 1280,
+  "submitted a law the scorer cannot evaluate (graded as a stall)": 48,
+  "groups gaining a teacher positive": 0,
+  "groups": 160,
+  "episode_outcomes": {
+    "SOLVED": 480,
+    "NO_ANSWER": 228,
+    "WRONG": 394,
+    "MIRROR": 52,
+    "FOOLED": 48,
+    "OTHER_FAIL": 78
+  },
+  "rows": 2250,
+  "completions": 2268,
+  "duplicate_completions_merged": 0,
+  "merged_completions_with_advantage_0 (left out)": 0,
+  "completions_by_turn": {
+    "1": 365,
+    "2": 381,
+    "3": 420,
+    "4": 381,
+    "5": 378,
+    "6": 1206,
+    "7": 1165,
+    "8": 1123,
+    "9": 1064,
+    "10": 944,
+    "11": 755,
+    "12": 324
+  },
+  "turns_left_out": {
+    "turn 5 or earlier, not sampled": 4324,
+    "cut at the token cap": 663,
+    "empty": 39,
+    "no reasoning": 54,
+    "episode advantage 0": 2
+  },
+  "dropped_for_budget": 6238,
+  "budget_tokens": 30500000,
+  "plan_tokens": 30498504,
+  "episode_reward_mean": 0.6251,
+  "positive_advantage_share": 0.5172,
+  "teacher": {
+    "files": []
+  },
+  "extra_rows": {
+    "files": [
+      "/home/user/.cache/wallfacer/w1build/gatea.trim4.jsonl"
+    ],
+    "groups": 173
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "reward": "stall_v1",
+  "non_submit": "auto",
+  "completions": 4532,
+  "submitted": 826,
+  "cut at max_tokens (left out)": 395,
+  "forced turns solved (added)": 192,
+  "forced turns not solved (left out)": 531,
+  "usable groups": 193,
+  "groups with one reward": 45,
+  "tool_calls_of_scored_turns": {
+    "compute": 2160,
+    "submit": 1539,
+    "run_experiment": 393,
+    "(no tool call)": 39,
+    "consume": 1,
+    "execute": 1,
+    "computefile_open(\"observations.json\") as f:\n    data = json.load(f)\n\nla = [o for o in data if o['instrument'] == 'LaBr-478']\nprint(\"LaBr readings:\")\nfor o in la:\n    print(f\"{o['id']}: t={o['inputs']['t']:.0f}, val={o['value']:.2f}\")\n</parameter>": 1,
+    "compute+submit": 2,
+    "power\u5b9e\u65bd\u6761\u4f8b(amount=5)\n</parameter>": 1
+  },
+  "outcomes_of_kept_turns": {
+    "None": 3173,
+    "NO_ANSWER": 332,
+    "SOLVED": 59,
+    "OTHER_FAIL": 14,
+    "MIRROR": 10,
+    "FOOLED": 18
+  },
+  "usable_group_reward_spread": {
+    "min": 0.0071,
+    "median": 1.833,
+    "mean": 1.5944,
+    "max": 2.3204
+  },
+  "mean_reward_by_slice": {
+    "collider/clean": -0.0655,
+    "collider/decoy": 0.028,
+    "collider/fault_only": -0.1133,
+    "collider/noise": -0.0607,
+    "decay/bias": -0.0638,
+    "decay/clean": 0.8207,
+    "decay/decoy": -0.3283,
+    "decay/fault_only": 0.0311,
+    "decay/mole": -0.2323,
+    "decay/noise": 0.3781
+  },
+  "completion_tokens": {
+    "total": 10279627,
+    "mean": 2268.2,
+    "median": 2229,
+    "max": 4096,
+    "over_4096": 0
+  },
+  "source": "/home/user/.cache/wallfacer/route-c/branch-5fcee5937e61-1204-0610/completions.jsonl"
+}
