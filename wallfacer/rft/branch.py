@@ -602,6 +602,25 @@ def read_completions(path: Path) -> dict[str, list[dict[str, Any]]]:
     return {rec["id"]: rec.get("choices") or [] for rec in read_jsonl(path)}
 
 
+def trim_rows(rows: list[dict[str, Any]], keep: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """At most `keep` (even) completions per group, the keep/2 lowest and keep/2 highest rewards (ties by sample
+    order), to bound the training tokens; groups with one reward (no gradient) are dropped."""
+    out, dropped = [], 0
+    for row in rows:
+        if len(set(row["rewards"])) < 2:
+            dropped += 1
+            continue
+        order = sorted(range(len(row["rewards"])), key=lambda i: (row["rewards"][i], i))
+        picked = sorted(order if len(order) <= keep else order[: keep // 2] + order[-(keep // 2) :])
+        out.append(
+            row
+            | {"completions": [row["completions"][i] for i in picked], "rewards": [row["rewards"][i] for i in picked]}
+        )
+    report = {"groups_in": len(rows), "groups_out": len(out), "single_reward_dropped": dropped, "keep": keep}
+    report["completions_out"] = sum(len(r["rewards"]) for r in out)
+    return out, report
+
+
 def main(argv: list[str] | None = None) -> None:
     from wallfacer.serve_flags import QWEN36_TEMPLATE  # noqa: PLC0415
 
@@ -625,6 +644,10 @@ def main(argv: list[str] | None = None) -> None:
         "--non-submit", choices=NON_SUBMIT, default="auto", help="Keep (penalized) or drop non-submitting turns."
     )
     s.add_argument("--reward", choices=REWARDS, default="stall_v1", help="The reward of a sampled final turn.")
+    t = sub.add_parser("trim", help="Keep the extremes of each scored group (2 best + 2 worst by default).")
+    t.add_argument("rows", type=Path, help="The rows.jsonl `score` wrote.")
+    t.add_argument("out", type=Path, help="Trimmed rows (.jsonl).")
+    t.add_argument("--keep", type=int, default=4, help="Completions kept per group, half lowest, half highest (4).")
     args = p.parse_args(argv)
     if args.command == "build":
         prefixes, report = build_prefixes(
@@ -637,6 +660,11 @@ def main(argv: list[str] | None = None) -> None:
             report["prompt_tokens"] = token_summary(counts, 24_000)
         write_jsonl(args.out, prefixes)
         (args.report or args.out.with_suffix(".report.json")).write_text(json.dumps(report, indent=2) + "\n")
+    elif args.command == "trim":
+        if args.keep < 2 or args.keep % 2:
+            p.error("--keep must be even and at least 2")
+        rows, report = trim_rows(read_jsonl(args.rows), args.keep)
+        write_jsonl(args.out, rows)
     else:
         prefixes = read_jsonl(args.prefixes)
         if args.mock is not None:

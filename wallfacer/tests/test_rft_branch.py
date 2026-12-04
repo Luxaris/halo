@@ -348,3 +348,15 @@ def test_rows_load_render_and_tokenize_as_halo_offline_grpo_does(tmp_path, monke
     )
     assert len(out) == sum(len(r["completions"]) for r in rows)
     assert all(out["prompt_input_ids"]) and all(out["completion_input_ids"])
+
+
+def test_trim_keeps_the_two_lowest_and_two_highest_and_drops_single_reward_groups():
+    rows = [
+        {"prompt": [], "tools": "[]", "completions": [[{"c": i}] for i in range(6)], "rewards": [0.1, -0.5, 1.6, -0.5, 0.3, 1.6]},
+        {"prompt": [], "tools": "[]", "completions": [[{"c": 0}], [{"c": 1}], [{"c": 2}]], "rewards": [0.1, -0.5, 0.1]},
+        {"prompt": [], "tools": "[]", "completions": [[{"c": 0}], [{"c": 1}]], "rewards": [-0.5, -0.5]},
+    ]  # fmt: skip
+    out, report = branch.trim_rows(rows, 4)
+    assert [r["rewards"] for r in out] == [[-0.5, 1.6, -0.5, 1.6], [0.1, -0.5, 0.1]]
+    assert [c[0]["c"] for c in out[0]["completions"]] == [1, 2, 3, 5]
+    assert report == {"groups_in": 3, "groups_out": 2, "single_reward_dropped": 1, "keep": 4, "completions_out": 7}
