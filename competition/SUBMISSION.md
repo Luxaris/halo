@@ -64,8 +64,8 @@ token is needed once the model and datasets are public.
   The score is success@k (k = 1 here) in the report Halo's `eval_env.py` prints.
 - `--seed` goes in every request body; temperature and the other sampling settings come from the training config.
 - The environment runs the model's Python (numpy and scipy, 15 s per call) through Halo's sandbox. We measured with
-  `HALO_SANDBOX_BACKEND` unset (`local`); `bubblewrap` runs the same interpreter in a jail. Not `modal`: its default
-  image has no numpy or scipy, so every call that imports them would fail.
+  `HALO_SANDBOX_BACKEND` unset (`local`); `bubblewrap` runs the same interpreter in a jail. `modal` works too: the
+  environment asks Modal for an image with the Halo image's numpy and scipy (`wallfacer/env.py`, `sandbox_kwargs`).
 - Without `VLLM_SERVER_URL` (or `--base_url`), the eval starts `vllm serve` itself, which needs vLLM in the same image.
 
 ## What it builds on

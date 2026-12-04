@@ -11,12 +11,15 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from halo.env import env_str
 from halo.environments.episodes.episode_keys import ANSWER_KEY, EPISODE_SLICES_KEY, SOLVE_RATE_KEY
 from halo.environments.episodes.episode_scoring import EpisodeGrade
 from halo.environments.episodes.messages import StepOutcome, Trajectory
 from halo.environments.protocols.native_tool_use import NativeToolUseEnvironment
 from halo.environments.registry import register_environment
 from halo.environments.sandbox.factory import build_sandbox
+from halo.environments.sandbox.limits import SANDBOX_DEFAULT_COMPILE_MEMORY_MB, SANDBOX_DEFAULT_MEMORY_MB
+from halo.environments.sandbox.modal_sandbox import require_modal
 from halo.environments.sandbox.repl import format_sandbox_repl_output
 from halo.environments.tools.accounting import EPISODE_TOOL_BUDGETS_KEY, initial_tool_counters
 from halo.environments.tools.definitions import (
@@ -54,6 +57,29 @@ STALL_FOOLED_PENALTY = 0.5
 STALL_NO_ANSWER_PENALTY = 0.3  # any end reason; replaces Halo's turn_overflow_penalty, which must then be 0
 # Tool-call text the server left unparsed: the qwen3_xml format's opening (episode/unparsed_call_turns).
 TOOL_CALL_MARKER = "<tool_call>"
+# The python tool on HALO_SANDBOX_BACKEND=modal. Halo's default Modal image (debian_slim + gcc) has no numpy or scipy,
+# which the tool promises (agent_io), so a Modal run would score below a local or bubblewrap run (both use the Halo
+# image's own Python). The image adds the versions that image pins (uv.lock), on its Python, and enough run slots
+# that concurrent episodes rarely queue (a queued run's time limit starts only when it runs, so queueing costs time,
+# not score). Every other backend is built exactly as before.
+MODAL_SANDBOX_PYTHON = "3.12"
+MODAL_SANDBOX_PACKAGES = ("numpy==2.4.6", "scipy==1.17.1")
+MODAL_SANDBOX_CPU = 16
+
+
+def sandbox_kwargs(backend: str | None) -> dict[str, Any]:
+    """build_sandbox's extra kwargs for `backend`, resolved as build_sandbox resolves it (None reads
+    HALO_SANDBOX_BACKEND, else local): the image and size above for modal, none for any other backend."""
+    if (backend or env_str("HALO_SANDBOX_BACKEND") or "local").lower() != "modal":
+        return {}
+    modal = require_modal()
+    image = (
+        modal.Image.debian_slim(python_version=MODAL_SANDBOX_PYTHON)
+        .apt_install("gcc", "g++")
+        .pip_install(*MODAL_SANDBOX_PACKAGES)
+    )
+    memory_mb = MODAL_SANDBOX_CPU * max(SANDBOX_DEFAULT_MEMORY_MB, SANDBOX_DEFAULT_COMPILE_MEMORY_MB)
+    return {"image": image, "cpu": float(MODAL_SANDBOX_CPU), "memory_mb": memory_mb}
 
 
 def stall_v1_grade(
@@ -167,7 +193,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
             self.system_prompt += f"\n\n{system_hint.strip()}"
         self.reward_mode = reward_mode
         self.python_timeout = float(python_timeout)
-        self.sandbox = build_sandbox(sandbox_backend) if sandbox else None
+        self.sandbox = build_sandbox(sandbox_backend, **sandbox_kwargs(sandbox_backend)) if sandbox else None
 
     # ------------------------------------------------------------------ episode lifecycle
 
