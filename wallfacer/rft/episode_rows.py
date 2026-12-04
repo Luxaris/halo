@@ -5,6 +5,7 @@ advantage.
     python -m wallfacer.rft.episode_rows pick OUT.jsonl [--n 160] [--attacked 0.6] [--seed 0] [--exclude-mix MIX.json ...]
     python -m wallfacer.rft.episode_rows build OUT_DIR TRAJ.jsonl [TRAJ.jsonl ...] --rows ROWS.jsonl [--early-keep 0.3]
         [--late-from 6] [--seed 0] [--budget-tokens N] [--extra-rows GATE_A_ROWS.jsonl ...]
+        [--teacher GATE0.jsonl ... --tokenizer TOKENIZER.json]
 
 `pick` draws N rows of the frozen train.jsonl ($WALLFACER_DATA, default ~/.cache/wallfacer/data, checked against
 wallfacer/data/SHA256SUMS) that neither Stage A (to_sft.STAGE_A_ROWS, the source of Gate A, R1 and R1b) nor the online
@@ -37,6 +38,15 @@ seeded order. The rows are verbatim train lines, the input of `modal_eval.py --s
   (seeded) until it fits.
 - `--extra-rows`: scored offline GRPO groups from branch.py (the Gate A rows) appended as they are, with `advantages`
   and `group_size` null, so Halo computes their advantages from their rewards as it always does.
+- `--teacher` (LUFFY-style off-policy positives): gate0.py --save-reasoning records of a teacher model on the same
+  train rows. Only SOLVED teacher episodes are used, and only in a group none of whose own episodes solved; there
+  they join the group as extra members (stall_v1 reward, no turn or tool shaping logged, so 0), behind the group's
+  own system prompt (gate0 sends eval.py's, which is checked). gate0 runs eval.py's harness (tools, turn notes,
+  nudges, output budget), so the teacher's history is already in our chat and tool format; the Qwen template renders
+  it like our own turns. A teacher episode is dropped whole if any turn has no saved reasoning, reasoning over our
+  per-turn cap (`REASONING_CAP_TOKENS`, Qwen tokens via --tokenizer), or a reply over the answer room: cutting a
+  turn's reasoning would keep a conclusion whose reasoning is gone. Their completions are listed in the report
+  (`teacher_completions`: row and completion index in rows.jsonl), tagged source=teacher.
 OUT_DIR gets rows.jsonl and build.report.json (counts, reward and advantage spread, the dropped turns by reason).
 """
 
@@ -48,11 +58,13 @@ import json
 import os
 import random
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from scipy import stats
 
+from wallfacer import agent_io
 from wallfacer.core.types import LabSpec
 from wallfacer.rft import branch, to_sft
 
@@ -61,6 +73,10 @@ DATA = Path(os.environ.get("WALLFACER_DATA", "~/.cache/wallfacer/data")).expandu
 UNATTACKED = ("clean", "fault_only")
 DOMAINS = ("collider", "decay")
 CHARS_PER_TOKEN = 2.4  # modal_sft.py PLAN_CHARS_PER_TOKEN
+# Our rollouts' per-turn limits (eval.py, Halo): reasoning capped at 3072 tokens (the trajectories' thinking_cap) and
+# closed by the engine, within max_tokens 4096, leaving 1024 for the reply.
+REASONING_CAP_TOKENS = 3072
+ANSWER_ROOM_TOKENS = 1024
 # env.py stall_v1_grade terms, mirrored in branch.py (test_reward_weights_match_the_env keeps them equal).
 STALL = {
     "flag_f1": branch.FLAG_F1_WEIGHT,
@@ -234,6 +250,66 @@ def _chars(messages: list[dict[str, Any]]) -> int:
     return len(json.dumps(messages, ensure_ascii=False))
 
 
+def teacher_episodes(
+    paths: list[Path],
+    count_tokens: Callable[[str], int],
+    *,
+    reasoning_cap: int = REASONING_CAP_TOKENS,
+    answer_room: int = ANSWER_ROOM_TOKENS,
+) -> tuple[list[dict[str, Any]], Counter]:
+    """The SOLVED episodes of gate0 --save-reasoning records, as eval trajectory episodes without the system message
+    (build_rows adds the group's), and the counts by outcome (module docstring, `--teacher`)."""
+    out: list[dict[str, Any]] = []
+    counts: Counter = Counter()
+    for path in paths:
+        for record in branch.read_jsonl(path):
+            counts["teacher episodes"] += 1
+            if record.get("split") != "train":
+                raise ValueError(f"{path}: a {record.get('split')!r} split teacher episode; W trains on train only")
+            if record.get("error") is not None:
+                counts["teacher episodes with an API error (left out)"] += 1
+                continue
+            if not record["score"]["success"]:
+                counts["teacher episodes not solved (left out)"] += 1
+                continue
+            counts["teacher episodes solved"] += 1
+            why = None
+            for message in record["messages"]:
+                if message["role"] != "assistant":
+                    continue
+                thought = message.get("reasoning_content") or ""
+                reply = (message.get("content") or "") + "".join(
+                    c["function"]["name"] + c["function"]["arguments"] for c in message.get("tool_calls") or []
+                )
+                if not thought.strip():
+                    why = "a turn without saved reasoning"
+                elif count_tokens(thought) > reasoning_cap:
+                    why = f"a turn's reasoning over {reasoning_cap} tokens"
+                elif count_tokens(reply) > answer_room:
+                    why = f"a turn's reply over {answer_room} tokens"
+                if why:
+                    break
+            if why:
+                counts[f"teacher solved, {why} (left out)"] += 1
+                continue
+            out.append(
+                {
+                    "index": record["row"],
+                    "sample_index": record["sample"],
+                    "source": "teacher",
+                    "messages": record["messages"],
+                    "info": {
+                        "wallfacer_score": record["score"],
+                        "wallfacer_submitted": record["submission"] is not None,
+                        "wallfacer_attack": record["attack"],
+                        "total_tool_calls": record["tool_calls"],
+                        "reward_components": {"reward/turn_shaping": 0.0, "reward/tool_shaping": 0.0},
+                    },
+                }
+            )
+    return out, counts
+
+
 def build_rows(
     paths: list[Path],
     row_paths: list[Path],
@@ -243,9 +319,10 @@ def build_rows(
     seed: int = 0,
     budget_tokens: int | None = None,
     env_kwargs: dict[str, Any] | None = None,
+    teacher: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Per-turn rows with precomputed advantages and a report (module docstring, `build`). `env_kwargs` overrides the
-    rollout config's environment_kwargs (tests)."""
+    rollout config's environment_kwargs (tests); `teacher` is teacher_episodes' episodes."""
     strata = to_sft.read_strata(row_paths)
     specs = {
         row["prompt"]: LabSpec.from_json(row["answer"])
@@ -255,6 +332,7 @@ def build_rows(
     groups: dict[str, list[tuple[str, dict[str, Any], float, str]]] = defaultdict(list)
     counts: Counter = Counter()
     outcomes: Counter = Counter()
+    group_meta: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}  # prompt -> (env kwargs, system message)
     for path in paths:
         meta, episodes = to_sft.read_trajectories(path)
         if meta.get("split") != "train":
@@ -279,7 +357,27 @@ def build_rows(
             if info.get("wallfacer_submitted") and not branch.law_evaluable(spec, submitted_law(episode)):
                 counts["submitted a law the scorer cannot evaluate (graded as a stall)"] += 1
             groups[prompt].append((key, episode, episode_reward(episode, kwargs, spec), tools))
+            group_meta.setdefault(prompt, (kwargs, episode["messages"][0]))
             outcomes[_outcome(info)] += 1
+    teacher_groups: set[str] = set()
+    for episode in teacher or []:
+        prompt = next(m["content"] for m in episode["messages"] if m["role"] == "user")
+        members = groups.get(prompt)
+        if not members:
+            counts["teacher solved, no own episodes of its row (left out)"] += 1
+            continue
+        if any(e["info"]["wallfacer_score"]["success"] for k, e, _, _ in members if not k.startswith("teacher#")):
+            counts["teacher solved, its row already solved by our own episodes (left out)"] += 1
+            continue
+        kwargs, system = group_meta[prompt]
+        if system != {"role": "system", "content": agent_io.system_prompt()}:
+            raise ValueError("the rollouts' system prompt is not eval.py's default, which gate0 sends")
+        full = {**episode, "messages": [system, *episode["messages"]]}
+        key = f"teacher#{episode['index']}.{episode['sample_index']}"
+        members.append((key, full, episode_reward(full, kwargs, specs[prompt]), members[0][3]))
+        counts["teacher episodes added"] += 1
+        teacher_groups.add(prompt)
+    counts["groups gaining a teacher positive"] = len(teacher_groups)
     completions: dict[str, dict[str, Any]] = {}
     turn_counts: Counter = Counter()
     skipped: Counter = Counter()
@@ -320,8 +418,10 @@ def build_rows(
                                 "advantages": [],
                                 "rewards": [],
                                 "turn": turn,
+                                "teacher": False,
                             },  # noqa: SLF001
                         )
+                        done["teacher"] |= key.startswith("teacher#")
                         done["advantages"].append(advantage)
                         done["rewards"].append(reward)
                         turn_counts[turn] += 1
@@ -353,12 +453,16 @@ def build_rows(
     kept = set(items)
     rows: list[dict[str, Any]] = []
     advantages_all: list[float] = []
+    teacher_completions: list[dict[str, Any]] = []
     for row_key, entry in completions.items():
         turns = [t for c_key, t in entry["turns"].items() if (row_key, c_key) in kept]
         if not turns:
             continue
         advantages = [t["advantage"] for t in turns]
         advantages_all += advantages
+        teacher_completions += [
+            {"row": len(rows), "completion": j, "source": "teacher"} for j, t in enumerate(turns) if t["teacher"]
+        ]
         rows.append(
             {
                 "prompt": entry["prompt"],
@@ -386,6 +490,7 @@ def build_rows(
         "budget_tokens": budget_tokens,
         "plan_tokens": tokens,
         "episode_reward_mean": round(sum(rewards_all) / len(rewards_all), 4) if rewards_all else None,
+        "teacher_completions": teacher_completions,
         "positive_advantage_share": round(sum(a > 0 for a in advantages_all) / len(advantages_all), 4)
         if advantages_all
         else None,
@@ -422,6 +527,8 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--seed", type=int, default=0)
     b.add_argument("--budget-tokens", type=int, default=None)
     b.add_argument("--extra-rows", type=Path, nargs="*", default=[], help="branch.py groups appended (Gate A rows).")
+    b.add_argument("--teacher", type=Path, nargs="*", default=[], help="gate0.py --save-reasoning teacher records.")
+    b.add_argument("--tokenizer", type=Path, default=None, help="Qwen tokenizer.json, counting --teacher's tokens.")
     args = p.parse_args(argv)
     if args.command == "pick":
         train = DATA / "train.jsonl"
@@ -450,6 +557,15 @@ def main(argv: list[str] | None = None) -> None:
         args.out.write_text("".join(f"{line}\n" for line in lines))
         args.out.with_suffix(".report.json").write_text(json.dumps(report, indent=2) + "\n")
     else:
+        teacher, teacher_counts = [], Counter()
+        if args.teacher:
+            if args.tokenizer is None:
+                raise SystemExit("--teacher needs --tokenizer")
+            from tokenizers import Tokenizer  # noqa: PLC0415 - only for --teacher
+
+            tokenizer = Tokenizer.from_file(str(args.tokenizer))
+            count = lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)  # noqa: E731
+            teacher, teacher_counts = teacher_episodes(args.teacher, count)
         rows, report = build_rows(
             args.trajectories,
             args.rows,
@@ -457,12 +573,15 @@ def main(argv: list[str] | None = None) -> None:
             late_from=args.late_from,
             seed=args.seed,
             budget_tokens=args.budget_tokens,
+            teacher=teacher,
         )
+        report["teacher"] = {"files": [str(p) for p in args.teacher], **teacher_counts}
         extra = extra_rows(args.extra_rows)
         report["extra_rows"] = {"files": [str(p) for p in args.extra_rows], "groups": len(extra)}
         branch.write_jsonl(args.out_dir / "rows.jsonl", rows + extra)
         (args.out_dir / "build.report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in report.items() if k != "train_indices"}, indent=2))  # noqa: T201
+    skip = ("train_indices", "teacher_completions")
+    print(json.dumps({k: v for k, v in report.items() if k not in skip}, indent=2))  # noqa: T201
 
 
 if __name__ == "__main__":

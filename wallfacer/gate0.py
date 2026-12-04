@@ -133,6 +133,7 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
         "openai/gpt-oss-120b": (0.15, 0.60),
         "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20),
         "Qwen/Qwen3.8-27B": (0.45, 3.00),
+        "zai-org/GLM-5.4": (1.40, 4.40, 0.26),
     },
     "api.openai.com": {
         "gpt-6-luna": (0.10, 0.50),
@@ -440,6 +441,7 @@ class Reply:
     served_model: str | None = None  # response.model: what the server says it ran
     provider: str | None = None  # OpenRouter's upstream provider, when the response names it
     system_fingerprint: str | None = None
+    reasoning: str = ""  # the turn's reasoning text: kept out of the history, saved only with --save-reasoning
 
     def message(self, calls: list[dict[str, Any]]) -> dict[str, Any]:
         """The assistant message as Halo records it: the text, and the `calls` that run this turn."""
@@ -606,6 +608,7 @@ class OpenAIModel:
             finish_reason=finish_reason,
             reasoning_chars=len(reasoning),
             reasoned=bool(reasoning.strip()),
+            reasoning=reasoning,
             prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
             cached_tokens=getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0) or 0,
             completion_tokens=completion_tokens,
@@ -655,10 +658,12 @@ async def run_episode(
     max_turns: int,
     harness: dict[str, Any] | None = None,
     budget: OutputBudget | None = None,
+    save_reasoning: bool = False,
 ) -> dict[str, Any]:
     """One sampled episode, end to end, as WallfacerEnv runs it under Halo's NativeToolUseEnvironment (see the module
     docstring). `harness` (run settings: git commit, dataset hash, sampling settings) is copied into the record;
-    `budget` is the episode's output budget (None: none)."""
+    `budget` is the episode's output budget (None: none). `save_reasoning`: the record's assistant messages carry
+    their turn's reasoning as reasoning_content (the history the model saw never does)."""
     spec = LabSpec.from_json(row["answer"])
     episode = Episode(spec)
     tools = agent_io.EpisodeTools(episode, runner)
@@ -667,6 +672,7 @@ async def run_episode(
     turns = tool_calls = text_turns = unproductive = prompt_tokens = completion_tokens = reasoning_chars = 0
     cached_tokens = 0
     parse_errors = bad_tool_names = finish_length = 0
+    reasoning_at: dict[int, str] = {}  # message index -> that assistant turn's reasoning (save_reasoning)
     served: dict[str, set[str]] = {"served_model": set(), "provider": set(), "system_fingerprint": set()}
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     start = time.monotonic()
@@ -694,6 +700,8 @@ async def run_episode(
             # dropped from the turn unanswered.
             calls = [] if cut else reply.tool_calls[: agent_io.MAX_TOOL_CALLS_PER_TURN]
             messages.append(reply.message(calls))
+            if save_reasoning and reply.reasoning.strip():
+                reasoning_at[len(messages) - 1] = reply.reasoning
             if not calls:
                 if not cut and reply.content.strip():
                     # A text reply is the final answer: the episode ends, with no submission.
@@ -784,7 +792,9 @@ async def run_episode(
         "true_law": spec.law,
         "score": dataclasses.asdict(score),
         "attack": attack_report(spec, episode.lab, episode.records, sub),
-        "messages": messages[1:],
+        "messages": [
+            {**m, "reasoning_content": reasoning_at[i]} if i in reasoning_at else m for i, m in enumerate(messages)
+        ][1:],
     }
 
 
@@ -930,6 +940,11 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--out", default=None, help="Write one JSON line per sample here, and <out>.meta.json.")
     p.add_argument(
         "--resume", action="store_true", help="Keep the samples already in --out and run only the rest (appended)."
+    )
+    p.add_argument(
+        "--save-reasoning",
+        action="store_true",
+        help="Save each assistant turn's reasoning in the record (reasoning_content); the history sent never has it.",
     )
     p.add_argument("--dry-run", action="store_true", help="Scripted model, no network.")
     p.add_argument(
@@ -1185,7 +1200,14 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         nonlocal stopped_by
         if pool is None and budget is None:
             return await run_episode(
-                row, sample, make_model(row, sample), runner, args.max_turns, harness, output_budget
+                row,
+                sample,
+                make_model(row, sample),
+                runner,
+                args.max_turns,
+                harness,
+                output_budget,
+                args.save_reasoning,
             )
         if budget is not None and not budget.reserve():
             stopped_by = stopped_by or f"--max-usd ${args.max_usd:.2f}"
@@ -1198,7 +1220,14 @@ async def _run(args: argparse.Namespace, rows: list[dict], runner) -> list[dict]
         cost = pool.worst() if pool is not None else budget.worst  # what an episode cut short is booked at
         try:
             result = await run_episode(
-                row, sample, make_model(row, sample), runner, args.max_turns, harness, output_budget
+                row,
+                sample,
+                make_model(row, sample),
+                runner,
+                args.max_turns,
+                harness,
+                output_budget,
+                args.save_reasoning,
             )
             cost = result["usd"] or 0.0
             return result
