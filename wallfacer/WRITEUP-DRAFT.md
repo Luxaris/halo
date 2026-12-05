@@ -347,8 +347,9 @@ section 7).
 
 ## 9. Pre-registration and deviations
 
-- PR committed before any trained-model test score, with the panel hashes frozen; `wallfacer/data/SHA256SUMS` now
-  hashes to `e251f38d228a69bd30264712aa7a4c7f5b198db8a586937be60e40bdd86aa0f4` (the frozen file plus the T2 line, PR 13.6).
+- PR committed before any trained-model test score, with the panel hashes frozen; the registered lines of
+  `wallfacer/data/SHA256SUMS` (the frozen file plus the T2 line, PR 13.6) hash to `0e6fdf6b81a49b47aa8e393a3918e05feed8b14e4cd82f0216ba0a3f425312f4`.
+  Exploratory Sophon-2 panel lines added to that file after Amendment 3 are not part of it.
 - Amendment 1 (harness protocol), decided on dev probes before any test episode.
 - Amendment 2 (H1 result, C1 to C6, T2), filed after the Stage C look and before any T2 or API test episode.
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
