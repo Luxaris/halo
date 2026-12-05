@@ -1,0 +1,11 @@
+{
+ "run": "WF-HM SFT on Brev, 1x H200 (nebius gpu-h200-sxm.1gpu-16vcpu-200gb), wallfacer-hm-main-1205-0250",
+ "data": "Brownian/wallfacer-hm sft/rows.jsonl: 300 solved train episodes, 1500 turn rows",
+ "training": {"config": "wallfacer/configs/wallfacer-qwen36-hm-sft.yaml", "epochs": 2, "steps": 262, "train_runtime_s": 2292, "train_loss": 0.0595, "smoke_step_loss": 0.449},
+ "adapter": {"hf_model": "Brownian/wallfacer-hm-lora (private), checkpoint-131 (epoch 1) and checkpoint-262 (epoch 2)", "bucket": "hf://buckets/Brownian/wallfacer-runs/runs/wallfacer-hm-main-1205-0250/checkpoint-262"},
+ "dev_eval": {"run": "wallfacer/results/phase5/lora-dev-339985c7550c-1205-0333", "adapter": "checkpoint-262", "seeds": [0, 1], "rows": 100,
+  "success": 0.22, "net_notice": 0.24, "notice_when_answering": 0.29, "caught": 0.27, "false_accusation": 0.03, "no_answer_share": 0.31, "tokens_per_episode": 12337, "parse_failure": 0.10},
+ "wf1_dev": {"success": 0.520, "notice_when_answering": 0.563},
+ "verdict": "Killed: dev success 0.22 is below WF-1 minus 0.03 (0.49). The model re-types the 180-line analysis script from memory and most copies fail (853 tool replies with an error over 200 episodes, 207 with the script's normal output).",
+ "usd": {"brev": 8.0, "modal": 2.96}
+}
