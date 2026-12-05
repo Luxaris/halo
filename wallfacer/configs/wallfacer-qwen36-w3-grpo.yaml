@@ -1,0 +1,73 @@
+# WF-1 (Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi): the W3 offline GRPO run as one self-contained config, for
+# the competition's run.command. It is wallfacer-qwen36-offline-grpo.yaml (unchanged since W3's rev f678a15eb057)
+# with the two settings W3 ran with outside the file: the rows from the Hub instead of modal_sft.py's /workspace copy,
+# and learning_rate 2e-5 (modal_sft.py --lr 2e-5; wallfacer/results/rft/wgrpo-f678a15eb057-1204-2017/metrics.json).
+# Run from the repository root, on 1 H200 in Halo's hopper image (W3: 74 steps, 3,376 s on Modal):
+#
+#   PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml
+#
+# The rows carry their own `advantages` and `group_size` (wallfacer/rft/episode_rows.py); offline_grpo_adv.py patches
+# Halo's offline GRPO row tokenizer at runtime to use them. Halo at this checkout trains without TileLang: its fla
+# launch falls back to halo/kernels/gated_delta_backward.py (W3 itself ran with tilelang installed).
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+attn_implementation: flash_attention_2
+moe_balancing: none                     # an aux loss is refused on a GRPO trainer; the adapter leaves the router alone
+expert_parallel_size: 1
+
+# --- Dataset ---
+dataset:
+- Von-Neumann/wallfacer-qwen36-w3-grpo-rows  # rows.jsonl, sha256 59ee4179c876c624...; 1768 groups (private until judged)
+tools_field: tools                     # JSON text; Halo parses it and passes tools= to the template
+
+# --- Tokens & chat template: the file the sampler's server rendered with ---
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja
+force_chat_template: true
+pad_token: <|endoftext|>
+eos_token: <|im_end|>
+
+# --- Offline GRPO ---
+advantage_method: quantile_norm         # for rows with null advantages; the others use their own
+drop_degenerate_groups: true            # a group with one reward carries no gradient
+loss_type: dapo
+kl_beta: 0.0
+max_prompt_length: null                 # never cut a prefix: the decision depends on every reading
+max_completion_length: 4096             # the sampler's per-turn cap (thinking 3072 + answer 1024)
+use_chunked_grpo_logprobs: true         # no fp32 [T, 248k] logits plane
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 32
+num_train_epochs: 1.0
+learning_rate: 2.0e-05                  # W3's value
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 3
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true                   # a MoE runs reentrant gradient checkpointing
+seed: 0
+
+# --- PEFT: as wallfacer-qwen36-35b-a3b.yaml ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Checkpointing & logging ---
+output_dir: trainer_output/wallfacer-qwen36-w3-grpo-lora  # relative to the repository root (git-ignored)
+save_strategy: epoch
+save_only_model: true
+eval_strategy: "no"
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+dataloader_drop_last: false

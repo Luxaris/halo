@@ -860,8 +860,7 @@ def eval_client(inputs: Path, job: dict) -> None:
                 str(OUT / f"{name}.trajectories.jsonl"), "--max_workers", str(job["max_workers"]),
                 "--num_samples", str(run["samples"]),
             ]  # fmt: skip
-            if Path(run["file"]).name != f"{job['split']}.jsonl":
-                cmd += ["--allow_unfrozen", "--unseeded"]
+            cmd += run["flags"]  # the launcher's: --allow_unfrozen for a checked slice of a frozen panel, else none
             log(f"{name}: {run['rows']} rows x {run['samples']} samples, seed {run['seed']}")
             left = stop_at - (time.monotonic() - T_START)
             try:

@@ -216,3 +216,64 @@ def test_go_cancels_the_server_when_the_client_does_not_start(monkeypatch, tmp_p
     with pytest.raises(SystemExit, match="submit failed"):
         _go(monkeypatch, tmp_path, fail_role="eval-client")
     assert ("cancel", f"{hf.NAMESPACE}/id-serve") in _FakeApi.calls
+
+
+def _eval_args(*argv: str):
+    return hf.parse(["eval", *argv])
+
+
+def test_eval_scores_the_whole_panel_unless_a_slice_is_named():
+    args = _eval_args("--model", "base", "--split", "test")
+    assert args.limit is None and args.offset == 0
+    assert hf.eval_rows(args.offset, args.limit, 200) == range(0, 200)  # no silent 100-row default
+    assert hf.eval_rows(200, 200, 600) == range(200, 400)
+    with pytest.raises(SystemExit, match="not inside"):
+        hf.eval_rows(500, 200, 600)  # past the end: refused, never cut short
+    with pytest.raises(SystemExit, match="not inside"):
+        hf.eval_rows(600, None, 600)
+    with pytest.raises(SystemExit):
+        _eval_args("--limit", "0")
+    with pytest.raises(SystemExit):
+        _eval_args("--offset", "-1")
+
+
+def test_planner_tokens_per_model_and_base_needs_its_own_cap():
+    base, lora = hf.eval_expected_s("base", 200), hf.eval_expected_s("lora", 200)
+    assert hf.EVAL_GEN_TOKENS_PER_EPISODE["base"] >= 2 * hf.EVAL_GEN_TOKENS_PER_EPISODE["lora"]
+    # base Panel T seed 0 measured 2,668 s + 260 s load; the plan must not be shorter
+    assert base - hf.PULL_ALLOWANCE_S[hf.VLLM_IMAGE] >= 2668 + 260
+    five = hf.timeout_for(5.0, ["h200", "cpu-xl"]) - hf.UPLOAD_GRACE_S
+    assert lora < five < base  # a lora seed fits the default $5; a base seed does not
+    assert base < hf.timeout_for(8.0, ["h200", "cpu-xl"]) - hf.UPLOAD_GRACE_S
+
+
+def test_base_runs_one_seed_of_at_most_200_rows_per_job():
+    with pytest.raises(SystemExit, match="one job per seed"):
+        hf.eval_runs(_eval_args("--model", "base", "--split", "test", "--seeds", "3"), "test.jsonl", range(200))
+    with pytest.raises(SystemExit, match="per 200 rows"):
+        hf.eval_runs(_eval_args("--model", "base", "--split", "t2"), "t2.jsonl", range(600))
+    runs, name = hf.eval_runs(
+        _eval_args("--model", "base", "--split", "test", "--first-seed", "2"), "test.jsonl", range(200)
+    )
+    assert [r["seed"] for r in runs] == [2] and name is None and runs[0]["flags"] == []
+    assert runs[0]["file"] == "/wfdata/test.jsonl" and runs[0]["rows"] == 200
+
+
+def test_t2_slices_ship_their_lines_seeded(monkeypatch, tmp_path):
+    lines = [json.dumps({"row": i}).encode() + b"\n" for i in range(600)]
+    monkeypatch.setattr(hf, "check_episode_file", lambda panel: (tmp_path / "t2.jsonl", "d" * 64, lines))
+    monkeypatch.setattr(
+        hf.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=b"tar", stderr=b"")
+    )
+    args = _eval_args("--model", "base", "--split", "t2", "--offset", "200", "--limit", "200", "--max-usd", "8")
+    plan = hf.plan_eval(args, "base-t2-r200-x", "x")
+    job = json.loads(plan.inputs["job.json"])
+    assert job["split"] == "test"  # T2's rows are generate split "test"
+    (run,) = job["runs"]
+    assert run["file"] == "/wfdata/t2.rows200-399.jsonl" and run["rows"] == 200
+    assert run["flags"] == ["--allow_unfrozen"]  # a checked slice, still seeded (no --unseeded)
+    assert plan.inputs["data/t2.rows200-399.jsonl"] == b"".join(lines[200:400])
+    assert "data/t2.jsonl" not in plan.inputs
+    assert any(line.startswith("PARTIAL PANEL: 200 of 600") for line in plan.lines)
+    assert plan.local["rows"] == [200, 400] and plan.local["seeds"] == [0]
+    assert plan.expected_s < plan.timeout_s - hf.UPLOAD_GRACE_S  # $8 covers one base slice

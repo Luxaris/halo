@@ -5,7 +5,8 @@ staging, the same remote commands and the same record layout, so either platform
 
     python wallfacer/launch/hfjobs_routec.py resample --trajectories .../pass0.trajectories.jsonl [--k 6] [--go]
     python wallfacer/launch/hfjobs_routec.py train --grpo-rows ~/.cache/wallfacer/route-c/<label>/rows.jsonl [--go]
-    python wallfacer/launch/hfjobs_routec.py eval --model lora --adapter-dir <dir> --split dev --seeds 1 [--go]
+    python wallfacer/launch/hfjobs_routec.py eval --model lora --adapter-dir <dir> --split dev --seeds 2 [--go]
+    python wallfacer/launch/hfjobs_routec.py eval --model base --split t2 --offset 200 --limit 200 --max-usd 8 [--go]
     python wallfacer/launch/hfjobs_routec.py collect <label>
 
 Run it with huggingface_hub 2.5+ next to this Python (the `hf` CLI beside sys.executable, else WF_HF or `hf` on
@@ -26,7 +27,9 @@ trained adapter to the private model repo ADAPTER_REPO under <label>/. No bucket
 - train: one h200 job on the hopper image (modal_sft.py offline-grpo): the checked rows, the config and template.
 - eval: two jobs in one network group: `serve` (h200, vLLM image, alias `vllm`) and `eval-client` (--client-flavor,
   hopper image, wallfacer/ at git HEAD) which runs eval.py against it and cancels the server when done. The train
-  split is refused; <split>.jsonl must match HEAD's SHA256SUMS.
+  split is refused; the panel's file must match HEAD's SHA256SUMS. Every seed scores the whole panel unless
+  --offset/--limit name a slice, which is printed as PARTIAL; a slice past the panel's end is refused. Base runs at
+  most 200 episodes a job (one seed, 200 rows): at about 36k generated tokens an episode that is about 1 h.
 
 Each job's --timeout is --max-usd over the stage's summed hourly rate (all of its jobs run at once), so the bill is
 bounded however a run fails. HF counts the timeout from the attempt start with the image pull included; the remote
@@ -40,6 +43,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import secrets
 import shlex
@@ -89,7 +93,14 @@ DEFAULT_MAX_USD = {"resample": 8.0, "train": 12.0, "eval": 5.0}
 # weight download), eval (modal_eval.py, the 64-episode dev smoke).
 RESAMPLE_GEN_TOKENS, RESAMPLE_TOK_PER_S, RESAMPLE_LOAD_S, RESAMPLE_SUBMIT_RATE = 2450, 2800.0, 450.0, 0.31
 TRAIN_CHARS_PER_TOKEN, TRAIN_TOK_PER_S, TRAIN_SETUP_S = 2.4, 8000.0, 900.0
-EVAL_TOK_PER_S, EVAL_GEN_TOKENS_PER_EPISODE, EVAL_LOAD_S = 2000.0, 17_600, 400.0
+EVAL_TOK_PER_S, EVAL_LOAD_S = 2000.0, 400.0
+# Generated tokens per episode as vLLM's counter (the tok/s above) counts them, per --model. Base: 7.17M over the 200
+# Panel T episodes of phase5/base-test-9ced567f7caa-1202-0511 (35.9k; 2,668 s for the seed). A LoRA: 17.1k for the
+# floor in the same run; WF-1 generated 15.0k on dev. One shared 17.6k planned base at half its length.
+EVAL_GEN_TOKENS_PER_EPISODE = {"base": 36_000, "lora": 17_600}
+BASE_MAX_EPISODES_PER_JOB = 200  # one seed x 200 rows: a lost job costs one slice, and fits a $8 cap
+# --split -> (file under DATA, checked against SHA256SUMS; eval.py --split). T2's rows are generate split "test".
+EVAL_PANELS = {"dev": ("dev.jsonl", "dev"), "test": ("test.jsonl", "test"), "t2": ("t2.jsonl", "test")}
 BRANCH_PY = [
     "uv", "run", "--no-project", "-q", "--with", "numpy", "--with", "scipy", "--with", "sympy",
     "--with", "transformers>=5.24.1,<5.25", "--with", "jinja2", "python", "-m", "wallfacer.rft.branch",
@@ -119,6 +130,7 @@ class JobSpec:
     labels: dict[str, str] = field(default_factory=dict)
     network_group: str | None = None
     network_alias: str | None = None
+    command: tuple[str, ...] = ()  # default: fetch and run hfjobs_remote.py as this role
 
     def argv(self) -> list[str]:
         out = [
@@ -139,7 +151,7 @@ class JobSpec:
             out += ["--network-group", self.network_group]
         if self.network_alias:
             out += ["--network-alias", self.network_alias]
-        return [*out, self.image, "python3", "-c", BOOTSTRAP, self.role]
+        return [*out, self.image, *(self.command or ("python3", "-c", BOOTSTRAP, self.role))]
 
 
 @dataclass
@@ -377,49 +389,85 @@ def plan_train(args: argparse.Namespace, label: str, rev: str) -> Plan:
 # --- eval (modal_eval.py) -------------------------------------------------------------------------------------------
 
 
-def check_episode_file(split: str) -> tuple[Path, str, int]:
-    """sha256 of <split>.jsonl against HEAD's SHA256SUMS; returns (path, digest, row count)."""
+def check_episode_file(panel: str) -> tuple[Path, str, list[bytes]]:
+    """sha256 of the panel's file against HEAD's SHA256SUMS; returns (path, digest, its non-empty lines)."""
     sums = {}
     for line in _git("show", "HEAD:wallfacer/data/SHA256SUMS").splitlines():
         if line.strip():
             digest, name = line.split(maxsplit=1)
             sums[name.strip()] = digest
-    path = DATA / f"{split}.jsonl"
+    path = DATA / EVAL_PANELS[panel][0]
     blob = path.read_bytes()
     got = hashlib.sha256(blob).hexdigest()
     if sums.get(path.name) != got:
         raise SystemExit(f"{path} sha256 {got} != HEAD's SHA256SUMS ({sums.get(path.name)})")
-    return path, got, sum(1 for line in blob.splitlines() if line.strip())
+    return path, got, [line + b"\n" for line in blob.splitlines() if line.strip()]
+
+
+def eval_rows(offset: int, limit: int | None, n_rows: int) -> range:
+    """Rows offset .. offset+limit-1 of a panel of n_rows; no limit is the rest of the panel. A range past the end is
+    refused, never cut short, so a job cannot score fewer rows than it was asked for."""
+    stop = n_rows if limit is None else offset + limit
+    if offset >= n_rows or stop > n_rows:
+        raise SystemExit(f"rows {offset} to {stop - 1} are not inside the panel's {n_rows} rows")
+    return range(offset, stop)
+
+
+def eval_runs(args: argparse.Namespace, panel_file: str, rows: range) -> tuple[list[dict], str | None]:
+    """One eval.py pass per seed, and the name of the slice file to ship (None: the frozen file itself). Rows from 0
+    read the frozen file with --num_rows (eval.py checks its sha256). Rows from an offset ship those lines as a file
+    of their own, which eval.py scores with --allow_unfrozen; it stays seeded, so each row gets the request seed it
+    gets in a whole-panel pass."""
+    seeds = range(args.first_seed, args.first_seed + args.seeds)
+    if args.model == "base" and len(rows) * len(seeds) > BASE_MAX_EPISODES_PER_JOB:
+        raise SystemExit(
+            f"base: {len(seeds)} seed(s) x {len(rows)} rows is over {BASE_MAX_EPISODES_PER_JOB} episodes in one job; "
+            "run one job per seed (--seeds 1 --first-seed S) and per 200 rows (--offset, --limit 200)"
+        )
+    stem = panel_file.removesuffix(".jsonl")
+    slice_name = None if rows.start == 0 else f"{stem}.rows{rows.start}-{rows.stop - 1}.jsonl"
+    flags = [] if slice_name is None else ["--allow_unfrozen"]
+    file = f"/wfdata/{slice_name or panel_file}"
+    runs = [
+        {"name": f"seed{s}", "file": file, "rows": len(rows), "samples": 1, "seed": s, "flags": flags} for s in seeds
+    ]
+    return runs, slice_name
+
+
+def eval_expected_s(model: str, episodes: int) -> float:
+    return PULL_ALLOWANCE_S[VLLM_IMAGE] + EVAL_LOAD_S + episodes * EVAL_GEN_TOKENS_PER_EPISODE[model] / EVAL_TOK_PER_S
 
 
 def plan_eval(args: argparse.Namespace, label: str, rev: str) -> Plan:
-    data, digest, n_rows = check_episode_file(args.split)
-    rows = min(args.limit, n_rows)
-    runs = [
-        {"name": f"seed{s}", "file": f"/wfdata/{args.split}.jsonl", "rows": rows, "samples": 1, "seed": s}
-        for s in range(args.seeds)
-    ]
-    episodes = rows * args.seeds
+    panel_file, split = EVAL_PANELS[args.split]
+    data, digest, lines = check_episode_file(args.split)
+    rows = eval_rows(args.offset, args.limit, len(lines))
+    runs, slice_name = eval_runs(args, panel_file, rows)
+    episodes = len(rows) * len(runs)
     lora = args.model == "lora"
     served = LORA_NAME if lora else BASE_MODEL
-    expected_s = PULL_ALLOWANCE_S[VLLM_IMAGE] + EVAL_LOAD_S + episodes * EVAL_GEN_TOKENS_PER_EPISODE / EVAL_TOK_PER_S
+    expected_s = eval_expected_s(args.model, episodes)
     timeout_s = timeout_for(args.max_usd, [GPU_FLAVOR, args.client_flavor])
     code = subprocess.run(["git", "archive", "HEAD", "wallfacer", TEMPLATE], cwd=REPO, check=True, capture_output=True)
     job = {
         "label": label,
         "lora": lora,
         "served": served,
-        "split": args.split,
+        "split": split,
         "runs": runs,
         "max_workers": args.max_workers,
         "training_config": EVAL_TRAIN_CONFIG,
     }
+    if slice_name is None:
+        shipped = {f"data/{panel_file}": data}
+    else:
+        shipped = {f"data/{slice_name}": b"".join(lines[rows.start : rows.stop])}
     inputs: dict[str, Path | bytes] = {
         "hfjobs_remote.py": REMOTE_SCRIPT,
         "job.json": json.dumps(job, indent=2).encode(),
         "template.jinja": REPO / TEMPLATE,
         "code.tar": code.stdout,
-        f"data/{args.split}.jsonl": data,
+        **shipped,
     }
     if lora:
         inputs |= _adapter_inputs(args.adapter_dir)
@@ -436,15 +484,26 @@ def plan_eval(args: argparse.Namespace, label: str, rev: str) -> Plan:
         secrets=("HF_TOKEN", "VLLM_API_KEY"), labels=_labels(label, "eval", rev, "eval-client"),
         network_group=group, network_alias="client",
     )  # fmt: skip
-    lines = [
+    seeds = f"seed(s) {runs[0]['seed']}..{runs[-1]['seed']}"
+    lines_out = [
         f"{BASE_MODEL}" + (f" + LoRA {args.adapter_dir}" if lora else "") + f", served as {served!r}",
         f"code: wallfacer/ and the template at HEAD {rev} ({len(code.stdout) / 1e6:.1f} MB tar, eval client only)",
-        f"{args.split}.jsonl sha256 {digest} (matches SHA256SUMS), {n_rows} rows; {args.seeds} seed(s) x {rows} rows",
+        f"{panel_file} sha256 {digest} (matches SHA256SUMS), {len(lines)} rows; {seeds} x rows {rows.start}.."
+        f"{rows.stop - 1}" + (f" (shipped as {slice_name}, seeded)" if slice_name else ""),
         f"plan: pull {PULL_ALLOWANCE_S[VLLM_IMAGE]} s + load {EVAL_LOAD_S:.0f} s + {episodes} episodes x "
-        f"{EVAL_GEN_TOKENS_PER_EPISODE} tokens at {EVAL_TOK_PER_S:.0f} tok/s; server and client billed together",
+        f"{EVAL_GEN_TOKENS_PER_EPISODE[args.model]} tokens ({args.model}) at {EVAL_TOK_PER_S:.0f} tok/s; server and "
+        "client billed together",
     ]
-    local = {"model": args.model, "adapter_dir": str(args.adapter_dir) if lora else None, "split": args.split}
-    return Plan("eval", label, rev, inputs, [server, client], expected_s, lines, local)
+    if len(rows) < len(lines):
+        lines_out.append(f"PARTIAL PANEL: {len(rows)} of {len(lines)} rows; the other rows need their own job(s)")
+    local = {
+        "model": args.model,
+        "adapter_dir": str(args.adapter_dir) if lora else None,
+        "split": args.split,
+        "rows": [rows.start, rows.stop],
+        "seeds": [run["seed"] for run in runs],
+    }
+    return Plan("eval", label, rev, inputs, [server, client], expected_s, lines_out, local)
 
 
 # --- submission ----------------------------------------------------------------------------------------------------
@@ -490,7 +549,9 @@ def print_plan(plan: Plan, max_usd: float, go: bool) -> None:
         f"{plan.timeout_s / 3600:.2f} h x ${plan.usd_per_hour:.2f}/h = ${plan.timeout_s / 3600 * plan.usd_per_hour:.2f}"
     )
     if plan.expected_s > plan.timeout_s - UPLOAD_GRACE_S:
+        needed = math.ceil((plan.expected_s + UPLOAD_GRACE_S) / 3600 * plan.usd_per_hour * 10) / 10
         msg = f"the expected run (${plan.expected_usd:.2f}) exceeds --max-usd ${max_usd:.2f}"
+        msg += f"; it needs --max-usd {needed}"
         if go:
             raise SystemExit(msg)
         print(f"  warning: {msg}")  # noqa: T201
@@ -673,7 +734,8 @@ def collect(label: str) -> None:
         for path in src.iterdir() if src.is_dir() else []:
             shutil.copyfile(path, dest / path.name)
         metrics = json.loads((dest / "metrics.json").read_text()) if (dest / "metrics.json").is_file() else {}
-        (dest / "metrics.json").write_text(json.dumps(metrics | extra, indent=2))
+        panel = {key: manifest[key] for key in ("split", "rows", "seeds") if key in manifest}  # rows: [start, stop)
+        (dest / "metrics.json").write_text(json.dumps(metrics | extra | panel, indent=2))
         server = manifest["jobs"].get("serve")
         if server:
             logs = api.fetch_job_logs(job_id=server.split("/")[1], namespace=NAMESPACE)
@@ -708,12 +770,14 @@ def parse(argv: list[str]) -> argparse.Namespace:
     t = sub.add_parser("train", help="Offline GRPO LoRA on scored Route C rows (modal_sft.py offline-grpo).")
     t.add_argument("--grpo-rows", type=Path, required=True, help="The scored rows.jsonl (wallfacer/rft/branch.py).")
     t.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs (1).")
-    e = sub.add_parser("eval", help="eval.py on dev or test against a served model (modal_eval.py).")
+    e = sub.add_parser("eval", help="eval.py on dev, test or T2 against a served model (modal_eval.py).")
     e.add_argument("--model", choices=("base", "lora"), default="lora")
     e.add_argument("--adapter-dir", type=Path, default=None, help="Local LoRA checkpoint dir (with --model lora).")
-    e.add_argument("--split", choices=("dev", "test"), default="dev", help="Episode file; never train (dev).")
-    e.add_argument("--seeds", type=int, default=1, help="Seeds 0..N-1, one eval.py pass each (1).")
-    e.add_argument("--limit", type=int, default=100, help="First N rows per seed (100).")
+    e.add_argument("--split", choices=tuple(EVAL_PANELS), default="dev", help="Panel; never train (dev).")
+    e.add_argument("--seeds", type=int, default=1, help="Seeds first..first+N-1, one eval.py pass each (1).")
+    e.add_argument("--first-seed", type=int, default=0, help="First seed (0); one job per seed for base.")
+    e.add_argument("--offset", type=int, default=0, help="First row of the slice (0).")
+    e.add_argument("--limit", type=int, default=None, help="Rows per seed from --offset (default: the whole panel).")
     e.add_argument("--max-workers", type=int, default=64, help="Concurrent episodes per pass.")
     e.add_argument("--client-flavor", choices=("cpu-upgrade", "cpu-xl"), default=DEFAULT_CLIENT_FLAVOR)
     for s in (r, t, e):
@@ -749,8 +813,10 @@ def parse(argv: list[str]) -> argparse.Namespace:
             args.rows = list(STAGE_A_ROWS)
     if args.kind == "train" and args.epochs is not None and args.epochs <= 0:
         p.error("--epochs must be positive")
-    if args.kind == "eval" and (args.seeds <= 0 or args.limit <= 0):
-        p.error("--seeds and --limit must be positive")
+    if args.kind == "eval" and (args.seeds <= 0 or args.first_seed < 0 or args.offset < 0):
+        p.error("--seeds must be positive, --first-seed and --offset not negative")
+    if args.kind == "eval" and args.limit is not None and args.limit <= 0:
+        p.error("--limit must be positive")
     return args
 
 
@@ -770,6 +836,8 @@ def main(argv: list[str]) -> None:
     rev = _git("rev-parse", "--short=12", "HEAD").strip()
     stamp = time.strftime("%m%d-%H%M", time.gmtime())
     prefix = PREFIX.get(args.kind) or f"{args.model}-{args.split}"
+    if args.kind == "eval":  # jobs of one panel launched together (a seed each, a slice each) get distinct labels
+        prefix += (f"-s{args.first_seed}" if args.first_seed else "") + (f"-r{args.offset}" if args.offset else "")
     label = f"{prefix}-{rev}-{stamp}"
     plan = PLANNERS[args.kind](args, label, rev)
     print_plan(plan, args.max_usd, args.go)
