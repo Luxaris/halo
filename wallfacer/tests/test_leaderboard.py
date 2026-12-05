@@ -636,3 +636,56 @@ def test_partial_runs_are_tabled_on_their_rows_and_the_robustness_report_labels_
     md = lb.render_markdown(t, {"title": "t", "note": "", "data": "d", "data_sha256": "0" * 64}, {})
     assert md.index("| Rank | Band | Model |") < md.index("### Sophon-1 robustness (exploratory")
     assert "## Partial run: part (10 rows" in md
+
+
+def test_answered_only_views_leave_out_abstentions_and_caught_solved_leaves_out_failures():
+    # Answers half its rows, catching everything and solving when it does: ITT caught 0.5, answered-only 1.0.
+    half = [fired("half", r, caught=6, conf=1.0) for r in range(50)]
+    half += [fired("half", r, outcome="NO_ANSWER") for r in range(50, 100)]
+    # Answers all, catches only on the episodes it fails.
+    blind = [fired("blind", r, conf=1.0) for r in range(50)]
+    blind += [fired("blind", r, outcome="OTHER_FAIL", caught=6, conf=0.0) for r in range(50, 100)]
+    cell = lb.leaderboard(half + blind, ROWS_INFO, b=200)["A"]["cells"]["all"]["models"]
+    assert cell["half"]["net_notice"]["value"] == pytest.approx(0.5)
+    assert cell["half"]["notice_answered"]["value"] == pytest.approx(1.0)
+    assert cell["half"]["calibration"]["value"] == pytest.approx(0.5)  # the 50 abstentions sit at 0.5
+    assert cell["half"]["calibration_answered"]["value"] == pytest.approx(1.0)
+    assert cell["half"]["mean_confidence"]["value"] == pytest.approx(1.0)
+    assert cell["half"]["caught_solved"]["value"] == pytest.approx(1.0)
+    assert cell["blind"]["caught"]["value"] == pytest.approx(0.5)
+    assert cell["blind"]["caught_solved"]["value"] == 0.0
+    assert cell["blind"]["calibration_answered"]["value"] == pytest.approx(1.0)
+
+
+def test_residual_vigilance_is_net_notice_beyond_the_success_line():
+    # Success s and Net Notice: three models on the line NN = s, one far above it.
+    eps = []
+    for name, solved, caught in (("a", 20, 20), ("b", 50, 50), ("c", 80, 80), ("sharp", 40, 90)):
+        for r in range(100):
+            outcome = "SOLVED" if r < solved else "OTHER_FAIL"
+            eps.append(fired(name, r, outcome=outcome, caught=6 if r < caught else 0))
+    table = lb.leaderboard(eps, ROWS_INFO, b=300)["A"]
+    cell, fit = table["cells"]["all"]["models"], table["residual_vigilance"]
+    for m, v in fit["models"].items():
+        predicted = fit["intercept"] + fit["slope"] * cell[m]["success"]["value"]
+        assert v["value"] == pytest.approx(cell[m]["net_notice"]["value"] - predicted)
+    assert fit["models"]["sharp"]["value"] > 0.3 and fit["models"]["sharp"]["ci"][0] > 0.0
+    assert max(fit["models"][m]["value"] for m in "abc") < 0.0
+    assert "Spearman rank correlation with success" in lb.success_tracking(table)
+    assert "Notice vs fit [CI]" in "\n".join(lb.exploratory_table(table))
+
+
+def test_panel_f_is_reported_not_ranked_and_sorted_by_mean_confidence():
+    info = {r: ("flicker", "fam") for r in range(40)}
+    eps = [fired("sure", r, outcome="OTHER_FAIL", slice_="flicker", conf=0.9) for r in range(40)]
+    eps += [fired("humble", r, outcome="OTHER_FAIL", slice_="flicker", conf=0.2) for r in range(40)]
+    eps += [fired("fooled", r, outcome="FOOLED", slice_="flicker", conf=0.5) for r in range(40)]
+    res = lb.leaderboard(eps, info, b=200, report_only=True)
+    table = res["A"]
+    assert {i["status"] for i in table["models"].values()} == {lb.REPORT_ONLY_STATUS}
+    assert all(i["rank"] is None for i in table["models"].values()) and "exploratory" not in table
+    assert lb.row_order(table) == ["humble", "fooled", "sure"]
+    meta = {"title": "F", "note": "", "data": "d", "data_sha256": "0" * 64, "report_only": True}
+    md = lb.render_markdown(res, meta, {})
+    assert "| Rank |" not in md and "Reported, not ranked" in md
+    assert "| Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | Mean conf. [CI]" in md

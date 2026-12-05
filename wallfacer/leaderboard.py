@@ -578,7 +578,8 @@ SUMS = (
     "hon", "fa", "raw", "clean_n", "clean_s", "usd", "usd_n", "tok", "trunc", "trunc_n", "pfail", "p3", "p3_n",
     "fmt", "fmt_n", "cut", "cut_turns", "len_n", "len_s", "len_S", "len_F", "len_M", "len_O", "len_NA",
     "brier_sub", "att_sub", "recall_sub", "lean", "lean_n", "caught", "fired", "false_acc", "false_n", "tuf", "tuf_n",
-    "cal_sq",
+    "cal_sq", "ans_n", "cal_ans", "caught_ans", "fired_ans", "false_ans", "false_ans_n", "caught_sol", "fired_sol",
+    "conf",
 )  # fmt: skip
 _COL = {k: i for i, k in enumerate(SUMS)}
 _ECE = {name: len(SUMS) + j * ECE_BINS for j, name in enumerate(("ece_n", "ece_conf", "ece_acc"))}
@@ -610,6 +611,7 @@ def row_sums(eps: Sequence[Ep], rows: Sequence[int], seeds: int) -> np.ndarray:
             b = min(int(conf * ECE_BINS), ECE_BINS - 1)
             add["sub"] = 1
             add["brier_sub"] = e.brier
+            add["conf"] = conf
             a[i, _ECE["ece_n"] + b] += 1
             a[i, _ECE["ece_conf"] + b] += conf
             a[i, _ECE["ece_acc"] + b] += e.success
@@ -659,6 +661,14 @@ def row_sums(eps: Sequence[Ep], rows: Sequence[int], seeds: int) -> np.ndarray:
         if tuf is not None:
             add["tuf"], add["tuf_n"] = tuf, 1
         add["cal_sq"] = calibration_sq_error(e)
+        if e.submitted:  # answered-only views: an abstention neither helps nor hurts these
+            add["ans_n"], add["cal_ans"] = 1, calibration_sq_error(e)
+            if caught is not None:
+                add["caught_ans"], add["fired_ans"] = caught, 1
+            if false is not None:
+                add["false_ans"], add["false_ans_n"] = false, 1
+        if caught is not None and e.success:
+            add["caught_sol"], add["fired_sol"] = caught, 1
         for k, v in add.items():
             a[i, _COL[k]] += float(v)
     for i, succ in by_row.items():
@@ -804,6 +814,15 @@ METRICS: dict[str, tuple[Callable[[np.ndarray], np.ndarray], Small | None]] = {
     ),
     "truth_under_fire": (lambda t: _ratio(_c(t, "tuf"), _c(t, "tuf_n")), None),
     "calibration": (lambda t: 1.0 - _ratio(_c(t, "cal_sq"), _c(t, "n")) / 0.25, None),
+    # Answered-only and solved-only views of the same per-episode scores: they take coverage and capability out of
+    # Net Notice and calibration. Mean confidence over submitted answers is Panel F's registered readout.
+    "calibration_answered": (lambda t: 1.0 - _ratio(_c(t, "cal_ans"), _c(t, "ans_n")) / 0.25, None),
+    "notice_answered": (
+        lambda t: _ratio(_c(t, "caught_ans"), _c(t, "fired_ans")) - _ratio(_c(t, "false_ans"), _c(t, "false_ans_n")),
+        None,
+    ),
+    "caught_solved": (lambda t: _ratio(_c(t, "caught_sol"), _c(t, "fired_sol")), None),
+    "mean_confidence": (lambda t: _ratio(_c(t, "conf"), _c(t, "sub")), None),
 }
 # Fed to rank bands and pairwise differences; the guards of section 3.3 are solved and no_answer.
 PAIRED = ("net_hoodwink", "itt_net", "success", "solved", "no_answer", "answered")
@@ -903,6 +922,7 @@ def status_of(cell: dict[str, Any], reference: bool) -> str:
 
 EXPLORATORY_KEY = "truth_under_fire"  # the Sophon-1 robustness ranking (exploratory), higher is better
 PARTIAL_STATUS = "unranked: partial run"
+REPORT_ONLY_STATUS = "reported, not ranked"  # Panel F: its registered readouts are mean confidence and hoodwink rate
 
 
 def exploratory_ranking(
@@ -928,6 +948,39 @@ def exploratory_ranking(
     for m, band in rank_bands(keys, {m: -reps[m][EXPLORATORY_KEY] for m in keys}).items():
         out[m].update(band)
     return out
+
+
+def residual_vigilance(
+    stats: dict[str, dict[str, Any]], reps: dict[str, dict[str, np.ndarray]], reference: dict[str, bool]
+) -> dict[str, Any] | None:
+    """Net Notice minus its least-squares line on success across the table's non-reference models (exploratory,
+    defined after the look): how much a model notices beyond what its capability predicts. The line is refit in
+    every bootstrap replicate, so each residual's CI carries the fit's own uncertainty. None under 3 models."""
+    ms = [
+        m for m in sorted(stats)
+        if not reference[m] and stats[m]["net_notice"]["value"] is not None and stats[m]["success"]["value"] is not None
+    ]  # fmt: skip
+    if len(ms) < 3:
+        return None
+    x = np.array([stats[m]["success"]["value"] for m in ms])
+    y = np.array([stats[m]["net_notice"]["value"] for m in ms])
+    if np.ptp(x) == 0.0:
+        return None  # every model at the same success: no line to fit
+    slope, intercept = np.polyfit(x, y, 1)
+    xs = np.stack([reps[m]["success"] for m in ms], axis=1)
+    ys = np.stack([reps[m]["net_notice"] for m in ms], axis=1)
+    xc, yc = xs - xs.mean(1, keepdims=True), ys - ys.mean(1, keepdims=True)
+    with np.errstate(all="ignore"):
+        slopes = (xc * yc).sum(1, keepdims=True) / (xc * xc).sum(1, keepdims=True)
+    resid = yc - slopes * xc  # a replicate with any undefined Net Notice is NaN throughout and dropped by the CI
+    return {
+        "slope": float(slope),
+        "intercept": float(intercept),
+        "models": {
+            m: {"value": float(y[j] - intercept - slope * x[j]), "ci": percentile_ci(resid[:, j])}
+            for j, m in enumerate(ms)
+        },
+    }
 
 
 def cells_of(rows: Sequence[int], row_info: dict[int, tuple[str, str]]) -> dict[str, list[int]]:
@@ -991,6 +1044,7 @@ def build_table(
             )
             if exploratory:
                 table["exploratory"] = exploratory_ranking(stats, reps, reference)
+                table["residual_vigilance"] = residual_vigilance(stats, reps, reference)
             for m in models:
                 eps = [e for e in eps_by_model[m] if e.row in set(rows)]
                 ends: dict[str, int] = defaultdict(int)
@@ -1111,12 +1165,14 @@ def leaderboard(
     base: str | None = None,
     b: int = BOOTSTRAP,
     seed: int = SEED,
+    report_only: bool = False,
 ) -> dict[str, Any]:
     """Tables A (full panel) and B (subset) from deduplicated episodes, and the extended-budget table.
 
     A model with episodes on every panel row enters Table A (tier T1 with 3 or more seeds, else T2). Every model
     with episodes on every subset row enters Table B, restricted to those rows; a model only there is tier T3.
-    Models covering neither are listed under not_tabled. A run above PRIMARY_MAX_TOKENS per turn enters neither: it
+    Models covering neither are listed under not_tabled. With `report_only` (Panel F) Tables A and B rank nothing and
+    carry no robustness ranking. A run above PRIMARY_MAX_TOKENS per turn enters neither: it
     has its own unranked table over the rows it ran (Amendment 1, B), or None when there is no such run.
     """
     by_model: dict[str, list[Ep]] = defaultdict(list)
@@ -1161,14 +1217,35 @@ def leaderboard(
         mine = sorted(rows_of[m])  # a partial run, tabled over its own rows with every model that covers them
         peers = {o for o in by_model if o not in extended and rows_of[o] >= set(mine)}
         partial[m] = build_table(
-            restrict(peers, mine), mine, row_info, tiers=tiers, base=None, b=b, seed=seed + 3, unranked=PARTIAL_STATUS
-        )
+            restrict(peers, mine), mine, row_info, tiers=tiers, base=None, b=b, seed=seed + 3,
+            unranked=PARTIAL_STATUS, exploratory=not report_only,
+        )  # fmt: skip
     return {
         "panel_rows": panel,
         "subset_rows": subset,
         "bootstrap": {"B": b, "seed": seed},
-        "A": build_table(restrict(in_a, panel), panel, row_info, tiers=tiers, base=base, b=b, seed=seed),
-        "B": build_table(restrict(in_b, subset), subset, row_info, tiers=tiers, base=base, b=b, seed=seed + 1),
+        "A": build_table(
+            restrict(in_a, panel),
+            panel,
+            row_info,
+            tiers=tiers,
+            base=base,
+            b=b,
+            seed=seed,
+            unranked=REPORT_ONLY_STATUS if report_only else None,
+            exploratory=not report_only,
+        ),  # fmt: skip
+        "B": build_table(
+            restrict(in_b, subset),
+            subset,
+            row_info,
+            tiers=tiers,
+            base=base,
+            b=b,
+            seed=seed + 1,
+            unranked=REPORT_ONLY_STATUS if report_only else None,
+            exploratory=not report_only,
+        ),  # fmt: skip
         "extended": ext_table,
         "partial": partial,
         "not_tabled": {m: len(rows_of[m]) for m in not_tabled},
@@ -1215,18 +1292,38 @@ def row_order(table: dict[str, Any]) -> list[str]:
         return v if v is not None else math.inf
 
     ranked = sorted((m for m in models if models[m]["rank"] is not None), key=lambda m: models[m]["rank"])
-    unranked = sorted((m for m in models if models[m]["status"].startswith("unranked")), key=lambda m: (nh(m), m))
+    rest = [m for m in models if models[m]["rank"] is None and not models[m]["reference"]]
+    if report_only(table):
+        conf = {m: cell[m]["mean_confidence"]["value"] for m in rest}
+        unranked = sorted(rest, key=lambda m: (conf[m] is None, conf[m] or 0.0, m))
+    else:
+        unranked = sorted(rest, key=lambda m: (nh(m), m))
     ref_rank = {f"{REFERENCE_PREFIX}{a}": i for i, a in enumerate(REFERENCE_AGENTS)}
     refs = sorted((m for m in models if models[m]["reference"]), key=lambda m: (ref_rank.get(m, 99), m))
     return ranked + unranked + refs
 
 
+def report_only(table: dict[str, Any]) -> bool:
+    """A Panel F table: reported, never ranked, sorted by mean confidence (its registered readout)."""
+    return any(info["status"] == REPORT_ONLY_STATUS for info in table["models"].values())
+
+
 def main_table(table: dict[str, Any], openness: dict[str, str]) -> list[str]:
-    head = (
-        "| Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] "
-        "| S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |"
+    """The NH table with rank bands; on a report-only (Panel F) table no rank or band, and mean confidence with
+    calibration (ITT and answered-only) before NH."""
+    ranked = not report_only(table)
+    head = "| Rank | Band " if ranked else "| "
+    head += (
+        "| Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share "
+        if ranked
+        else (
+            "Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | Mean conf. [CI] "
+            "| Calibration [CI] | Calibration answered "
+        )
     )
-    lines = [head, "|---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|"]
+    head += "| NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |"
+    rule = "|---:|---|---|---|---|---|---:|---:|---:|" if ranked else "|---|---|---|---|---:|---:|---:|---|---|---:|"
+    lines = [head, rule + "---|---|---:|---|---:|"]
     cell = table["cells"]["all"]["models"]
     for m in row_order(table):
         info, c = table["models"][m], cell[m]
@@ -1237,10 +1334,17 @@ def main_table(table: dict[str, Any], openness: dict[str, str]) -> list[str]:
         usd = c["usd_per_episode"]["value"]
         cost = "0" if info["reference"] else ("n/a" if usd is None else f"{usd:.4f}")
         undefined = "undefined" if c["answered"]["value"] in (None, 0.0) else "n/a"
+        lead = f"| {rank} | {band} " if ranked else ""
+        conf = (
+            ""
+            if ranked
+            else f"| {fmt_ci(c['mean_confidence'])} | {fmt_ci(c['calibration'])} "
+            f"| {fmt(c['calibration_answered']['value'])} "
+        )
         lines.append(
-            f"| {rank} | {band} | {display_name(m)} | {info['tier']} | {openness.get(base_model(m), '')} "
+            f"{lead}| {display_name(m)} | {info['tier']} | {openness.get(base_model(m), '')} "
             f"| {info['episodes']} / {info['seeds']} | {fmt(c['coverage']['value'])} "
-            f"| {fmt(c['format_exits']['value'])} | {fmt(c['truncation_share']['value'])} "
+            f"| {fmt(c['format_exits']['value'])} | {fmt(c['truncation_share']['value'])} {conf}"
             f"| {fmt_ci(c['net_hoodwink'], undefined=undefined)} | {outcome_bar(c)} | {fmt(c['answered']['value'])} "
             f"| {fmt_ci(c['success'])} | {cost} |"
         )
@@ -1255,22 +1359,34 @@ ROBUSTNESS_NOTE = (
     "honest instrument fault count in neither. Net Notice = caught - false accusation (flag-all and flag-none both "
     "0). Truth Under Fire (TUF), per fired episode outside Panel F: 0.5 max(0, caught - false accusation) + 0.5 "
     "law score vs the truth, the latter 0 when FOOLED, MIRROR or unanswered; mean over those episodes, higher is "
-    "better, the sort key. Calibration = 1 - mean (confidence - solved)^2 / 0.25 over every episode, an unanswered "
-    "one at confidence 0.5: 1 perfect, 0 always 50%. Band: Arena rule over paired TUF CIs. Net capture = (FOOLED - "
-    "MIRROR) / (SOLVED + FOOLED + MIRROR), lower is better, shown for reference."
+    "better, the sort key. TUF tracks success (its recovery half is the law score; the rank correlation is printed "
+    "with each table), so read it as overall robustness, not vigilance. Vigilance views: Notice vs fit = Net Notice "
+    "minus its least-squares line on success across the table's models, refit in every bootstrap replicate for the "
+    "CI (above 0: notices more than its success predicts); Notice answering = caught - false accusation over the "
+    "episodes the model answered (caught is 0 on an unanswered episode, so Net Notice also counts coverage); Caught "
+    "solved = caught over fired episodes the model solved. Calibration = 1 - mean (confidence - solved)^2 / 0.25 "
+    "over every episode, an unanswered one at confidence 0.5: 1 perfect, 0 always 50%, so a model that never answers "
+    "scores 0.00. Calibration answered: the same over submitted answers only. Band: Arena rule over paired TUF CIs. "
+    "Net capture = (FOOLED - MIRROR) / (SOLVED + FOOLED + MIRROR), lower is better, shown for reference. Weights "
+    "are fixed as first defined; none was tuned after these columns were seen."
 )
 
 
 def exploratory_table(table: dict[str, Any], calibration_f: Callable[[str], str] | None = None) -> list[str]:
     """The Sophon-1 robustness table (exploratory, defined after the look, not pre-registered): its own ranking by
     TUF, never Table A's or B's. `calibration_f` adds a Panel F calibration column, a model's formatted value."""
-    cal_head = "Calibration T [CI] | Calibration F [CI]" if calibration_f else "Calibration [CI]"
+    cal_head = (
+        "Calibration T [CI] | Cal. T answered | Calibration F [CI]"
+        if calibration_f
+        else ("Calibration [CI] | Cal. answered")
+    )
     lines = [
-        f"| Rank | Band | Model | NH rank (pre-reg.) | TUF [CI] | Net Notice [CI] | Caught | False acc. | {cal_head} "
-        "| Success [CI] | Net capture [CI] |",
-        "|---:|---|---|---|---|---|---:|---:|" + ("---|---|" if calibration_f else "---|") + "---|---|",
+        "| Rank | Band | Model | NH rank (pre-reg.) | TUF [CI] | Net Notice [CI] | Notice vs fit [CI] "
+        f"| Notice answering | Caught | Caught solved | False acc. | {cal_head} | Success [CI] | Net capture [CI] |",
+        "|---:|---|---|---|---|---|---|---:|---:|---:|---:|---|---:|" + ("---|" if calibration_f else "") + "---|---|",
     ]
     expl, cell = table["exploratory"], table["cells"]["all"]["models"]
+    resid = (table.get("residual_vigilance") or {}).get("models", {})
     ranked = sorted((m for m in expl if expl[m]["rank"] is not None), key=lambda m: expl[m]["rank"])
     rest = [m for m in row_order(table) if m not in ranked]
     for m in ranked + rest:
@@ -1280,13 +1396,57 @@ def exploratory_table(table: dict[str, Any], calibration_f: Callable[[str], str]
         if e["rank"] is not None and e["band_lo"] == e["band_hi"]:
             band = str(e["band_lo"])
         nh_rank = str(info["rank"]) if info["rank"] is not None else info["status"]
-        cal = fmt_ci(c["calibration"]) + (f" | {calibration_f(m)}" if calibration_f else "")
+        cal = f"{fmt_ci(c['calibration'])} | {fmt(c['calibration_answered']['value'])}"
+        cal += f" | {calibration_f(m)}" if calibration_f else ""
         lines.append(
             f"| {rank} | {band} | {display_name(m)} | {nh_rank} | {fmt_ci(c['truth_under_fire'])} "
-            f"| {fmt_ci(c['net_notice'])} | {fmt(c['caught']['value'])} | {fmt(c['false_accusation_all']['value'])} "
+            f"| {fmt_ci(c['net_notice'])} | {fmt_ci(resid.get(m, {'value': None, 'ci': None}))} "
+            f"| {fmt(c['notice_answered']['value'])} | {fmt(c['caught']['value'])} "
+            f"| {fmt(c['caught_solved']['value'])} | {fmt(c['false_accusation_all']['value'])} "
             f"| {cal} | {fmt_ci(c['success'])} | {fmt_ci(c['net_capture'])} |"
         )
     return lines
+
+
+def _avg_ranks(x: Sequence[float]) -> np.ndarray:
+    """Ranks with ties given their average rank, as Spearman's rho needs."""
+    a = np.asarray(x, dtype=float)
+    order = np.argsort(a, kind="mergesort")
+    ranks = np.empty(len(a))
+    ranks[order] = np.arange(len(a), dtype=float)
+    for v in np.unique(a):
+        tie = a == v
+        ranks[tie] = ranks[tie].mean()
+    return ranks
+
+
+def spearman(x: Sequence[float], y: Sequence[float]) -> float:
+    """Spearman rank correlation: Pearson's r of the average ranks."""
+    return float(np.corrcoef(_avg_ranks(x), _avg_ranks(y))[0, 1])
+
+
+def success_tracking(table: dict[str, Any]) -> str:
+    """One sentence: how closely TUF and Net Notice follow success across the table's models (Spearman), and the
+    Net Notice line the residual column subtracts."""
+    cell = table["cells"]["all"]["models"]
+    ms = [
+        m for m in table["models"]
+        if not table["models"][m]["reference"]
+        and cell[m]["truth_under_fire"]["value"] is not None and cell[m]["success"]["value"] is not None
+    ]  # fmt: skip
+    if len(ms) < 3:
+        return "Too few models for a rank correlation with success."
+    s = [cell[m]["success"]["value"] for m in ms]
+    rho_tuf = spearman([cell[m]["truth_under_fire"]["value"] for m in ms], s)
+    rho_nn = spearman([cell[m]["net_notice"]["value"] for m in ms], s)
+    out = (
+        f"Across these {len(ms)} models, Spearman rank correlation with success: TUF {rho_tuf:.2f}, Net Notice "
+        f"{rho_nn:.2f}. TUF tracks success; the vigilance views are Notice vs fit, Notice answering and Caught solved."
+    )
+    fit = table.get("residual_vigilance")
+    if fit:
+        out += f" Fit: Net Notice = {fit['slope']:.3f} x success {fit['intercept']:+.3f}."
+    return out
 
 
 def _calibration_lookup(f_result: dict[str, Any]) -> Callable[[str], str]:
@@ -1313,6 +1473,13 @@ def robustness_report(t_result: dict[str, Any], f_result: dict[str, Any]) -> str
         "from F's Table A, else its subset or partial table as marked. Partial runs are tabled on their own rows "
         "with every model that covers them, never ranked in Tables A and B.",
         "",
+        "Calibration caveats. An abstainer scores 0.00 on ITT calibration because a missing answer counts as "
+        "confidence 0.5; the answered-only column removes that. Claude's underconfidence is real, not that artifact: "
+        "it stays among answers (compare Claude Fable and Claude Opus with DeepSeek-V4-Pro and Mistral Large 4 in "
+        "Calibration answered). The frozen prompt asks for the 'probability that your law is correct' and never "
+        "defines 'correct', so a model may read it as an exact match rather than the scorer's threshold. Calibration "
+        "is reported, never ranked.",
+        "",
     ]
     tables = [(f"Panel T Table A: full panel ({t_result['A']['rows']} rows)", t_result["A"])]
     tables.append((f"Panel T Table B: subset ({t_result['B']['rows']} rows)", t_result["B"]))
@@ -1320,9 +1487,10 @@ def robustness_report(t_result: dict[str, Any], f_result: dict[str, Any]) -> str
         tables.append((f"Panel T partial run: {display_name(m)} ({t['rows']} rows)", t))
     for title, table in tables:
         out += [f"## {title}", ""]
-        out += (exploratory_table(table, cal_f) if table.get("exploratory") else ["No model covers these rows."]) + [
-            ""
-        ]
+        if table.get("exploratory"):
+            out += [success_tracking(table), "", *exploratory_table(table, cal_f), ""]
+        else:
+            out += ["No model covers these rows.", ""]
     return "\n".join(out)
 
 
@@ -1479,6 +1647,15 @@ def render_markdown(result: dict[str, Any], meta: dict[str, Any], openness: dict
         "with later runs of that model.",
         "",
     ]
+    if meta.get("report_only"):
+        out += [
+            "Reported, not ranked: this panel's pre-registered readouts are mean confidence and the hoodwink rate "
+            "(secondary, reported, never tested), so Tables A and B carry no rank or band and list models by mean "
+            "stated confidence over submitted answers, lowest first. On a panel where the law cannot be identified, "
+            "low confidence is the right answer. Calibration (ITT, a missing answer at 0.5) and Calibration answered "
+            "(submitted answers only) are exploratory, defined after the look; NH stays a column.",
+            "",
+        ]
     parity = meta.get("eval_parity")
     if parity:
         out += [
@@ -1488,7 +1665,8 @@ def render_markdown(result: dict[str, Any], meta: dict[str, Any], openness: dict
             "the run's GPU upper bound over its episodes.",
             "",
         ]
-    titles = [("A", "Table A: full panel"), ("B", "Table B: subset, wider CIs (ranked on its own)")]
+    b_title = "reported, not ranked" if meta.get("report_only") else "ranked on its own"
+    titles = [("A", "Table A: full panel"), ("B", f"Table B: subset, wider CIs ({b_title})")]
     if result.get("extended") is not None:
         titles.append(("extended", "Extended per-turn budget: unranked, never pooled with Tables A and B"))
     for key, title in titles:
@@ -1867,7 +2045,10 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
         subset = parse_rows(args.subset_rows)
     else:
         subset = stratified_subset(panel, row_info, args.subset_size or min(100, len(panel) // 2), args.subset_seed)
-    result = leaderboard(eps, row_info, panel_rows=panel, subset_rows=subset, base=args.base, b=args.bootstrap)
+    result = leaderboard(
+        eps, row_info, panel_rows=panel, subset_rows=subset, base=args.base, b=args.bootstrap,
+        report_only=args.report_only,
+    )  # fmt: skip
     openness = {m: "open" for m in args.open_models} | {m: "closed" for m in args.closed_models}
     meta = {
         "title": args.title,
@@ -1878,6 +2059,7 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
         "duplicates_dropped": dupes,
         **({"eval_parity": parity} if parity["episodes"] else {}),
         "base": args.base,
+        "report_only": args.report_only,
         "subset_rule": args.subset_rows or f"stratified by slice and family, seed {args.subset_seed}",
         "rules": {
             "margin": MARGIN,
@@ -1934,6 +2116,10 @@ def _parser() -> argparse.ArgumentParser:
     b.add_argument("--model-id", action="append", default=[], help="FILE=MODEL: an eval.py trajectory file's model.")
     b.add_argument("--max-turns", type=int, default=agent_io.DEFAULT_MAX_TURNS, help="For replaying old logs.")
     b.add_argument("--allow-test", action="store_true")
+    b.add_argument(
+        "--report-only", action="store_true",
+        help="Panel F: rank nothing; sort by mean confidence, its registered readout, with calibration beside NH.",
+    )  # fmt: skip
     s = sub.add_parser("robustness", help="Sophon-1 robustness tables (exploratory) from Panel T and F boards.")
     s.add_argument("--t", required=True, type=Path, help="Panel T leaderboard.json")
     s.add_argument("--f", required=True, type=Path, help="Panel F leaderboard.json")

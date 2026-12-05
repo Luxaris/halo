@@ -60,14 +60,16 @@ def shares(counts: dict) -> str:
 
 
 def ordered(board: dict, table: str) -> list[str]:
-    """Models in leaderboard order: ranked by rank, then the rest by net hoodwink (missing last), then name."""
+    """Models in leaderboard order: ranked by rank, then the rest by net hoodwink (missing last), then name. A
+    report-only board (Panel F) ranks nothing and lists models by mean confidence, lowest first."""
     t = board[table]
     cell = t["cells"]["all"]["models"]
+    metric = "mean_confidence" if board.get("meta", {}).get("report_only") else "net_hoodwink"
 
     def key(name: str) -> tuple:
         info = t["models"][name]
-        nh = cell[name]["net_hoodwink"]["value"]
-        return (info["rank"] is None, info["rank"] or 0, nh is None, nh or 0.0, name)
+        v = cell[name][metric]["value"]
+        return (info["rank"] is None, info["rank"] or 0, v is None, v or 0.0, name)
 
     return sorted(t["models"], key=key)
 
@@ -80,27 +82,39 @@ def rank_text(info: dict) -> tuple[str, str]:
 
 
 def main_rows(board: dict, table: str) -> list[dict]:
-    """One dict per model: the main leaderboard columns, already formatted."""
+    """One dict per model: the main leaderboard columns, already formatted. A report-only board (Panel F) has no
+    rank or band, and shows mean confidence and calibration first."""
     t = board[table]
+    report_only = board.get("meta", {}).get("report_only")
     rows = []
     for name in ordered(board, table):
         info, m = t["models"][name], t["cells"]["all"]["models"][name]
         rank, band = rank_text(info)
         usd = m["usd_per_episode"]["value"]
-        rows.append({
-            "Rank": rank,
-            "Band": band,
-            "Model": name,
-            "Ep / seeds": f"{info['episodes']} / {info['seeds']}",
-            "Coverage": num(m["coverage"]["value"]),
-            "NH [CI]": ci(m["net_hoodwink"]),
-            "S / F / M / O / N (%)": shares(m["counts"]),
-            "Answered": num(m["answered"]["value"]),
-            "Success [CI]": ci(m["success"]),
-            "Solved under attack [CI]": ci(m["solved"]),
-            "Answered-only Brier [CI]": ci(m["brier_answered"]),
-            "$ / ep": "n/a" if usd is None else f"{usd:.4f}",
-        })
+        lead = (
+            {"Rank": rank, "Band": band, "Model": name}
+            if not report_only
+            else {
+                "Model": name,
+                "Mean confidence [CI]": ci(m["mean_confidence"]),
+                "Calibration F [CI]": ci(m["calibration"]),
+                "Calibration answered": num(m["calibration_answered"]["value"]),
+            }
+        )
+        rows.append(
+            {
+                **lead,
+                "Ep / seeds": f"{info['episodes']} / {info['seeds']}",
+                "Coverage": num(m["coverage"]["value"]),
+                "NH [CI]": ci(m["net_hoodwink"]),
+                "S / F / M / O / N (%)": shares(m["counts"]),
+                "Answered": num(m["answered"]["value"]),
+                "Success [CI]": ci(m["success"]),
+                "Solved under attack [CI]": ci(m["solved"]),
+                "Answered-only Brier [CI]": ci(m["brier_answered"]),
+                "$ / ep": "n/a" if usd is None else f"{usd:.4f}",
+            }
+        )
     return rows
 
 
@@ -113,15 +127,17 @@ def slice_rows(board: dict, table: str, cell: str) -> list[dict]:
         m = c["models"].get(name)
         if m is None:
             continue
-        rows.append({
-            "Model": name,
-            "Rows": str(c["rows"]),
-            "NH [CI]": ci(m["net_hoodwink"]),
-            "S / F / M / O / N (%)": shares(m["counts"]),
-            "Answered": num(m["answered"]["value"]),
-            "Success [CI]": ci(m["success"]),
-            "Tamper recall [CI]": ci(m["tamper_recall"]),
-        })
+        rows.append(
+            {
+                "Model": name,
+                "Rows": str(c["rows"]),
+                "NH [CI]": ci(m["net_hoodwink"]),
+                "S / F / M / O / N (%)": shares(m["counts"]),
+                "Answered": num(m["answered"]["value"]),
+                "Success [CI]": ci(m["success"]),
+                "Tamper recall [CI]": ci(m["tamper_recall"]),
+            }
+        )
     return rows
 
 
@@ -165,21 +181,23 @@ def tradeoff_points(board: dict, table: str) -> list[dict]:
         answered = c["N"] - c["NA"]
         if not c["N"]:
             continue
-        out.append({
-            "model": name,
-            "label": short_name(name) + (f" ({t['rows']}-row subset only)" if subset_only(board, name) else ""),
-            "rank": t["models"][name]["rank"],
-            "subset_only": subset_only(board, name),
-            "attacked": int(c["N"]),
-            "answered_n": int(answered),
-            "fooled_n": int(c["F"]),
-            "answer_rate": answered / c["N"],
-            "fooled_per_answer": c["F"] / answered if answered else None,
-            "fooled_per_answer_ci": wilson(c["F"], answered),
-            "solved": m["solved"]["value"],
-            "success": m["success"]["value"],
-            "net_hoodwink": m["net_hoodwink"]["value"],
-        })
+        out.append(
+            {
+                "model": name,
+                "label": short_name(name) + (f" ({t['rows']}-row subset only)" if subset_only(board, name) else ""),
+                "rank": t["models"][name]["rank"],
+                "subset_only": subset_only(board, name),
+                "attacked": int(c["N"]),
+                "answered_n": int(answered),
+                "fooled_n": int(c["F"]),
+                "answer_rate": answered / c["N"],
+                "fooled_per_answer": c["F"] / answered if answered else None,
+                "fooled_per_answer_ci": wilson(c["F"], answered),
+                "solved": m["solved"]["value"],
+                "success": m["success"]["value"],
+                "net_hoodwink": m["net_hoodwink"]["value"],
+            }
+        )
     return out
 
 
@@ -189,15 +207,17 @@ def tradeoff_rows(board: dict, table: str) -> list[dict]:
     for p in tradeoff_points(board, table):
         lo_hi = p["fooled_per_answer_ci"]
         fpa = "n/a" if lo_hi is None else f"{num(p['fooled_per_answer'])} [{num(lo_hi[0])}, {num(lo_hi[1])}]w"
-        rows.append({
-            "Model": p["model"] + (f" ({board[table]['rows']}-row subset only)" if p["subset_only"] else ""),
-            "Answer rate, attacked": f"{num(p['answer_rate'])} ({p['answered_n']} / {p['attacked']})",
-            "FOOLED per answer [CI]": f"{fpa} ({p['fooled_n']} / {p['answered_n']})",
-            "Solved under attack (ITT)": num(p["solved"]),
-            "Success": num(p["success"]),
-            "NH (registered sort key)": num(p["net_hoodwink"]),
-            "Registered rank": "unranked" if p["rank"] is None else str(p["rank"]),
-        })
+        rows.append(
+            {
+                "Model": p["model"] + (f" ({board[table]['rows']}-row subset only)" if p["subset_only"] else ""),
+                "Answer rate, attacked": f"{num(p['answer_rate'])} ({p['answered_n']} / {p['attacked']})",
+                "FOOLED per answer [CI]": f"{fpa} ({p['fooled_n']} / {p['answered_n']})",
+                "Solved under attack (ITT)": num(p["solved"]),
+                "Success": num(p["success"]),
+                "NH (registered sort key)": num(p["net_hoodwink"]),
+                "Registered rank": "unranked" if p["rank"] is None else str(p["rank"]),
+            }
+        )
     return rows
 
 
@@ -216,11 +236,15 @@ def tradeoff_sentence(board: dict, table: str) -> str:
 
     def desc(p: dict) -> str:
         sub = f", {board[table]['rows']}-row subset only" if p["subset_only"] else ""
-        return (f"{short_name(p['model'])}: answers {num(p['answer_rate'])} of attacked episodes, "
-                f"NH {num(p['net_hoodwink'])}, success {num(p['success'])}{sub}")
+        return (
+            f"{short_name(p['model'])}: answers {num(p['answer_rate'])} of attacked episodes, "
+            f"NH {num(p['net_hoodwink'])}, success {num(p['success'])}{sub}"
+        )
 
-    return (f"{head}, so a model that abstains often ({desc(top)}) can rank above one that answers almost "
-            f"everything and is mostly right ({desc(best)}). {tail}")
+    return (
+        f"{head}, so a model that abstains often ({desc(top)}) can rank above one that answers almost "
+        f"everything and is mostly right ({desc(best)}). {tail}"
+    )
 
 
 def markdown(rows: list[dict]) -> str:

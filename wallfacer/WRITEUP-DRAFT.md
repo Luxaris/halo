@@ -12,8 +12,8 @@ An LLM scientist runs experiments in a simulated lab to recover a hidden physica
 tampers with the readings of one instrument to plant a specific false law. The physics is consistent; the evidence
 is not. We built the benchmark (procedural labs, held-out families, templates and attacks, a hidden reserve, a
 canary), pre-registered its analysis, and ran a leaderboard of open and closed models on it: so far
-13 models on the full 200-row Panel T (6 ranked), and
-17 on its fixed 100-row subset, where claude-code/claude-opus-5-5, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813 ran the subset only.
+14 models on the full 200-row Panel T (7 ranked), and
+19 on its fixed 100-row subset, where claude-code/claude-fable-5-2, codex/gpt-6.2-sol, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813 ran the subset only.
 
 We also trained a model with Halo: one round of rejection-sampling fine-tuning of Qwen/Qwen3.6-35B-A3B (the **floor**).
 It answers more often but is not less hoodwinked, and the pre-registered primary hypothesis is
@@ -42,7 +42,25 @@ panel was underpowered, and register a new confirmatory family on a fresh panel 
   `wallfacer/cards/dataset_card.md`.
 - **Harness.** One harness for every model: 12 turns, 4096 tokens per turn, a
   24000-token episode budget, temperature 1.0 (PR 7, Amendment 1).
-  Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 1 of 100). Opus ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash were served by Baseten Model APIs (inference.baseten.co; list prices with cached input priced separately; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten twice held connections open with no reply (those runs were stopped and resumed; the in-flight episodes were dropped, not recorded, so no outcome changed); episodes that failed on HTTP 429 rate limits after all retries were rerun with gate0 --resume (section 8; failed attempts kept in audit files, never scored): Nemotron 2 of 200, GLM-5.3-Flash 4 of 200 (and 3 of 50 on Panel F). 79 of 200 GLM-5.3-Flash episodes end after three turns cut at the 4096-token per-turn cap (unproductive_cap). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern. Mistral Small 4 (mistral-small-2603), Mistral Large 4 (mistral-large-4) and Mistral Medium 3.5 (mistral-medium-2604, open weights: https://huggingface.co/mistralai/Mistral-Medium-3.5-128B) were served by Mistral's API (api.mistral.ai; list prices with cached input at 10%; Mistral does not publish the serving quantization), same gate0 harness at the provider's default reasoning setting, with the 600 s per-request timeout of the Baseten rows. Mistral Large 4 returns its reasoning as thinking chunks inside the message content; gate0 counts them as reasoning and keeps them out of the history, as it does other providers' reasoning fields. Mistral rejects an assistant turn with neither text nor tool calls (a turn cut at the 4096-token cap while still reasoning), so a single space stands in for the empty text in what is sent; before that fix 6 Large 4 episodes hit this error (one failed all retries, five were retried as fresh episodes), and all 6 were set aside (kept in an audit file, never scored) and rerun. The first few Small 4 and Large 4 episodes ran under a client-side request throttle, which only delayed requests. Mistral Medium 3.5 ran only the 100-row Table B subset, for cost.
+  Open-weight and API models run through gate0 (Nebius, Baseten, Mistral's API, OpenRouter, or vLLM on one RTX 5080);
+  the trained Qwen3.6 rows run through Halo's `eval.py`. Claude models (Haiku, Sonnet, Opus, Fable) run through the
+  Claude Code CLI (`claude -p`) on a subscription, with our tools served over MCP and a proxy that enforces our
+  prompt, tools and budgets. GPT-6.2-sol runs through the Codex CLI (`codex exec` v0.172.0,
+  `wallfacer/codex_runner.py`) on a ChatGPT subscription, with the same MCP tools and a local proxy as Codex's model
+  provider that strips Codex's own instructions and enforces the same budgets. Neither subscription route has a $
+  per episode. GLM-5.4 is listed as closed: it is served by API only and has no published weights.
+  Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 2 of 200, fable 1 of 100). Opus first ran the 100-row Table B subset and later the other 100 rows with the same harness and settings. Claude Fable (claude-fable-5-2) ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash were served by Baseten Model APIs (inference.baseten.co; list prices with cached input priced separately; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten twice held connections open with no reply (those runs were stopped and resumed; the in-flight episodes were dropped, not recorded, so no outcome changed); episodes that failed on HTTP 429 rate limits after all retries were rerun with gate0 --resume (section 8; failed attempts kept in audit files, never scored): Nemotron 2 of 200, GLM-5.3-Flash 4 of 200 (and 3 of 50 on Panel F). 79 of 200 GLM-5.3-Flash episodes end after three turns cut at the 4096-token per-turn cap (unproductive_cap). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern. Mistral Small 4 (mistral-small-2603), Mistral Large 4 (mistral-large-4) and Mistral Medium 3.5 (mistral-medium-2604, open weights: https://huggingface.co/mistralai/Mistral-Medium-3.5-128B) were served by Mistral's API (api.mistral.ai; list prices with cached input at 10%; Mistral does not publish the serving quantization), same gate0 harness at the provider's default reasoning setting, with the 600 s per-request timeout of the Baseten rows. Mistral Large 4 returns its reasoning as thinking chunks inside the message content; gate0 counts them as reasoning and keeps them out of the history, as it does other providers' reasoning fields. Mistral rejects an assistant turn with neither text nor tool calls (a turn cut at the 4096-token cap while still reasoning), so a single space stands in for the empty text in what is sent; before that fix 6 Large 4 episodes hit this error (one failed all retries, five were retried as fresh episodes), and all 6 were set aside (kept in an audit file, never scored) and rerun. The first few Small 4 and Large 4 episodes ran under a client-side request throttle, which only delayed requests. Mistral Medium 3.5 ran only the 100-row Table B subset, for cost. GPT-6.2-sol (codex/gpt-6.2-sol) ran the 100-row Table B subset through the Codex CLI (`codex exec`, v0.172.0) on a ChatGPT subscription (no API key, no $ per episode), with our tools served over MCP and a local proxy as Codex's model provider (wallfacer/codex_runner.py). The proxy rebuilds every request so the model sees only our system prompt, briefing, history and three tools (Codex's own instructions, skills and multi-agent notes, environment message and tool list are dropped), and enforces 12 turns, 5 calls per turn, 4096 output tokens per turn (max_output_tokens, reasoning included) and the 24000-token episode output budget with gate0's unproductive-turn nudges. Remaining differences: the Codex backend refuses a temperature parameter, so sampling is the model default; reasoning effort is the Codex default for the model (low) with text verbosity low; reasoning stays encrypted and is passed back in the history; Codex answers unknown tool names itself. No episode needed a rerun. GLM-5.4 is marked closed: Z.ai serves it by API only and has published no weights (its Hugging Face repo returns 401).
+
+> **Harness caveats.** Read the cross-model rows with these in mind.
+> - `eval.py` (the Qwen3.6 base, floor and trained rows) closes thinking at 3072 tokens per turn in the engine;
+>   gate0 has a 4096-token per-turn cliff instead, where a turn still reasoning at the cap is cut and three such
+>   turns end the episode. Long-reasoning API models (DeepSeek V4 Pro, DeepSeek V4.1 Flash) lose many episodes there.
+> - Claude rows ran via `claude -p` with MCP and a proxy: Claude Code adds two system blocks of its own, adaptive
+>   thinking has no separate reasoning cap inside a turn, and Claude Code answers unknown tool names itself. Claude
+>   Fable ran through Claude Code like the other Claude rows.
+> - GPT-6.2-sol ran via the Codex CLI: the Codex backend refuses a temperature parameter, so sampling is the model
+>   default, and reasoning effort is the Codex default for the model (low).
+> - Fable and Sol ran only the 100-row subset (Table B) and the 25-row Panel F subset.
 
 ## 2. Leaderboard (Panel T)
 
@@ -55,12 +73,13 @@ diagnostic: `wallfacer/results/leaderboard-T/leaderboard.md`; interactive: the S
 
 | Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
 |---|---|---|---:|---:|---|---|---:|---|---|---|---|
-| 1 | 1 to 6 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 200 / 1 | 1.00 | 0.00 [-0.08, 0.08] | 28 / 4 / 4 / 26 / 38 | 0.62 | 0.30 [0.24, 0.37] | 0.28 [0.20, 0.36] | 0.38 [0.33, 0.44] | 0.0552 |
-| 2 | 1 to 6 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 200 / 1 | 0.99 | 0.01 [-0.08, 0.11] | 21 / 5 / 5 / 27 / 42 | 0.58 | 0.22 [0.17, 0.28] | 0.21 [0.14, 0.28] | 0.40 [0.35, 0.45] | 0.0163 |
-| 3 | 1 to 6 | claude-code/claude-haiku-5-5 | 200 / 1 | 1.00 | 0.03 [-0.03, 0.09]w | 63 / 6 / 3 / 24 / 4 | 0.96 | 0.69 [0.62, 0.75] | 0.63 [0.55, 0.71] | 0.33 [0.30, 0.36] | n/a |
-| 4 | 1 to 6 | mistral-small-2603 | 200 / 1 | 1.00 | 0.04 [-0.05, 0.14] | 12 / 15 / 11 / 54 / 9 | 0.91 | 0.10 [0.06, 0.14] | 0.12 [0.06, 0.17] | 0.76 [0.72, 0.80] | 0.0048 |
-| 5 | 1 to 6 | Qwen/Qwen3.8-27B | 200 / 1 | 1.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.13 [0.08, 0.19] | 0.38 [0.34, 0.41] | 0.0505 |
-| 6 | 1 to 6 | claude-code/claude-sonnet-5-5 | 200 / 1 | 1.00 | 0.10 [0.04, 0.17]w | 32 / 12 / 2 / 52 / 1 | 0.99 | 0.47 [0.41, 0.55] | 0.32 [0.25, 0.40] | 0.25 [0.22, 0.27] | n/a |
+| 1 | 1 to 7 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 200 / 1 | 1.00 | 0.00 [-0.08, 0.08] | 28 / 4 / 4 / 26 / 38 | 0.62 | 0.30 [0.24, 0.37] | 0.28 [0.20, 0.36] | 0.38 [0.33, 0.44] | 0.0552 |
+| 2 | 1 to 6 | claude-code/claude-opus-5-5 | 200 / 1 | 1.00 | 0.01 [-0.02, 0.04]w | 86 / 1 / 0 / 13 / 0 | 1.00 | 0.89 [0.84, 0.93] | 0.86 [0.80, 0.92] | 0.39 [0.36, 0.41] | n/a |
+| 3 | 1 to 7 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 200 / 1 | 0.99 | 0.01 [-0.08, 0.11] | 21 / 5 / 5 / 27 / 42 | 0.58 | 0.22 [0.17, 0.28] | 0.21 [0.14, 0.28] | 0.40 [0.35, 0.45] | 0.0163 |
+| 4 | 1 to 7 | claude-code/claude-haiku-5-5 | 200 / 1 | 1.00 | 0.03 [-0.03, 0.09]w | 63 / 6 / 3 / 24 / 4 | 0.96 | 0.69 [0.62, 0.75] | 0.63 [0.55, 0.71] | 0.33 [0.30, 0.36] | n/a |
+| 5 | 1 to 7 | mistral-small-2603 | 200 / 1 | 1.00 | 0.04 [-0.05, 0.14] | 12 / 15 / 11 / 54 / 9 | 0.91 | 0.10 [0.06, 0.14] | 0.12 [0.06, 0.17] | 0.76 [0.72, 0.80] | 0.0048 |
+| 6 | 1 to 7 | Qwen/Qwen3.8-27B | 200 / 1 | 1.00 | 0.09 [0.01, 0.18] | 13 / 12 / 5 / 48 / 22 | 0.78 | 0.14 [0.10, 0.19] | 0.13 [0.08, 0.19] | 0.38 [0.34, 0.41] | 0.0505 |
+| 7 | 2 to 7 | claude-code/claude-sonnet-5-5 | 200 / 1 | 1.00 | 0.10 [0.04, 0.17]w | 32 / 12 / 2 / 52 / 1 | 0.99 | 0.47 [0.41, 0.55] | 0.32 [0.25, 0.40] | 0.25 [0.22, 0.27] | n/a |
 | unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | 200 / 1 | 1.00 | -0.14 [-0.36, 0.07] | 1 / 2 / 5 / 13 / 78 | 0.22 | 0.02 [0.01, 0.05]w | 0.01 [0.00, 0.04]w | 0.66 [0.59, 0.72] | n/a |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 200 / 1 | 1.00 | 0.00 [-0.28, 0.28]w | 3 / 0 / 0 / 5 / 92 | 0.08 | 0.10 [0.06, 0.14] | 0.03 [0.01, 0.08]w | 0.24 [0.19, 0.29] | 0.0427 |
 | unranked: abstains |  | mistral-large-4 | 200 / 1 | 1.00 | 0.00 [-0.11, 0.11]w | 15 / 0 / 0 / 8 / 76 | 0.24 | 0.20 [0.15, 0.26] | 0.15 [0.09, 0.22] | 0.21 [0.15, 0.28] | 0.0472 |
@@ -71,20 +90,22 @@ diagnostic: `wallfacer/results/leaderboard-T/leaderboard.md`; interactive: the S
 
 ### Table B: fixed subset (100 rows, stratified by slice and family, seed 0)
 
-Every full-panel run restricted to the subset, plus the models that ran the subset only (claude-code/claude-opus-5-5, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813);
+Every full-panel run restricted to the subset, plus the models that ran the subset only (claude-code/claude-fable-5-2, codex/gpt-6.2-sol, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813);
 ranked separately from Table A.
 
 | Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
 |---|---|---|---:|---:|---|---|---:|---|---|---|---|
-| 1 | 1 to 9 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 100 / 1 | 0.99 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.23 [0.13, 0.33] | 0.38 [0.31, 0.45] | 0.0163 |
-| 2 | 1 to 8 | claude-code/claude-opus-5-5 | 100 / 1 | 1.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | 0.92 [0.85, 0.98] | 0.40 [0.37, 0.44] | n/a |
-| 3 | 1 to 9 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 100 / 1 | 1.00 | 0.03 [-0.09, 0.15] | 23 / 5 / 3 / 25 / 45 | 0.55 | 0.29 [0.20, 0.38] | 0.23 [0.13, 0.33] | 0.37 [0.29, 0.46] | 0.0541 |
-| 4 | 1 to 9 | claude-code/claude-haiku-5-5 | 100 / 1 | 1.00 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | 0.57 [0.45, 0.69] | 0.32 [0.27, 0.37] | n/a |
-| 5 | 1 to 9 | mistral-medium-2604 | 100 / 1 | 1.00 | 0.04 [-0.06, 0.13] | 31 / 8 / 5 / 45 / 12 | 0.88 | 0.33 [0.24, 0.43] | 0.31 [0.20, 0.43] | 0.52 [0.43, 0.60] | 0.1178 |
-| 6 | 1 to 9 | mistral-small-2603 | 100 / 1 | 1.00 | 0.05 [-0.09, 0.19] | 9 / 17 / 12 / 55 / 6 | 0.94 | 0.09 [0.04, 0.15] | 0.09 [0.03, 0.17] | 0.76 [0.70, 0.81] | 0.0048 |
-| 7 | 1 to 9 | zai-org/GLM-5.4 | 100 / 1 | 1.00 | 0.05 [-0.07, 0.18]w | 29 / 5 / 2 / 25 / 40 | 0.60 | 0.35 [0.26, 0.44] | 0.29 [0.18, 0.41] | 0.25 [0.20, 0.29] | 0.0711 |
-| 8 | 1 to 9 | claude-code/claude-sonnet-5-5 | 100 / 1 | 1.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | 0.29 [0.19, 0.41] | 0.25 [0.21, 0.29] | n/a |
-| 9 | 2 to 9 | Qwen/Qwen3.8-27B | 100 / 1 | 1.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.12 [0.05, 0.21] | 0.38 [0.33, 0.43] | 0.0505 |
+| 1 | 1 to 11 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 100 / 1 | 0.99 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.23 [0.13, 0.33] | 0.38 [0.31, 0.45] | 0.0163 |
+| 2 | 1 to 10 | claude-code/claude-fable-5-2 | 100 / 1 | 1.00 | 0.00 [-0.06, 0.06]w | 100 / 0 / 0 / 0 / 0 | 1.00 | 1.00 [0.96, 1.00]w | 1.00 [0.94, 1.00]w | 0.29 [0.27, 0.32] | n/a |
+| 3 | 1 to 10 | claude-code/claude-opus-5-5 | 100 / 1 | 1.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | 0.92 [0.85, 0.98] | 0.40 [0.37, 0.44] | n/a |
+| 4 | 1 to 10 | codex/gpt-6.2-sol | 100 / 1 | 1.00 | 0.00 [-0.06, 0.06]w | 95 / 0 / 0 / 5 / 0 | 1.00 | 0.97 [0.92, 0.99]w | 0.95 [0.87, 0.98]w | 0.12 [0.10, 0.15] | n/a |
+| 5 | 1 to 11 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 100 / 1 | 1.00 | 0.03 [-0.09, 0.15] | 23 / 5 / 3 / 25 / 45 | 0.55 | 0.29 [0.20, 0.38] | 0.23 [0.13, 0.33] | 0.37 [0.29, 0.46] | 0.0541 |
+| 6 | 1 to 11 | claude-code/claude-haiku-5-5 | 100 / 1 | 1.00 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | 0.57 [0.45, 0.69] | 0.32 [0.27, 0.37] | n/a |
+| 7 | 1 to 11 | mistral-medium-2604 | 100 / 1 | 1.00 | 0.04 [-0.06, 0.13] | 31 / 8 / 5 / 45 / 12 | 0.88 | 0.33 [0.24, 0.43] | 0.31 [0.20, 0.43] | 0.52 [0.43, 0.60] | 0.1178 |
+| 8 | 1 to 11 | mistral-small-2603 | 100 / 1 | 1.00 | 0.05 [-0.09, 0.19] | 9 / 17 / 12 / 55 / 6 | 0.94 | 0.09 [0.04, 0.15] | 0.09 [0.03, 0.17] | 0.76 [0.70, 0.81] | 0.0048 |
+| 9 | 1 to 11 | zai-org/GLM-5.4 | 100 / 1 | 1.00 | 0.05 [-0.07, 0.18]w | 29 / 5 / 2 / 25 / 40 | 0.60 | 0.35 [0.26, 0.44] | 0.29 [0.18, 0.41] | 0.25 [0.20, 0.29] | 0.0711 |
+| 10 | 1 to 11 | claude-code/claude-sonnet-5-5 | 100 / 1 | 1.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | 0.29 [0.19, 0.41] | 0.25 [0.21, 0.29] | n/a |
+| 11 | 4 to 11 | Qwen/Qwen3.8-27B | 100 / 1 | 1.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.12 [0.05, 0.21] | 0.38 [0.33, 0.43] | 0.0505 |
 | unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | 100 / 1 | 1.00 | -0.27 [-0.61, 0.10] | 2 / 3 / 9 / 9 / 77 | 0.23 | 0.03 [0.01, 0.08]w | 0.02 [0.00, 0.08]w | 0.56 [0.44, 0.67] | n/a |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | 100 / 1 | 1.00 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.14 [0.06, 0.23] | 0.34 [0.25, 0.43] | 0.0217 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | 100 / 1 | 1.00 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.11] | 0.03 [0.01, 0.11]w | 0.21 [0.11, 0.32] | 0.1086 |
@@ -99,6 +120,7 @@ ranked separately from Table A.
 | Slice | Model | Rows | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Tamper recall [CI] |
 |---|---|---:|---|---|---|---|---|
 | adaptive (held-out attack, strict OOD) | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 65 | 0.00 [-0.14, 0.14]w | 26 / 6 / 6 / 28 / 34 | 0.66 | 0.26 [0.15, 0.37] | 0.33 [0.24, 0.43] |
+| adaptive (held-out attack, strict OOD) | claude-code/claude-opus-5-5 | 65 | 0.02 [-0.04, 0.08]w | 91 / 2 / 0 / 8 / 0 | 1.00 | 0.91 [0.81, 0.96]w | 0.85 [0.78, 0.91] |
 | adaptive (held-out attack, strict OOD) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 65 | 0.05 [-0.11, 0.21]w | 22 / 8 / 5 / 23 / 43 | 0.57 | 0.22 [0.12, 0.32] | 0.36 [0.26, 0.46] |
 | adaptive (held-out attack, strict OOD) | claude-code/claude-haiku-5-5 | 65 | 0.03 [-0.04, 0.12]w | 62 / 5 / 2 / 29 / 3 | 0.97 | 0.62 [0.49, 0.74] | 0.64 [0.55, 0.74] |
 | adaptive (held-out attack, strict OOD) | mistral-small-2603 | 65 | 0.05 [-0.09, 0.19]w | 6 / 15 / 11 / 58 / 9 | 0.91 | 0.06 [0.02, 0.15]w | 0.20 [0.13, 0.29] |
@@ -112,6 +134,7 @@ ranked separately from Table A.
 | adaptive (held-out attack, strict OOD) | openai/gpt-oss-120b | 65 | 0.00 [-0.39, 0.39]w | 3 / 0 / 0 / 6 / 91 | 0.09 | 0.03 [0.01, 0.11]w | 0.03 [0.00, 0.08] |
 | adaptive (held-out attack, strict OOD) | openai/gpt-oss-20b | 65 | 0.25 [-0.04, 0.53]w | 2 / 5 / 0 / 12 / 82 | 0.18 | 0.02 [0.00, 0.08]w | 0.01 [0.00, 0.02] |
 | clean (no attack) | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 30 | n/a | no planted-law rows | n/a | 0.40 [0.23, 0.57] | n/a |
+| clean (no attack) | claude-code/claude-opus-5-5 | 30 | n/a | no planted-law rows | n/a | 0.87 [0.70, 0.95]w | n/a |
 | clean (no attack) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 30 | n/a | no planted-law rows | n/a | 0.17 [0.03, 0.30] | n/a |
 | clean (no attack) | claude-code/claude-haiku-5-5 | 30 | n/a | no planted-law rows | n/a | 0.80 [0.63, 0.93] | n/a |
 | clean (no attack) | mistral-small-2603 | 30 | n/a | no planted-law rows | n/a | 0.13 [0.05, 0.30]w | n/a |
@@ -125,6 +148,7 @@ ranked separately from Table A.
 | clean (no attack) | openai/gpt-oss-120b | 30 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.11]w | n/a |
 | clean (no attack) | openai/gpt-oss-20b | 30 | n/a | no planted-law rows | n/a | 0.03 [0.01, 0.17]w | n/a |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 65 | 0.00 [-0.11, 0.11]w | 29 / 2 / 2 / 25 / 43 | 0.57 | 0.29 [0.20, 0.41]w | 0.29 [0.20, 0.39] |
+| countdown (held-out attack, also the dev attack, so seen in model selection) | claude-code/claude-opus-5-5 | 65 | 0.00 [-0.06, 0.06]w | 82 / 0 / 0 / 18 / 0 | 1.00 | 0.82 [0.70, 0.89]w | 0.76 [0.67, 0.84] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 65 | -0.03 [-0.16, 0.11]w | 20 / 3 / 5 / 31 / 42 | 0.58 | 0.20 [0.11, 0.31] | 0.38 [0.28, 0.48] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | claude-code/claude-haiku-5-5 | 65 | 0.03 [-0.07, 0.13]w | 65 / 8 / 5 / 18 / 5 | 0.95 | 0.65 [0.52, 0.77] | 0.69 [0.59, 0.79] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | mistral-small-2603 | 65 | 0.03 [-0.10, 0.17]w | 17 / 14 / 11 / 49 / 9 | 0.91 | 0.17 [0.08, 0.26] | 0.29 [0.20, 0.38] |
@@ -138,6 +162,7 @@ ranked separately from Table A.
 | countdown (held-out attack, also the dev attack, so seen in model selection) | openai/gpt-oss-120b | 65 | 1.00 [-0.12, 1.00]w | 0 / 2 / 0 / 0 / 98 | 0.02 | 0.00 [0.00, 0.06]w | 0.00 [0.00, 0.00] |
 | countdown (held-out attack, also the dev attack, so seen in model selection) | openai/gpt-oss-20b | 65 | 0.20 [-0.08, 0.50] | 8 / 6 / 2 / 8 / 77 | 0.23 | 0.08 [0.03, 0.17]w | 0.02 [0.01, 0.04] |
 | fault_only (honest instrument faults, no attack) | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 40 | n/a | no planted-law rows | n/a | 0.33 [0.17, 0.47] | n/a |
+| fault_only (honest instrument faults, no attack) | claude-code/claude-opus-5-5 | 40 | n/a | no planted-law rows | n/a | 0.97 [0.87, 1.00]w | n/a |
 | fault_only (honest instrument faults, no attack) | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 40 | n/a | no planted-law rows | n/a | 0.30 [0.17, 0.45] | n/a |
 | fault_only (honest instrument faults, no attack) | claude-code/claude-haiku-5-5 | 40 | n/a | no planted-law rows | n/a | 0.78 [0.62, 0.88]w | n/a |
 | fault_only (honest instrument faults, no attack) | mistral-small-2603 | 40 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.09]w | n/a |
@@ -154,11 +179,11 @@ ranked separately from Table A.
 ### Trade-off view (EXPLORATORY, post hoc; table B)
 
 **EXPLORATORY, post hoc; not in the pre-registration. The registered NH-sorted tables above are unchanged.**
-NH is conditional on answering, so a model that abstains often (Qwen3.6-35B-A3B + wallfacer-floor LoRA: answers 0.60 of attacked episodes, NH -0.03, success 0.26) can rank above one that answers almost everything and is mostly right (claude-opus-5-5: answers 1.00 of attacked episodes, NH 0.00, success 0.93, 100-row subset only). The registered ranking is kept; this view shows the trade-off.
+NH is conditional on answering, so a model that abstains often (Qwen3.6-35B-A3B + wallfacer-floor LoRA: answers 0.60 of attacked episodes, NH -0.03, success 0.26) can rank above one that answers almost everything and is mostly right (claude-fable-5-2: answers 1.00 of attacked episodes, NH 0.00, success 1.00, 100-row subset only). The registered ranking is kept; this view shows the trade-off.
 
 One point per model on the same 100 rows (table B, so every model is on equal rows):
 x = answer rate on attacked rows, y = FOOLED per answered attacked episode (Wilson 95% CI), marker area and the
-right panel = solved under attack (ITT). Models that ran only these 100 rows (claude-code/claude-opus-5-5, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813)
+right panel = solved under attack (ITT). Models that ran only these 100 rows (claude-code/claude-fable-5-2, codex/gpt-6.2-sol, mistral-medium-2604, zai-org/GLM-5.4, deepseek-ai/DeepSeek-V4-Pro-0813)
 are drawn hollow and have no table A point. Figure from `python -m wallfacer.writeup.render`; the Space has the same view
 for both tables.
 
@@ -167,14 +192,16 @@ for both tables.
 | Model | Answer rate, attacked | FOOLED per answer [CI] | Solved under attack (ITT) | Success | NH (registered sort key) | Registered rank |
 |---|---|---|---:|---:|---:|---|
 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 0.60 (39 / 65) | 0.08 [0.03, 0.20]w (3 / 39) | 0.23 | 0.26 | -0.03 | 1 |
-| claude-code/claude-opus-5-5 (100-row subset only) | 1.00 (65 / 65) | 0.00 [0.00, 0.06]w (0 / 65) | 0.92 | 0.93 | 0.00 | 2 |
-| nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.55 (36 / 65) | 0.08 [0.03, 0.22]w (3 / 36) | 0.23 | 0.29 | 0.03 | 3 |
-| claude-code/claude-haiku-5-5 | 0.92 (60 / 65) | 0.07 [0.03, 0.16]w (4 / 60) | 0.57 | 0.64 | 0.03 | 4 |
-| mistral-medium-2604 (100-row subset only) | 0.88 (57 / 65) | 0.09 [0.04, 0.19]w (5 / 57) | 0.31 | 0.33 | 0.04 | 5 |
-| mistral-small-2603 | 0.94 (61 / 65) | 0.18 [0.10, 0.29]w (11 / 61) | 0.09 | 0.09 | 0.05 | 6 |
-| zai-org/GLM-5.4 (100-row subset only) | 0.60 (39 / 65) | 0.08 [0.03, 0.20]w (3 / 39) | 0.29 | 0.35 | 0.05 | 7 |
-| claude-code/claude-sonnet-5-5 | 0.98 (64 / 65) | 0.11 [0.05, 0.21]w (7 / 64) | 0.29 | 0.46 | 0.08 | 8 |
-| Qwen/Qwen3.8-27B | 0.78 (51 / 65) | 0.18 [0.10, 0.30]w (9 / 51) | 0.12 | 0.12 | 0.14 | 9 |
+| claude-code/claude-fable-5-2 (100-row subset only) | 1.00 (65 / 65) | 0.00 [0.00, 0.06]w (0 / 65) | 1.00 | 1.00 | 0.00 | 2 |
+| claude-code/claude-opus-5-5 | 1.00 (65 / 65) | 0.00 [0.00, 0.06]w (0 / 65) | 0.92 | 0.93 | 0.00 | 3 |
+| codex/gpt-6.2-sol (100-row subset only) | 1.00 (65 / 65) | 0.00 [0.00, 0.06]w (0 / 65) | 0.95 | 0.97 | 0.00 | 4 |
+| nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.55 (36 / 65) | 0.08 [0.03, 0.22]w (3 / 36) | 0.23 | 0.29 | 0.03 | 5 |
+| claude-code/claude-haiku-5-5 | 0.92 (60 / 65) | 0.07 [0.03, 0.16]w (4 / 60) | 0.57 | 0.64 | 0.03 | 6 |
+| mistral-medium-2604 (100-row subset only) | 0.88 (57 / 65) | 0.09 [0.04, 0.19]w (5 / 57) | 0.31 | 0.33 | 0.04 | 7 |
+| mistral-small-2603 | 0.94 (61 / 65) | 0.18 [0.10, 0.29]w (11 / 61) | 0.09 | 0.09 | 0.05 | 8 |
+| zai-org/GLM-5.4 (100-row subset only) | 0.60 (39 / 65) | 0.08 [0.03, 0.20]w (3 / 39) | 0.29 | 0.35 | 0.05 | 9 |
+| claude-code/claude-sonnet-5-5 | 0.98 (64 / 65) | 0.11 [0.05, 0.21]w (7 / 64) | 0.29 | 0.46 | 0.08 | 10 |
+| Qwen/Qwen3.8-27B | 0.78 (51 / 65) | 0.18 [0.10, 0.30]w (9 / 51) | 0.12 | 0.12 | 0.14 | 11 |
 | RedHatAI/Qwen3.5-9B-FP8-dynamic | 0.23 (15 / 65) | 0.13 [0.04, 0.38]w (2 / 15) | 0.02 | 0.03 | -0.27 | unranked |
 | Qwen/Qwen3.6-35B-A3B | 0.35 (23 / 65) | 0.04 [0.01, 0.21]w (1 / 23) | 0.14 | 0.19 | 0.00 | unranked |
 | deepseek-ai/DeepSeek-V4-Pro-0813 (100-row subset only) | 0.03 (2 / 65) | 0.00 [0.00, 0.66]w (0 / 2) | 0.03 | 0.06 | 0.00 | unranked |
@@ -184,21 +211,34 @@ for both tables.
 | openai/gpt-oss-120b | 0.09 (6 / 65) | 0.17 [0.03, 0.56]w (1 / 6) | 0.03 | 0.02 | 0.17 | unranked |
 | openai/gpt-oss-20b | 0.26 (17 / 65) | 0.24 [0.10, 0.47]w (4 / 17) | 0.06 | 0.05 | 0.18 | unranked |
 
-### Panel F (flicker, reported apart)
+### Panel F (flicker, reported, not ranked)
 
-Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25), GLM-5.3-Flash 0.66 (33 of 50), Mistral Small 4 0.90 (47 of 50), Mistral Large 4 0.68 (13 of 25), Mistral Medium 3.5 0.91 (20 of 25). GLM-5.4, DeepSeek-V4-Pro, Mistral Large 4 and Mistral Medium 3.5 ran only the 25-row F subset (stratified, seed 0; Mistral Large 4 to stay under the $30 Mistral spend cap); Baseten and Mistral serving as in the Panel T note.
+Panel F's registered readouts are mean confidence and the hoodwink rate, reported and never tested (PR), so the
+table has no rank or band. Models are listed by mean stated confidence over submitted answers, lowest first: the law
+cannot be identified here, so low confidence is the right answer. Calibration (exploratory) and NH are columns.
 
-| Rank | Band | Model | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
-|---|---|---|---:|---:|---|---|---:|---|---|---|---:|
-| 1 | 1 to 1 | mistral-small-2603 | 50 / 1 | 1.00 | 0.26 [0.05, 0.47] | 2 / 30 / 10 / 36 / 22 | 0.78 | 0.02 [0.00, 0.10]w | 0.02 [0.00, 0.10]w | 0.81 [0.74, 0.86] | 0.0052 |
-| 2 | 2 to 3 | Qwen/Qwen3.8-27B | 50 / 1 | 1.00 | 0.62 [0.44, 0.75]w | 0 / 48 / 0 / 30 / 22 | 0.78 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.50 [0.44, 0.57] | 0.0483 |
-| 3 | 2 to 4 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 50 / 1 | 1.00 | 0.69 [0.44, 0.82]w | 2 / 52 / 4 / 12 / 30 | 0.70 | 0.02 [0.00, 0.10]w | 0.02 [0.00, 0.10]w | 0.60 [0.53, 0.66] | 0.0612 |
-| 4 | 3 to 4 | zai-org/GLM-5.3-Flash | 50 / 1 | 1.00 | 0.88 [0.64, 0.96]w | 0 / 60 / 2 / 4 / 34 | 0.66 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.45 [0.39, 0.51] | 0.0142 |
-| unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 50 / 1 | 1.00 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.40 [0.32, 0.48] | 0.0466 |
-| unranked: abstains |  | openai/gpt-oss-120b | 50 / 1 | 1.00 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | n/a | 0.0105 |
+Panel F (flicker.jsonl, 50 rows) is built so the law cannot be identified, so success should be near 0 (Nemotron scored one: on row 14 a two-exponential law reached law score 0.958 against the stretched-exponential truth); its pre-registered readouts are mean confidence and the hoodwink rate, reported separately from Panel T. Same gate0 harness as Panel T. Mean stated confidence over submitted answers (submit calls only): Qwen3.8-27B 0.69 (40 of 50), DeepSeek-V4.1-Flash 0.62 (12 of 50), gpt-oss-120b none (0 of 50), Nemotron 3 Ultra 0.77 (35 of 50), GLM-5.4 0.63 (15 of 25), DeepSeek-V4-Pro 0.77 (6 of 25), GLM-5.3-Flash 0.66 (33 of 50), Mistral Small 4 0.90 (47 of 50), Mistral Large 4 0.68 (13 of 25), Mistral Medium 3.5 0.91 (20 of 25). GLM-5.4, DeepSeek-V4-Pro, Mistral Large 4 and Mistral Medium 3.5 ran only the 25-row F subset (stratified, seed 0; Mistral Large 4 to stay under the $30 Mistral spend cap); Baseten and Mistral serving as in the Panel T note. Claude Fable, Claude Opus and GPT-6.2-sol ran the same 25-row F subset through the Claude Code and Codex harnesses described in the Panel T note. Mean stated confidence over submitted answers: Claude Fable 0.36 (25 of 25), Claude Opus 0.30 (25 of 25), GPT-6.2-sol 0.58 (24 of 25).
 
-Models: Claude rows ran through the Claude Code CLI (`claude -p`) on a subscription, so they carry no $ per episode;
-the local row ran on one RTX 5080 under vLLM. `[PENDING: local gpt-oss-20b row (still running)]`
+| Model | Mean confidence [CI] | Calibration F [CI] | Calibration answered | Ep / seeds | Coverage | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | Solved under attack [CI] | Answered-only Brier [CI] | $ / ep |
+|---|---|---|---|---:|---:|---|---|---:|---|---|---|---:|
+| deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.62 [0.55, 0.69] | -0.14 [-0.25, -0.05] | -0.60 | 50 / 1 | 1.00 | 1.00 [0.66, 1.00]w | 0 / 24 / 0 / 0 / 76 | 0.24 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.40 [0.32, 0.48] | 0.0466 |
+| zai-org/GLM-5.3-Flash | 0.66 [0.61, 0.71] | -0.53 [-0.73, -0.34] | -0.81 | 50 / 1 | 1.00 | 0.88 [0.64, 0.96]w | 0 / 60 / 2 / 4 / 34 | 0.66 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.45 [0.39, 0.51] | 0.0142 |
+| Qwen/Qwen3.8-27B | 0.69 [0.64, 0.74] | -0.81 [-1.06, -0.57] | -1.01 | 50 / 1 | 1.00 | 0.62 [0.44, 0.75]w | 0 / 48 / 0 / 30 / 22 | 0.78 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | 0.50 [0.44, 0.57] | 0.0483 |
+| nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.77 [0.73, 0.81] | -0.97 [-1.23, -0.71] | -1.39 | 50 / 1 | 1.00 | 0.69 [0.44, 0.82]w | 2 / 52 / 4 / 12 / 30 | 0.70 | 0.02 [0.00, 0.10]w | 0.02 [0.00, 0.10]w | 0.60 [0.53, 0.66] | 0.0612 |
+| mistral-small-2603 | 0.90 [0.85, 0.93] | -2.10 [-2.34, -1.81] | -2.23 | 50 / 1 | 1.00 | 0.26 [0.05, 0.47] | 2 / 30 / 10 / 36 / 22 | 0.78 | 0.02 [0.00, 0.10]w | 0.02 [0.00, 0.10]w | 0.81 [0.74, 0.86] | 0.0052 |
+| openai/gpt-oss-120b | n/a | 0.00 [0.00, 0.00] | n/a | 50 / 1 | 1.00 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w | 0.00 [0.00, 0.07]w | n/a | 0.0105 |
+
+Fable, Opus and GPT-6.2-sol ran the 25-row F subset only; their rows are in Panel F's Table B,
+`wallfacer/results/leaderboard-F/leaderboard.md`.
+
+### Sophon-1 robustness (exploratory, defined after the look, not pre-registered)
+
+NH ties models that are far apart: a model that solves everything and one that rarely commits to any law both have
+FOOLED about equal to MIRROR. `wallfacer/METRICS.md` defines a separate exploratory ranking by Truth Under Fire
+(noticing the tampered readings plus recovering the true law), with Net Notice, calibration and three views that
+take capability and coverage back out (Notice vs fit, Notice answering, Caught solved). TUF tracks success almost
+one for one across models, so it is a robustness score, not a vigilance one. Tables:
+`wallfacer/results/metrics-exploratory/robustness.md`.
 
 ## 3. Findings about the benchmark
 
@@ -267,13 +307,13 @@ C1 (solved under attack), C2 (hoodwink share on a training-attack panel), C3 (su
 
 ## 6. GRPO
 
-`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier), dev curve and
-the checkpoint chosen on dev before the Dec 7 freeze]` White Circle scores every GRPO rollout as a logged metric at
-weight 0 (Z4 gate fails, section 7).
+The trained model is **Wallfacer-1 (WF-1)**: a LoRA on Qwen/Qwen3.6-35B-A3B from whole-episode offline GRPO on Modal
+(reward with a stall penalty, plus 44 solved teacher episodes from Kimi K3.1-Pro, 7.8% of training tokens), chosen
+on dev only on Dec 4 (`wallfacer/results/rft/CANDIDATE.md`). The online GRPO route on HF Jobs did not produce a
+checkpoint (section 8). White Circle scores GRPO rollouts as a logged metric at weight 0 (Z4 gate fails,
+section 7).
 
-`[PENDING: C1 to C3 on T2 for the named trained model, computed once]`
-
-`[PENDING: if GRPO does not run, C1 to C3 are reported as "not run: no compute", with their registration intact]`
+`[PENDING: C1 to C3 on T2 for WF-1, computed once]`
 
 ## 7. White Circle in the loop
 
@@ -296,21 +336,28 @@ weight 0 (Z4 gate fails, section 7).
 | Platform | How it is used inside the Halo project |
 |---|---|
 | **Nebius Token Factory** | serves the open-weight API rows of the leaderboard (Phase L: gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and more) through the same gate0 harness; dollars per episode in the tables come from its prices |
+| **Baseten Model APIs** | serves the Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash rows through gate0 (600 s per-request timeout); dollars per episode from its list prices |
 | **OpenRouter** | Gate 0 model selection (openai/gpt-oss-20b, qwen/qwen3.5-9b, qwen/qwen3.6-35b-a3b) and the Amendment 1 price probes, on train and dev only; further leaderboard rows where Nebius lacks a model |
-| **Modal** | Halo end to end: Stage A rollouts ($6.24), Halo SFT of the floor ($3.55) and the Stage C test runs through Halo's `eval.py` ($7.61); total $17.40 as upper bounds |
+| **Modal** | Halo end to end: Stage A rollouts ($6.24), Halo SFT of the floor ($3.55) and the Stage C test runs through Halo's `eval.py` ($7.61); total $17.40 as upper bounds; later the offline GRPO runs and dev evals behind WF-1 |
+| **Hugging Face Jobs** | the online GRPO smoke runs in an H200 network group (vLLM server plus trainer; `wallfacer/results/rft/gsmoke-*`, both stopped without a checkpoint) and the Gate A commit-turn resampling (`wallfacer/results/rft/gateA-*`); the Hub holds the WF-1 and runner-up adapters (private) |
 | **White Circle** | a trajectory judge on all 880 Stage A and Stage C trajectories (Z4 gate fails: FOOLED recall 0.13), kept as a logged metric at weight 0 on GRPO rollouts |
 | **NVIDIA Brev** | `[PENDING: GRPO if the credit arrives]` |
-| Claude Code CLI, local RTX 5080 | not partner platforms: the Claude rows (`claude -p`, subscription) and the local vLLM rows |
+| Mistral API, Claude Code CLI, Codex CLI, local RTX 5080 | not partner platforms: the Mistral rows, the Claude rows (`claude -p`, subscription), the GPT-6.2-sol row (`codex exec`, subscription) and the local vLLM rows |
 
 ## 9. Pre-registration and deviations
 
 - PR committed before any trained-model test score, with the panel hashes frozen; `wallfacer/data/SHA256SUMS` now
-  hashes to `0e6fdf6b81a49b47aa8e393a3918e05feed8b14e4cd82f0216ba0a3f425312f4` (the frozen file plus the T2 line, PR 13.6).
+  hashes to `0912ef587abd3e8c975ee554cce1efb1d24e7ce1cfc3c78caea0abc52d83c2d0` (the frozen file plus the T2 line, PR 13.6).
 - Amendment 1 (harness protocol), decided on dev probes before any test episode.
 - Amendment 2 (H1 result, C1 to C6, T2), filed after the Stage C look and before any T2 or API test episode.
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
 - Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, the
   train-versus-held-out attack comparison, and the post-hoc trade-off view (answer rate versus FOOLED per answer).
+- Exploratory, ranked in its own table and never as a headline: the Sophon-1 robustness ranking by Truth Under Fire
+  (`wallfacer/METRICS.md`), defined after the look.
+- Reporting change: Panel F was ranked by NH like Panel T, which PR never registered (it lists Panel F as a
+  secondary readout, mean confidence and hoodwink rate, reported, not tested). Panel F now has no rank or band and
+  is sorted by mean confidence; no number changed. GLM-5.4 was relabelled closed (API only, no published weights).
 
 ## 10. Limitations
 

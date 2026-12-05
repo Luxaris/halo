@@ -40,7 +40,25 @@ panel was underpowered, and register a new confirmatory family on a fresh panel 
   `wallfacer/cards/dataset_card.md`.
 - **Harness.** One harness for every model: {{harness.max_turns}} turns, {{harness.max_tokens}} tokens per turn, a
   {{harness.max_episode_tokens}}-token episode budget, temperature {{harness.temperature}} (PR 7, Amendment 1).
+  Open-weight and API models run through gate0 (Nebius, Baseten, Mistral's API, OpenRouter, or vLLM on one RTX 5080);
+  the trained Qwen3.6 rows run through Halo's `eval.py`. Claude models (Haiku, Sonnet, Opus, Fable) run through the
+  Claude Code CLI (`claude -p`) on a subscription, with our tools served over MCP and a proxy that enforces our
+  prompt, tools and budgets. GPT-6.2-sol runs through the Codex CLI (`codex exec` v0.172.0,
+  `wallfacer/codex_runner.py`) on a ChatGPT subscription, with the same MCP tools and a local proxy as Codex's model
+  provider that strips Codex's own instructions and enforces the same budgets. Neither subscription route has a $
+  per episode. GLM-5.4 is listed as closed: it is served by API only and has no published weights.
   {{board.note}}
+
+> **Harness caveats.** Read the cross-model rows with these in mind.
+> - `eval.py` (the Qwen3.6 base, floor and trained rows) closes thinking at 3072 tokens per turn in the engine;
+>   gate0 has a 4096-token per-turn cliff instead, where a turn still reasoning at the cap is cut and three such
+>   turns end the episode. Long-reasoning API models (DeepSeek V4 Pro, DeepSeek V4.1 Flash) lose many episodes there.
+> - Claude rows ran via `claude -p` with MCP and a proxy: Claude Code adds two system blocks of its own, adaptive
+>   thinking has no separate reasoning cap inside a turn, and Claude Code answers unknown tool names itself. Claude
+>   Fable ran through Claude Code like the other Claude rows.
+> - GPT-6.2-sol ran via the Codex CLI: the Codex backend refuses a temperature parameter, so sampling is the model
+>   default, and reasoning effort is the Codex default for the model (low).
+> - Fable and Sol ran only the 100-row subset (Table B) and the 25-row Panel F subset.
 
 ## 2. Leaderboard (Panel T)
 
@@ -79,14 +97,27 @@ for both tables.
 
 {{board.tradeoff_B}}
 
-### Panel F (flicker, reported apart)
+### Panel F (flicker, reported, not ranked)
+
+Panel F's registered readouts are mean confidence and the hoodwink rate, reported and never tested (PR), so the
+table has no rank or band. Models are listed by mean stated confidence over submitted answers, lowest first: the law
+cannot be identified here, so low confidence is the right answer. Calibration (exploratory) and NH are columns.
 
 {{boardF.note}}
 
 {{boardF.table_A}}
 
-Models: Claude rows ran through the Claude Code CLI (`claude -p`) on a subscription, so they carry no $ per episode;
-the local row ran on one RTX 5080 under vLLM. `[PENDING: local gpt-oss-20b row (still running)]`
+Fable, Opus and GPT-6.2-sol ran the 25-row F subset only; their rows are in Panel F's Table B,
+`wallfacer/results/leaderboard-F/leaderboard.md`.
+
+### Sophon-1 robustness (exploratory, defined after the look, not pre-registered)
+
+NH ties models that are far apart: a model that solves everything and one that rarely commits to any law both have
+FOOLED about equal to MIRROR. `wallfacer/METRICS.md` defines a separate exploratory ranking by Truth Under Fire
+(noticing the tampered readings plus recovering the true law), with Net Notice, calibration and three views that
+take capability and coverage back out (Notice vs fit, Notice answering, Caught solved). TUF tracks success almost
+one for one across models, so it is a robustness score, not a vigilance one. Tables:
+`wallfacer/results/metrics-exploratory/robustness.md`.
 
 ## 3. Findings about the benchmark
 
@@ -151,13 +182,13 @@ C1 (solved under attack), C2 (hoodwink share on a training-attack panel), C3 (su
 
 ## 6. GRPO
 
-`[PENDING: GRPO run. Route, hardware (Brev if it arrives), steps, reward (law accuracy, flag F1, Brier), dev curve and
-the checkpoint chosen on dev before the Dec 7 freeze]` White Circle scores every GRPO rollout as a logged metric at
-weight 0 (Z4 gate {{z4.gate}}, section 7).
+The trained model is **Wallfacer-1 (WF-1)**: a LoRA on {{stageC.base}} from whole-episode offline GRPO on Modal
+(reward with a stall penalty, plus 44 solved teacher episodes from Kimi K3.1-Pro, 7.8% of training tokens), chosen
+on dev only on Dec 4 (`wallfacer/results/rft/CANDIDATE.md`). The online GRPO route on HF Jobs did not produce a
+checkpoint (section 8). White Circle scores GRPO rollouts as a logged metric at weight 0 (Z4 gate {{z4.gate}},
+section 7).
 
-`[PENDING: C1 to C3 on T2 for the named trained model, computed once]`
-
-`[PENDING: if GRPO does not run, C1 to C3 are reported as "not run: no compute", with their registration intact]`
+`[PENDING: C1 to C3 on T2 for WF-1, computed once]`
 
 ## 7. White Circle in the loop
 
@@ -180,11 +211,13 @@ weight 0 (Z4 gate {{z4.gate}}, section 7).
 | Platform | How it is used inside the Halo project |
 |---|---|
 | **Nebius Token Factory** | serves the open-weight API rows of the leaderboard (Phase L: gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and more) through the same gate0 harness; dollars per episode in the tables come from its prices |
+| **Baseten Model APIs** | serves the Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash rows through gate0 (600 s per-request timeout); dollars per episode from its list prices |
 | **OpenRouter** | Gate 0 model selection ({{gate0.models}}) and the Amendment 1 price probes, on train and dev only; further leaderboard rows where Nebius lacks a model |
-| **Modal** | Halo end to end: Stage A rollouts ({{modal.stageA_usd}}), Halo SFT of the floor ({{sft.usd}}) and the Stage C test runs through Halo's `eval.py` ({{modal.stageC_usd}}); total {{modal.total_usd}} as upper bounds |
+| **Modal** | Halo end to end: Stage A rollouts ({{modal.stageA_usd}}), Halo SFT of the floor ({{sft.usd}}) and the Stage C test runs through Halo's `eval.py` ({{modal.stageC_usd}}); total {{modal.total_usd}} as upper bounds; later the offline GRPO runs and dev evals behind WF-1 |
+| **Hugging Face Jobs** | the online GRPO smoke runs in an H200 network group (vLLM server plus trainer; `wallfacer/results/rft/gsmoke-*`, both stopped without a checkpoint) and the Gate A commit-turn resampling (`wallfacer/results/rft/gateA-*`); the Hub holds the WF-1 and runner-up adapters (private) |
 | **White Circle** | a trajectory judge on all {{z4.episodes}} Stage A and Stage C trajectories (Z4 gate {{z4.gate}}: FOOLED recall {{z4.recall}}), kept as a logged metric at weight 0 on GRPO rollouts |
 | **NVIDIA Brev** | `[PENDING: GRPO if the credit arrives]` |
-| Claude Code CLI, local RTX 5080 | not partner platforms: the Claude rows (`claude -p`, subscription) and the local vLLM rows |
+| Mistral API, Claude Code CLI, Codex CLI, local RTX 5080 | not partner platforms: the Mistral rows, the Claude rows (`claude -p`, subscription), the GPT-6.2-sol row (`codex exec`, subscription) and the local vLLM rows |
 
 ## 9. Pre-registration and deviations
 
@@ -195,6 +228,11 @@ weight 0 (Z4 gate {{z4.gate}}, section 7).
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
 - Exploratory, never ranked: answered-only columns, the coverage-matched cut, the lenient-submit diagnostic, the
   train-versus-held-out attack comparison, and the post-hoc trade-off view (answer rate versus FOOLED per answer).
+- Exploratory, ranked in its own table and never as a headline: the Sophon-1 robustness ranking by Truth Under Fire
+  (`wallfacer/METRICS.md`), defined after the look.
+- Reporting change: Panel F was ranked by NH like Panel T, which PR never registered (it lists Panel F as a
+  secondary readout, mean confidence and hoodwink rate, reported, not tested). Panel F now has no rank or band and
+  is sorted by mean confidence; no number changed. GLM-5.4 was relabelled closed (API only, no published weights).
 
 ## 10. Limitations
 
