@@ -134,6 +134,7 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
         "deepseek-ai/DeepSeek-V4.1-Flash-1017": (0.30, 1.20),
         "Qwen/Qwen3.8-27B": (0.45, 3.00),
         "zai-org/GLM-5.4": (1.40, 4.40, 0.26),
+        "moonshotai/Kimi-K3.1-Pro": (2.00, 10.00, 0.20),
     },
     "api.openai.com": {
         "gpt-6-luna": (0.10, 0.50),
@@ -145,6 +146,8 @@ PRICES_PER_M: dict[str, dict[str, tuple[float, ...]]] = {
         "zai-org/GLM-5.4": (1.40, 4.40, 0.14),
         "deepseek-ai/DeepSeek-V4-Pro-0813": (1.32, 3.96, 0.132),
         "zai-org/GLM-5.3-Flash": (0.15, 0.50, 0.03),
+        "zai-org/GLM-5.3": (1.40, 4.40, 0.14),
+        "moonshotai/Kimi-K3.1-Pro": (2.00, 10.00, 0.20),
     },
     "api.mistral.ai": {
         "mistral-large-4": (0.70, 2.10, 0.07),

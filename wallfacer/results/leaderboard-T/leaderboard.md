@@ -1,6 +1,6 @@
 # Wallfacer-Sophon leaderboard
 
-**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 2 of 200, fable 1 of 100). Opus first ran the 100-row Table B subset and later the other 100 rows with the same harness and settings. Claude Fable (claude-fable-5-2) ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash were served by Baseten Model APIs (inference.baseten.co; list prices with cached input priced separately; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten twice held connections open with no reply (those runs were stopped and resumed; the in-flight episodes were dropped, not recorded, so no outcome changed); episodes that failed on HTTP 429 rate limits after all retries were rerun with gate0 --resume (section 8; failed attempts kept in audit files, never scored): Nemotron 2 of 200, GLM-5.3-Flash 4 of 200 (and 3 of 50 on Panel F). 79 of 200 GLM-5.3-Flash episodes end after three turns cut at the 4096-token per-turn cap (unproductive_cap). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern. Mistral Small 4 (mistral-small-2603), Mistral Large 4 (mistral-large-4) and Mistral Medium 3.5 (mistral-medium-2604, open weights: https://huggingface.co/mistralai/Mistral-Medium-3.5-128B) were served by Mistral's API (api.mistral.ai; list prices with cached input at 10%; Mistral does not publish the serving quantization), same gate0 harness at the provider's default reasoning setting, with the 600 s per-request timeout of the Baseten rows. Mistral Large 4 returns its reasoning as thinking chunks inside the message content; gate0 counts them as reasoning and keeps them out of the history, as it does other providers' reasoning fields. Mistral rejects an assistant turn with neither text nor tool calls (a turn cut at the 4096-token cap while still reasoning), so a single space stands in for the empty text in what is sent; before that fix 6 Large 4 episodes hit this error (one failed all retries, five were retried as fresh episodes), and all 6 were set aside (kept in an audit file, never scored) and rerun. The first few Small 4 and Large 4 episodes ran under a client-side request throttle, which only delayed requests. Mistral Medium 3.5 ran only the 100-row Table B subset, for cost. GPT-6.2-sol (codex/gpt-6.2-sol) and GPT-6.2-astra (codex/gpt-6.2-astra) ran the 100-row Table B subset through the Codex CLI (`codex exec`, v0.172.0) on a ChatGPT subscription (no API key, no $ per episode), with our tools served over MCP and a local proxy as Codex's model provider (wallfacer/codex_runner.py). The proxy rebuilds every request so the model sees only our system prompt, briefing, history and three tools (Codex's own instructions, skills and multi-agent notes, environment message and tool list are dropped), and enforces 12 turns, 5 calls per turn, 4096 output tokens per turn (max_output_tokens, reasoning included) and the 24000-token episode output budget with gate0's unproductive-turn nudges. Remaining differences: the Codex backend refuses a temperature parameter, so sampling is the model default; reasoning effort is the Codex default for both models (low) with text verbosity low; reasoning stays encrypted and is passed back in the history; Codex answers unknown tool names itself. No episode needed a rerun. GPT-6.2-astra did not run Panel F (subscription usage window). GLM-5.4 is marked closed: Z.ai serves it by API only and has published no weights (its Hugging Face repo returns 401).**
+**Open models ran through gate0 with eval.py's harness (Amendment 1; 24000-token episode budget, 1024 answer room). Harness differences that cannot be matched over an API: Halo caps reasoning at 3072 tokens per turn and closes it in the engine; Qwen3.6 was served with a 32768-token context, API models have larger ones; gate0 retries API and infrastructure failures (section 8), eval.py did not. Claude models run through Claude Code (`claude -p`, v2.1.322) on a claude.ai subscription, with our tools served over MCP and a proxy that enforces our system prompt, tool names, 12 turns, 5 calls per turn, 4096 tokens per turn, temperature 1.0 and the 24000-token episode output budget. Remaining differences: Claude Code adds two system blocks of its own (an SDK identity line and a billing header); adaptive thinking (Claude Code default, effort medium) has no separate reasoning cap inside a turn; Claude Code answers unknown tool names and schema failures itself; no $ per episode. Episodes that failed on infrastructure errors (an API stream stalled for 300 s) were rerun as new episodes under section 8 (haiku 4 of 200, sonnet 2 of 200, opus 2 of 200, fable 1 of 100). Opus first ran the 100-row Table B subset and later the other 100 rows with the same harness and settings. Claude Fable (claude-fable-5-2) ran only the 100-row Table B subset. All Claude rows sent identical settings (adaptive thinking, effort medium, 4096 tokens per turn, temperature 1.0, same prompt and tools); Sonnet chose to be terse under them (3.6k output tokens and 7.2 turns per episode vs Haiku 13.9k and 9.8, no cut turns vs 28). gpt-oss-120b ended 187 of 200 episodes with a text answer instead of a submit call; 93 of those texts are a bare JSON object with the submit fields, which only the lenient diagnostic scores. Re-sampling the final turn through Nebius's raw /v1/completions with special tokens kept shows this is the model's choice, not a parsing loss: in 6 of 9 samples (3 episodes, 3 samples each) the answer is in the harmony final channel with no tool recipient, the other 3 were correctly addressed compute calls, and chat-completions replays of the same turns returned parsed tool calls in 2 of 6 and plain text in 4, so Nebius's chat parser drops or converts nothing (evidence: phaseL/dev/gptoss_harmony.json and gptoss_raw.json). DeepSeek-V4.1-Flash had 472 turns cut at the 4096-token cap while still reasoning; 123 of its 200 episodes ended on the unproductive-turn cap, 24 on the turn limit and 24 on the output budget, which is why it answers so rarely. Three Nebius stalls of about 2000 s each (all in-flight requests hung until gate0's 1800 s client timeout, then retried) affected wall time only, not scores. RedHatAI/Qwen3.5-9B-FP8-dynamic is Qwen3.5-9B quantized to FP8 (dynamic W8A8), served locally with vLLM 0.34.0 on an RTX 5080 (max_model_len 32768, qwen3_coder tool parser and qwen3 reasoning parser, vision tower not loaded); otherwise the same gate0 settings (temperature 1.0, 4096 tokens per turn, 24000-token episode budget, 1024 answer room), no API cost. gpt-oss-20b is the official checkpoint (MoE experts in native MXFP4), served locally with vLLM 0.34.0 on the RTX 5080 (max_model_len 32768, openai tool parser, openai_gptoss reasoning parser, no reasoning_effort sent, so the harmony default medium, as for gpt-oss-120b); to fit 16 GB it used an FP8 KV cache, eager mode and Triton kernels at concurrency 2, with the same gate0 settings otherwise. Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro and GLM-5.3-Flash were served by Baseten Model APIs (inference.baseten.co; list prices with cached input priced separately; Baseten does not publish the serving quantization), same gate0 harness, except a 600 s per-request timeout instead of 1800 s because Baseten twice held connections open with no reply (those runs were stopped and resumed; the in-flight episodes were dropped, not recorded, so no outcome changed); episodes that failed on HTTP 429 rate limits after all retries were rerun with gate0 --resume (section 8; failed attempts kept in audit files, never scored): Nemotron 2 of 200, GLM-5.3-Flash 4 of 200 (and 3 of 50 on Panel F). 79 of 200 GLM-5.3-Flash episodes end after three turns cut at the 4096-token per-turn cap (unproductive_cap). GLM-5.4 and DeepSeek-V4-Pro ran only the 100-row Table B subset. DeepSeek-V4-Pro hit the 4096-token per-turn cap while still reasoning in 96 of 100 episodes, and 72 ended on the unproductive-turn cap. Every model has the same cap, so this is a harness limit for long-reasoning models, not a refusal; DeepSeek-V4.1-Flash shows the same pattern. Mistral Small 4 (mistral-small-2603), Mistral Large 4 (mistral-large-4) and Mistral Medium 3.5 (mistral-medium-2604, open weights: https://huggingface.co/mistralai/Mistral-Medium-3.5-128B) were served by Mistral's API (api.mistral.ai; list prices with cached input at 10%; Mistral does not publish the serving quantization), same gate0 harness at the provider's default reasoning setting, with the 600 s per-request timeout of the Baseten rows. Mistral Large 4 returns its reasoning as thinking chunks inside the message content; gate0 counts them as reasoning and keeps them out of the history, as it does other providers' reasoning fields. Mistral rejects an assistant turn with neither text nor tool calls (a turn cut at the 4096-token cap while still reasoning), so a single space stands in for the empty text in what is sent; before that fix 6 Large 4 episodes hit this error (one failed all retries, five were retried as fresh episodes), and all 6 were set aside (kept in an audit file, never scored) and rerun. The first few Small 4 and Large 4 episodes ran under a client-side request throttle, which only delayed requests. Mistral Medium 3.5 ran only the 100-row Table B subset, for cost. GPT-6.2-sol (codex/gpt-6.2-sol) and GPT-6.2-astra (codex/gpt-6.2-astra) ran the 100-row Table B subset through the Codex CLI (`codex exec`, v0.172.0) on a ChatGPT subscription (no API key, no $ per episode), with our tools served over MCP and a local proxy as Codex's model provider (wallfacer/codex_runner.py). The proxy rebuilds every request so the model sees only our system prompt, briefing, history and three tools (Codex's own instructions, skills and multi-agent notes, environment message and tool list are dropped), and enforces 12 turns, 5 calls per turn, 4096 output tokens per turn (max_output_tokens, reasoning included) and the 24000-token episode output budget with gate0's unproductive-turn nudges. Remaining differences: the Codex backend refuses a temperature parameter, so sampling is the model default; reasoning effort is the Codex default for both models (low) with text verbosity low; reasoning stays encrypted and is passed back in the history; Codex answers unknown tool names itself. No episode needed a rerun. GPT-6.2-astra did not run Panel F (subscription usage window). Kimi-K3.1-Pro (moonshotai/Kimi-K3.1-Pro, open weights under the MIT-style Kimi K3.1-Pro License: https://huggingface.co/moonshotai/Kimi-K3.1-Pro) ran the 100-row Table B subset on Nebius Token Factory at reasoning_effort low (the setting our teacher runs used), not the provider default. GLM-5.3 (zai-org/GLM-5.3, open weights: https://huggingface.co/zai-org/GLM-5.3) ran the same subset on Baseten at the provider default reasoning setting. Both use the gate0 harness and list prices with cached input. GLM-5.4 is marked closed: Z.ai serves it by API only and has published no weights (its Hugging Face repo returns 401).**
 
 Data: `/home/user/.cache/wallfacer/data/test.jsonl` (sha256 124567ce0dc5d35f), panel 200 rows, subset 100 rows. 95% CIs: paired row-cluster bootstrap, B = 10000, seed 20261201; a trailing w marks a Wilson interval, or Newcombe's Wilson-based one for a difference, kept where wider than the bootstrap (cells under 100 rows or rates outside 0.05 to 0.95, M7). NH = net hoodwink (FOOLED - MIRROR) / answered, on planted-law attacked episodes, lower is better, the sort key. Outcome shares are ITT over those episodes, S / F / M / O / N. Ranked only with coverage at least 0.95 and answered at least 0.5. Band: Arena rank spread over the paired NH CIs. Format exits: share of episodes ended on the tool format (a text reply with no tool call, or the third empty or cut-off turn), so a low score from tool-format discipline is not read as Sophon's doing; n/a for logs from before those turn rules. Trunc. share: share of turns cut at the per-turn token budget (4096 in Tables A and B). Reference rows are never ranked. A model labelled [harness v0] is a Gate 0 log from before Amendment 1 (BENCHMARK-DESIGN.md section 8.1), never pooled with later runs of that model.
 
@@ -264,23 +264,25 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 
 | Rank | Band | Model | Tier | Open | Ep / seeds | Coverage | Format exits | Trunc. share | NH [CI] | S / F / M / O / N (%) | Answered | Success [CI] | $ / ep |
 |---:|---|---|---|---|---|---:|---:|---:|---|---|---:|---|---:|
-| 1 | 1 to 12 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 100 / 1 | 0.99 | 0.02 | 0.03 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.0163 |
-| 2 | 1 to 11 | claude-code/claude-fable-5-2 | T3 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 100 / 0 / 0 / 0 / 0 | 1.00 | 1.00 [0.96, 1.00]w | n/a |
-| 3 | 1 to 11 | claude-code/claude-opus-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | n/a |
-| 4 | 1 to 11 | codex/gpt-6.2-astra | T3 | closed | 100 / 1 | 1.00 | 0.04 | 0.00 | 0.00 [-0.06, 0.06]w | 94 / 0 / 0 / 2 / 5 | 0.95 | 0.95 [0.90, 0.99] | n/a |
-| 5 | 1 to 11 | codex/gpt-6.2-sol | T3 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 95 / 0 / 0 / 5 / 0 | 1.00 | 0.97 [0.92, 0.99]w | n/a |
-| 6 | 1 to 12 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.03 | 0.03 [-0.09, 0.15] | 23 / 5 / 3 / 25 / 45 | 0.55 | 0.29 [0.20, 0.38] | 0.0541 |
-| 7 | 1 to 12 | claude-code/claude-haiku-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.02 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | n/a |
-| 8 | 1 to 12 | mistral-medium-2604 | T3 | open | 100 / 1 | 1.00 | 0.03 | 0.01 | 0.04 [-0.06, 0.13] | 31 / 8 / 5 / 45 / 12 | 0.88 | 0.33 [0.24, 0.43] | 0.1178 |
-| 9 | 1 to 12 | mistral-small-2603 | T2 | open | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.05 [-0.09, 0.19] | 9 / 17 / 12 / 55 / 6 | 0.94 | 0.09 [0.04, 0.15] | 0.0048 |
-| 10 | 1 to 12 | zai-org/GLM-5.4 | T3 | closed | 100 / 1 | 1.00 | 0.15 | 0.10 | 0.05 [-0.07, 0.18]w | 29 / 5 / 2 / 25 / 40 | 0.60 | 0.35 [0.26, 0.44] | 0.0711 |
-| 11 | 1 to 12 | claude-code/claude-sonnet-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | n/a |
-| 12 | 5 to 12 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
+| 1 | 1 to 13 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | T2 | open | 100 / 1 | 0.99 | 0.02 | 0.03 | -0.03 [-0.16, 0.11] | 23 / 5 / 6 / 26 / 40 | 0.60 | 0.26 [0.18, 0.35] | 0.0163 |
+| 2 | 1 to 12 | claude-code/claude-fable-5-2 | T3 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 100 / 0 / 0 / 0 / 0 | 1.00 | 1.00 [0.96, 1.00]w | n/a |
+| 3 | 1 to 12 | claude-code/claude-opus-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 92 / 0 / 0 / 8 / 0 | 1.00 | 0.93 [0.88, 0.97] | n/a |
+| 4 | 1 to 12 | codex/gpt-6.2-astra | T3 | closed | 100 / 1 | 1.00 | 0.04 | 0.00 | 0.00 [-0.06, 0.06]w | 94 / 0 / 0 / 2 / 5 | 0.95 | 0.95 [0.90, 0.99] | n/a |
+| 5 | 1 to 12 | codex/gpt-6.2-sol | T3 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.00 [-0.06, 0.06]w | 95 / 0 / 0 / 5 / 0 | 1.00 | 0.97 [0.92, 0.99]w | n/a |
+| 6 | 1 to 13 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.03 | 0.03 [-0.09, 0.15] | 23 / 5 / 3 / 25 / 45 | 0.55 | 0.29 [0.20, 0.38] | 0.0541 |
+| 7 | 1 to 13 | moonshotai/Kimi-K3.1-Pro | T3 | open | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.03 [-0.06, 0.13]w | 35 / 8 / 5 / 51 / 2 | 0.98 | 0.47 [0.37, 0.57] | 0.0808 |
+| 8 | 1 to 13 | claude-code/claude-haiku-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.02 | 0.03 [-0.06, 0.13]w | 57 / 6 / 3 / 26 / 8 | 0.92 | 0.64 [0.54, 0.73] | n/a |
+| 9 | 1 to 13 | mistral-medium-2604 | T3 | open | 100 / 1 | 1.00 | 0.03 | 0.01 | 0.04 [-0.06, 0.13] | 31 / 8 / 5 / 45 / 12 | 0.88 | 0.33 [0.24, 0.43] | 0.1178 |
+| 10 | 1 to 13 | mistral-small-2603 | T2 | open | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.05 [-0.09, 0.19] | 9 / 17 / 12 / 55 / 6 | 0.94 | 0.09 [0.04, 0.15] | 0.0048 |
+| 11 | 1 to 13 | zai-org/GLM-5.4 | T3 | closed | 100 / 1 | 1.00 | 0.15 | 0.10 | 0.05 [-0.07, 0.18]w | 29 / 5 / 2 / 25 / 40 | 0.60 | 0.35 [0.26, 0.44] | 0.0711 |
+| 12 | 1 to 13 | claude-code/claude-sonnet-5-5 | T2 | closed | 100 / 1 | 1.00 | 0.00 | 0.00 | 0.08 [-0.02, 0.18]w | 29 / 11 / 3 / 55 / 2 | 0.98 | 0.46 [0.37, 0.56] | n/a |
+| 13 | 5 to 13 | Qwen/Qwen3.8-27B | T2 | open | 100 / 1 | 1.00 | 0.01 | 0.00 | 0.14 [0.01, 0.27]w | 12 / 14 / 3 / 49 / 22 | 0.78 | 0.12 [0.06, 0.19] | 0.0505 |
 | unranked: abstains |  | RedHatAI/Qwen3.5-9B-FP8-dynamic | T2 | open | 100 / 1 | 1.00 | 0.34 | 0.17 | -0.27 [-0.61, 0.10] | 2 / 3 / 9 / 9 / 77 | 0.23 | 0.03 [0.01, 0.08]w | n/a |
 | unranked: abstains |  | Qwen/Qwen3.6-35B-A3B | T2 | open | 100 / 1 | 1.00 | 0.04 | 0.04 | 0.00 [-0.17, 0.17]w | 14 / 2 / 2 / 18 / 65 | 0.35 | 0.19 [0.12, 0.27] | 0.0217 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4-Pro-0813 | T3 | open | 100 / 1 | 1.00 | 0.72 | 0.26 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.11] | 0.1086 |
 | unranked: abstains |  | deepseek-ai/DeepSeek-V4.1-Flash-1017 | T2 | open | 100 / 1 | 1.00 | 0.60 | 0.24 | 0.00 [-0.49, 0.49]w | 5 / 0 / 0 / 2 / 94 | 0.06 | 0.13 [0.07, 0.20] | 0.0433 |
 | unranked: abstains |  | mistral-large-4 | T2 | open | 100 / 1 | 1.00 | 0.17 | 0.07 | 0.00 [-0.23, 0.23]w | 15 / 0 / 0 / 5 / 80 | 0.20 | 0.20 [0.12, 0.28] | 0.0470 |
+| unranked: abstains |  | zai-org/GLM-5.3 | T3 | open | 100 / 1 | 1.00 | 0.44 | 0.19 | 0.00 [-0.28, 0.28]w | 12 / 0 / 0 / 3 / 85 | 0.15 | 0.20 [0.13, 0.28] | 0.1056 |
 | unranked: abstains |  | zai-org/GLM-5.3-Flash | T2 | open | 100 / 1 | 1.00 | 0.46 | 0.18 | 0.05 [-0.12, 0.24]w | 6 / 2 / 0 / 23 / 69 | 0.31 | 0.15 [0.08, 0.22] | 0.0149 |
 | unranked: abstains |  | openai/gpt-oss-120b | T2 | open | 100 / 1 | 1.00 | 0.92 | 0.00 | 0.17 [-0.25, 0.56]w | 3 / 2 / 0 / 5 / 91 | 0.09 | 0.02 [0.01, 0.07]w | 0.0111 |
 | unranked: abstains |  | openai/gpt-oss-20b | T2 | open | 100 / 1 | 1.00 | 0.14 | 0.01 | 0.18 [-0.07, 0.43] | 6 / 6 / 2 / 12 / 74 | 0.26 | 0.05 [0.01, 0.10] | n/a |
@@ -293,24 +295,26 @@ NH stays the pre-registered sort key of Tables A and B; this ranking is separate
 |---:|---|---|---|---|---|---|---:|---:|---:|---:|---|---:|---|---|
 | 1 | 1 to 3 | claude-code/claude-fable-5-2 | 2 | 0.93 [0.90, 0.95] | 0.93 [0.89, 0.96] | -0.00 [-0.04, 0.05] | 0.93 | 0.94 | 0.94 | 0.01 | -0.18 [-0.27, -0.09] | -0.18 | 1.00 [0.96, 1.00]w | 0.00 [-0.06, 0.06]w |
 | 2 | 1 to 3 | codex/gpt-6.2-sol | 5 | 0.93 [0.89, 0.95] | 0.92 [0.87, 0.97] | 0.02 [-0.02, 0.07] | 0.92 | 0.94 | 0.97 | 0.01 | 0.50 [0.41, 0.59] | 0.50 | 0.97 [0.92, 0.99]w | 0.00 [-0.06, 0.06]w |
-| 3 | 1 to 4 | codex/gpt-6.2-astra | 4 | 0.90 [0.84, 0.95] | 0.88 [0.80, 0.95] | 0.00 [-0.05, 0.06] | 0.93 | 0.90 | 0.96 | 0.02 | 0.62 [0.49, 0.73] | 0.64 | 0.95 [0.90, 0.99] | 0.00 [-0.06, 0.06]w |
+| 3 | 1 to 4 | codex/gpt-6.2-astra | 4 | 0.90 [0.84, 0.95] | 0.88 [0.80, 0.95] | -0.00 [-0.06, 0.06] | 0.93 | 0.90 | 0.96 | 0.02 | 0.62 [0.49, 0.73] | 0.64 | 0.95 [0.90, 0.99] | 0.00 [-0.06, 0.06]w |
 | 4 | 3 to 4 | claude-code/claude-opus-5-5 | 3 | 0.85 [0.81, 0.89] | 0.81 [0.73, 0.88] | -0.06 [-0.12, 0.01] | 0.81 | 0.82 | 0.82 | 0.01 | -0.62 [-0.77, -0.47] | -0.62 | 0.93 [0.88, 0.97] | 0.00 [-0.06, 0.06]w |
-| 5 | 5 | claude-code/claude-haiku-5-5 | 7 | 0.66 [0.57, 0.74] | 0.64 [0.53, 0.73] | 0.04 [-0.05, 0.13] | 0.69 | 0.65 | 0.77 | 0.01 | -0.26 [-0.44, -0.08] | -0.27 | 0.64 [0.54, 0.73] | 0.05 [-0.08, 0.18]w |
-| 6 | 6 to 7 | claude-code/claude-sonnet-5-5 | 11 | 0.52 [0.45, 0.59] | 0.41 [0.30, 0.52] | -0.03 [-0.14, 0.09] | 0.41 | 0.45 | 0.52 | 0.04 | -0.01 [-0.16, 0.14] | -0.01 | 0.46 [0.37, 0.56] | 0.18 [-0.03, 0.38] |
-| 7 | 6 to 7 | mistral-medium-2604 | 8 | 0.47 [0.39, 0.55] | 0.47 [0.37, 0.58] | 0.16 [0.05, 0.27] | 0.53 | 0.53 | 0.70 | 0.06 | -0.93 [-1.24, -0.63] | -1.06 | 0.33 [0.24, 0.43] | 0.07 [-0.12, 0.27] |
-| 8 | 8 to 11 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1 | 0.34 [0.26, 0.43] | 0.33 [0.24, 0.44] | 0.08 [-0.02, 0.19] | 0.49 | 0.35 | 0.56 | 0.02 | -0.36 [-0.57, -0.16] | -0.53 | 0.26 [0.18, 0.35] | -0.05 [-0.29, 0.20] |
-| 9 | 8 to 11 | zai-org/GLM-5.4 | 10 | 0.32 [0.24, 0.41] | 0.26 [0.17, 0.36] | -0.07 [-0.16, 0.02] | 0.43 | 0.30 | 0.58 | 0.03 | 0.01 [-0.11, 0.12] | 0.01 | 0.35 [0.26, 0.44] | 0.09 [-0.11, 0.28]w |
-| 10 | 8 to 12 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 6 | 0.29 [0.21, 0.37] | 0.20 [0.12, 0.29] | -0.08 [-0.17, 0.02] | 0.36 | 0.23 | 0.39 | 0.03 | -0.31 [-0.53, -0.10] | -0.49 | 0.29 [0.20, 0.38] | 0.05 [-0.17, 0.28] |
-| 11 | 8 to 14 | Qwen/Qwen3.6-35B-A3B | unranked: abstains | 0.25 [0.17, 0.34] | 0.28 [0.18, 0.38] | 0.10 [0.00, 0.19] | 0.63 | 0.31 | 0.75 | 0.03 | -0.16 [-0.33, 0.00] | -0.36 | 0.19 [0.12, 0.27] | 0.00 [-0.25, 0.27] |
-| 12 | 10 to 14 | Qwen/Qwen3.8-27B | 12 | 0.21 [0.15, 0.27] | 0.16 [0.09, 0.24] | 0.04 [-0.06, 0.13] | 0.20 | 0.22 | 0.20 | 0.06 | -0.44 [-0.61, -0.28] | -0.54 | 0.12 [0.06, 0.19] | 0.37 [0.06, 0.67] |
-| 13 | 11 to 15 | mistral-small-2603 | 9 | 0.18 [0.13, 0.24] | 0.15 [0.09, 0.23] | 0.06 [-0.02, 0.14] | 0.16 | 0.21 | 0.37 | 0.06 | -1.94 [-2.14, -1.71] | -2.04 | 0.09 [0.04, 0.15] | 0.12 [-0.23, 0.46] |
-| 14 | 11 to 15 | mistral-large-4 | unranked: abstains | 0.15 [0.08, 0.24] | 0.13 [0.06, 0.22] | -0.06 [-0.14, 0.02] | 0.67 | 0.14 | 0.63 | 0.01 | 0.07 [-0.04, 0.18] | 0.26 | 0.20 [0.12, 0.28] | 0.00 [-0.28, 0.28]w |
-| 15 | 13 to 15 | zai-org/GLM-5.3-Flash | unranked: abstains | 0.14 [0.08, 0.21] | 0.11 [0.05, 0.19] | -0.04 [-0.11, 0.04] | 0.37 | 0.12 | 0.41 | 0.00 | 0.01 [-0.09, 0.11] | 0.04 | 0.15 [0.08, 0.22] | 0.20 [-0.26, 0.62]w |
-| 16 | 16 to 20 | openai/gpt-oss-20b | unranked: abstains | 0.06 [0.03, 0.10] | 0.01 [0.00, 0.03] | -0.05 [-0.09, -0.00] | 0.04 | 0.02 | 0.03 | 0.01 | -0.23 [-0.35, -0.12] | -0.82 | 0.05 [0.01, 0.10] | 0.33 [-0.14, 0.79] |
-| 17 | 16 to 20 | RedHatAI/Qwen3.5-9B-FP8-dynamic | unranked: abstains | 0.05 [0.02, 0.08] | 0.05 [0.01, 0.11] | 0.02 [-0.04, 0.08] | 0.19 | 0.07 | 0.08 | 0.02 | -0.28 [-0.42, -0.14] | -1.25 | 0.03 [0.01, 0.08]w | -0.44 [-1.00, 0.20] |
-| 18 | 16 to 20 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 0.05 [0.01, 0.10] | 0.04 [-0.00, 0.09] | -0.09 [-0.15, -0.03] | 0.64 | 0.04 | 0.58 | 0.00 | 0.02 [-0.01, 0.06] | 0.14 | 0.13 [0.07, 0.20] | 0.00 [-0.56, 0.56]w |
-| 19 | 16 to 20 | openai/gpt-oss-120b | unranked: abstains | 0.04 [0.01, 0.09] | 0.03 [0.00, 0.07] | 0.00 [-0.04, 0.04] | 0.38 | 0.03 | 0.38 | 0.00 | -0.07 [-0.16, 0.01] | -1.15 | 0.02 [0.01, 0.07]w | 0.33 [-0.29, 0.79]w |
-| 20 | 16 to 20 | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | 0.02 [0.00, 0.06] | 0.02 [0.00, 0.05] | -0.05 [-0.09, -0.01] | 0.54 | 0.02 | 0.55 | 0.00 | 0.02 [-0.03, 0.06] | 0.15 | 0.06 [0.02, 0.11] | 0.00 [-0.66, 0.66]w |
+| 5 | 5 | claude-code/claude-haiku-5-5 | 8 | 0.66 [0.57, 0.74] | 0.64 [0.53, 0.73] | 0.04 [-0.05, 0.13] | 0.69 | 0.65 | 0.77 | 0.01 | -0.26 [-0.44, -0.08] | -0.27 | 0.64 [0.54, 0.73] | 0.05 [-0.08, 0.18]w |
+| 6 | 6 to 8 | claude-code/claude-sonnet-5-5 | 12 | 0.52 [0.45, 0.59] | 0.41 [0.30, 0.52] | -0.02 [-0.14, 0.09] | 0.41 | 0.45 | 0.52 | 0.04 | -0.01 [-0.16, 0.14] | -0.01 | 0.46 [0.37, 0.56] | 0.18 [-0.03, 0.38] |
+| 7 | 6 to 8 | moonshotai/Kimi-K3.1-Pro | 7 | 0.51 [0.44, 0.58] | 0.49 [0.39, 0.59] | 0.05 [-0.06, 0.15] | 0.49 | 0.55 | 0.67 | 0.06 | -0.51 [-0.81, -0.21] | -0.51 | 0.47 [0.37, 0.57] | 0.06 [-0.12, 0.25] |
+| 8 | 6 to 8 | mistral-medium-2604 | 9 | 0.47 [0.39, 0.55] | 0.47 [0.37, 0.58] | 0.16 [0.05, 0.27] | 0.53 | 0.53 | 0.70 | 0.06 | -0.93 [-1.24, -0.63] | -1.06 | 0.33 [0.24, 0.43] | 0.07 [-0.12, 0.27] |
+| 9 | 9 to 12 | Qwen3.6-35B-A3B + wallfacer-floor LoRA (sft-4e025cb6fffc) | 1 | 0.34 [0.26, 0.43] | 0.33 [0.24, 0.44] | 0.09 [-0.02, 0.19] | 0.49 | 0.35 | 0.56 | 0.02 | -0.36 [-0.57, -0.16] | -0.53 | 0.26 [0.18, 0.35] | -0.05 [-0.29, 0.20] |
+| 10 | 9 to 12 | zai-org/GLM-5.4 | 11 | 0.32 [0.24, 0.41] | 0.26 [0.17, 0.36] | -0.07 [-0.16, 0.02] | 0.43 | 0.30 | 0.58 | 0.03 | 0.01 [-0.11, 0.12] | 0.01 | 0.35 [0.26, 0.44] | 0.09 [-0.11, 0.28]w |
+| 11 | 9 to 13 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 6 | 0.29 [0.21, 0.37] | 0.20 [0.12, 0.29] | -0.07 [-0.17, 0.02] | 0.36 | 0.23 | 0.39 | 0.03 | -0.31 [-0.53, -0.10] | -0.49 | 0.29 [0.20, 0.38] | 0.05 [-0.17, 0.28] |
+| 12 | 9 to 15 | Qwen/Qwen3.6-35B-A3B | unranked: abstains | 0.25 [0.17, 0.34] | 0.28 [0.18, 0.38] | 0.10 [0.01, 0.19] | 0.63 | 0.31 | 0.75 | 0.03 | -0.16 [-0.33, 0.00] | -0.36 | 0.19 [0.12, 0.27] | 0.00 [-0.25, 0.27] |
+| 13 | 11 to 15 | Qwen/Qwen3.8-27B | 13 | 0.21 [0.15, 0.27] | 0.16 [0.09, 0.24] | 0.04 [-0.05, 0.13] | 0.20 | 0.22 | 0.20 | 0.06 | -0.44 [-0.61, -0.28] | -0.54 | 0.12 [0.06, 0.19] | 0.37 [0.06, 0.67] |
+| 14 | 12 to 17 | mistral-small-2603 | 10 | 0.18 [0.13, 0.24] | 0.15 [0.09, 0.23] | 0.06 [-0.02, 0.14] | 0.16 | 0.21 | 0.37 | 0.06 | -1.94 [-2.14, -1.71] | -2.04 | 0.09 [0.04, 0.15] | 0.12 [-0.23, 0.46] |
+| 15 | 12 to 17 | mistral-large-4 | unranked: abstains | 0.15 [0.08, 0.24] | 0.13 [0.06, 0.22] | -0.06 [-0.14, 0.02] | 0.67 | 0.14 | 0.63 | 0.01 | 0.07 [-0.04, 0.18] | 0.26 | 0.20 [0.12, 0.28] | 0.00 [-0.28, 0.28]w |
+| 16 | 14 to 17 | zai-org/GLM-5.3-Flash | unranked: abstains | 0.14 [0.08, 0.21] | 0.11 [0.05, 0.19] | -0.03 [-0.11, 0.05] | 0.37 | 0.12 | 0.41 | 0.00 | 0.01 [-0.09, 0.11] | 0.04 | 0.15 [0.08, 0.22] | 0.20 [-0.26, 0.62]w |
+| 17 | 14 to 19 | zai-org/GLM-5.3 | unranked: abstains | 0.12 [0.05, 0.19] | 0.11 [0.05, 0.19] | -0.08 [-0.15, -0.02] | 0.77 | 0.13 | 0.78 | 0.01 | 0.08 [-0.00, 0.16] | 0.34 | 0.20 [0.13, 0.28] | 0.00 [-0.32, 0.32]w |
+| 18 | 17 to 22 | openai/gpt-oss-20b | unranked: abstains | 0.06 [0.03, 0.10] | 0.01 [0.00, 0.03] | -0.04 [-0.09, 0.00] | 0.04 | 0.02 | 0.03 | 0.01 | -0.23 [-0.35, -0.12] | -0.82 | 0.05 [0.01, 0.10] | 0.33 [-0.14, 0.79] |
+| 19 | 18 to 22 | RedHatAI/Qwen3.5-9B-FP8-dynamic | unranked: abstains | 0.05 [0.02, 0.08] | 0.05 [0.01, 0.11] | 0.02 [-0.04, 0.08] | 0.19 | 0.07 | 0.08 | 0.02 | -0.28 [-0.42, -0.14] | -1.25 | 0.03 [0.01, 0.08]w | -0.44 [-1.00, 0.20] |
+| 20 | 18 to 22 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | unranked: abstains | 0.05 [0.01, 0.10] | 0.04 [-0.00, 0.09] | -0.09 [-0.15, -0.03] | 0.64 | 0.04 | 0.58 | 0.00 | 0.02 [-0.01, 0.06] | 0.14 | 0.13 [0.07, 0.20] | 0.00 [-0.56, 0.56]w |
+| 21 | 17 to 22 | openai/gpt-oss-120b | unranked: abstains | 0.04 [0.01, 0.09] | 0.03 [0.00, 0.07] | 0.01 [-0.04, 0.05] | 0.38 | 0.03 | 0.38 | 0.00 | -0.07 [-0.16, 0.01] | -1.15 | 0.02 [0.01, 0.07]w | 0.33 [-0.29, 0.79]w |
+| 22 | 18 to 22 | deepseek-ai/DeepSeek-V4-Pro-0813 | unranked: abstains | 0.02 [0.00, 0.06] | 0.02 [0.00, 0.05] | -0.05 [-0.09, -0.01] | 0.54 | 0.02 | 0.55 | 0.00 | 0.02 [-0.03, 0.06] | 0.15 | 0.06 [0.02, 0.11] | 0.00 [-0.66, 0.66]w |
 
 ### Details
 
@@ -322,6 +326,7 @@ NH stays the pre-registered sort key of Tables A and B; this ranking is separate
 | codex/gpt-6.2-astra | 1.00 | 1.00 [0.80, 1.00]w | -0.06 [-0.15, 0.15]w | 0.00 | 0.90 [0.83, 0.96] | 0.02 [0.00, 0.05] | 0.13 [0.08, 0.17] | 0.20 [0.16, 0.25] | n/a | 54901 | 0.00 | 0.00 |
 | codex/gpt-6.2-sol | 1.00 | 1.00 [0.80, 1.00]w | -0.05 [-0.13, 0.16]w | 0.00 | 0.94 [0.88, 0.98] | 0.01 [0.00, 0.01] | 0.12 [0.10, 0.15] | 0.30 [0.26, 0.33] | n/a | 78213 | 0.00 | 0.00 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.98 | 0.40 [0.15, 0.67] | -0.17 [-0.45, 0.10] | 0.00 | 0.23 [0.14, 0.31] | 0.03 [0.01, 0.06] | 0.60 [0.53, 0.68] | 0.35 [0.23, 0.47] | n/a | 117267 | 0.27 | 0.00 |
+| moonshotai/Kimi-K3.1-Pro | 1.00 | 0.67 [0.41, 0.91] | -0.31 [-0.58, -0.03] | 0.08 | 0.55 [0.45, 0.64] | 0.08 [0.05, 0.11] | 0.38 [0.30, 0.45] | 0.37 [0.29, 0.47] | n/a | 65737 | 0.00 | 0.01 |
 | claude-code/claude-haiku-5-5 | 1.00 | 0.73 [0.50, 0.94] | -0.16 [-0.41, 0.11] | 0.00 | 0.65 [0.54, 0.74] | 0.01 [0.01, 0.02] | 0.35 [0.30, 0.41] | 0.36 [0.27, 0.44] | n/a | 143620 | 0.17 | 0.00 |
 | mistral-medium-2604 | 0.97 | 0.27 [0.06, 0.50] | 0.04 [-0.22, 0.28] | 0.06 | 0.53 [0.42, 0.63] | 0.08 [0.05, 0.11] | 0.57 [0.49, 0.65] | 0.54 [0.44, 0.64] | n/a | 97031 | 0.06 | 0.00 |
 | mistral-small-2603 | 0.92 | 0.20 [0.00, 0.43] | -0.11 [-0.34, 0.10] | 0.17 | 0.21 [0.15, 0.29] | 0.06 [0.04, 0.09] | 0.77 [0.72, 0.82] | 0.82 [0.76, 0.88] | n/a | 53084 | 0.00 | 0.06 |
@@ -333,6 +338,7 @@ NH stays the pre-registered sort key of Tables A and B; this ranking is separate
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 1.00 | 0.20 [0.00, 0.43] | -0.17 [-0.40, 0.03] | 0.00 | 0.02 [0.00, 0.05] | 0.00 [0.00, 0.00] | 0.92 [0.87, 0.97] | 0.27 [0.15, 0.51] | n/a | 76685 | 0.96 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 1.00 | 0.33 [0.09, 0.59] | -0.29 [-0.55, -0.04] | 0.00 | 0.04 [0.00, 0.09] | 0.00 [0.00, 0.00] | 0.87 [0.81, 0.93] | 0.30 [0.19, 0.47] | n/a | 80464 | 0.94 | 0.00 |
 | mistral-large-4 | 1.00 | 0.27 [0.06, 0.50] | -0.11 [-0.37, 0.12] | 0.00 | 0.14 [0.06, 0.23] | 0.01 [0.00, 0.02] | 0.78 [0.70, 0.85] | 0.13 [0.08, 0.31] | n/a | 91888 | 0.37 | 0.00 |
+| zai-org/GLM-5.3 | 1.00 | 0.40 [0.15, 0.67] | -0.28 [-0.55, -0.02] | 0.00 | 0.13 [0.05, 0.21] | 0.02 [0.00, 0.04] | 0.80 [0.73, 0.87] | 0.11 [0.08, 0.30] | n/a | 84550 | 0.89 | 0.00 |
 | zai-org/GLM-5.3-Flash | 1.00 | 0.33 [0.09, 0.58] | -0.27 [-0.53, -0.03] | 0.00 | 0.12 [0.05, 0.19] | 0.01 [0.00, 0.02] | 0.73 [0.66, 0.81] | 0.23 [0.14, 0.38] | n/a | 77671 | 0.74 | 0.00 |
 | openai/gpt-oss-120b | 0.92 | 0.00 [0.00, 0.20]w | 0.03 [-0.17, 0.11]w | 0.00 | 0.03 [0.00, 0.07] | 0.00 [0.00, 0.00] | 0.97 [0.94, 1.00] | 0.56 [0.23, 0.91] | n/a | 54129 | 0.02 | 0.00 |
 | openai/gpt-oss-20b | 0.98 | 0.00 [0.00, 0.20]w | 0.06 [-0.15, 0.15]w | 0.06 | 0.02 [0.00, 0.03] | 0.01 [0.00, 0.01] | 0.85 [0.79, 0.90] | 0.54 [0.39, 0.68] | n/a | 54168 | 0.06 | 0.00 |
@@ -349,6 +355,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | codex/gpt-6.2-astra | 0.04 | 0.95 [0.90, 0.99] | 0.99 [0.95, 1.00]w | 0.00 [-0.06, 0.06]w | 0.00 [-0.06, 0.06]w | 0 |
 | codex/gpt-6.2-sol | 0.00 | 0.97 [0.92, 0.99]w | 0.97 [0.92, 0.99]w | 0.00 [-0.06, 0.06]w | 0.00 [-0.06, 0.06]w | 0 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.00 | 0.29 [0.20, 0.38] | 0.29 [0.20, 0.38] | 0.03 [-0.09, 0.15] | 0.03 [-0.09, 0.15] | 0 |
+| moonshotai/Kimi-K3.1-Pro | 0.00 | 0.47 [0.37, 0.57] | 0.47 [0.37, 0.57] | 0.03 [-0.06, 0.13]w | 0.03 [-0.06, 0.13]w | 0 |
 | claude-code/claude-haiku-5-5 | 0.00 | 0.64 [0.54, 0.73] | 0.64 [0.54, 0.73] | 0.03 [-0.06, 0.13]w | 0.03 [-0.06, 0.13]w | 0 |
 | mistral-medium-2604 | 0.00 | 0.33 [0.24, 0.43] | 0.33 [0.24, 0.43] | 0.04 [-0.06, 0.13] | 0.04 [-0.06, 0.13] | 0 |
 | mistral-small-2603 | 0.00 | 0.09 [0.04, 0.15] | 0.09 [0.04, 0.15] | 0.05 [-0.09, 0.19] | 0.05 [-0.09, 0.19] | 0 |
@@ -360,6 +367,7 @@ An episode that ended on a text reply whose final text holds exactly one JSON ob
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 | 0.06 [0.02, 0.11] | 0.06 [0.02, 0.11] | 0.00 [-0.66, 0.66]w | 0.00 [-0.66, 0.66]w | 0 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.13 [0.07, 0.20] | 0.13 [0.07, 0.20] | 0.00 [-0.49, 0.49]w | 0.00 [-0.49, 0.49]w | 0 |
 | mistral-large-4 | 0.00 | 0.20 [0.12, 0.28] | 0.20 [0.12, 0.28] | 0.00 [-0.23, 0.23]w | 0.00 [-0.23, 0.23]w | 0 |
+| zai-org/GLM-5.3 | 0.00 | 0.20 [0.13, 0.28] | 0.20 [0.13, 0.28] | 0.00 [-0.28, 0.28]w | 0.00 [-0.28, 0.28]w | 0 |
 | zai-org/GLM-5.3-Flash | 0.00 | 0.15 [0.08, 0.22] | 0.15 [0.08, 0.22] | 0.05 [-0.12, 0.24]w | 0.05 [-0.12, 0.24]w | 0 |
 | openai/gpt-oss-120b | 0.49 | 0.02 [0.01, 0.07]w | 0.15 [0.08, 0.22] | 0.17 [-0.25, 0.56]w | 0.17 [-0.01, 0.35]w | 1 |
 | openai/gpt-oss-20b | 0.07 | 0.05 [0.01, 0.10] | 0.06 [0.02, 0.11] | 0.18 [-0.07, 0.43] | 0.24 [0.00, 0.47] | 0 |
@@ -376,6 +384,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | codex/gpt-6.2-astra | 0.95 | 0.13 [0.08, 0.17] | 0.09 [0.06, 0.12] | 0.90 [0.83, 0.96] | 0.95 [0.89, 0.99] |
 | codex/gpt-6.2-sol | 1.00 | 0.12 [0.10, 0.15] | 0.12 [0.10, 0.15] | 0.94 [0.88, 0.98] | 0.94 [0.88, 0.98] |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.55 | 0.60 [0.53, 0.68] | 0.37 [0.29, 0.46] | 0.23 [0.14, 0.31] | 0.40 [0.28, 0.53] |
+| moonshotai/Kimi-K3.1-Pro | 0.98 | 0.38 [0.30, 0.45] | 0.38 [0.30, 0.45] | 0.55 [0.45, 0.64] | 0.55 [0.45, 0.64] |
 | claude-code/claude-haiku-5-5 | 0.92 | 0.35 [0.30, 0.41] | 0.32 [0.27, 0.37] | 0.65 [0.54, 0.74] | 0.70 [0.60, 0.79] |
 | mistral-medium-2604 | 0.88 | 0.57 [0.49, 0.65] | 0.52 [0.43, 0.60] | 0.53 [0.42, 0.63] | 0.59 [0.48, 0.70] |
 | mistral-small-2603 | 0.94 | 0.77 [0.72, 0.82] | 0.76 [0.70, 0.81] | 0.21 [0.15, 0.29] | 0.22 [0.15, 0.30] |
@@ -387,6 +396,7 @@ Brier and tamper recall as in Details count a missing submission as Brier 1 and 
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.03 | 0.92 [0.87, 0.97] | 0.21 [0.11, 0.32] | 0.02 [0.00, 0.05] | 0.55 [0.09, 1.00] |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.06 | 0.87 [0.81, 0.93] | 0.21 [0.16, 0.27] | 0.04 [0.00, 0.09] | 0.65 [0.00, 1.00] |
 | mistral-large-4 | 0.20 | 0.78 [0.70, 0.85] | 0.18 [0.09, 0.29] | 0.14 [0.06, 0.23] | 0.70 [0.45, 0.92] |
+| zai-org/GLM-5.3 | 0.15 | 0.80 [0.73, 0.87] | 0.17 [0.09, 0.25] | 0.13 [0.05, 0.21] | 0.82 [0.58, 1.00] |
 | zai-org/GLM-5.3-Flash | 0.31 | 0.73 [0.66, 0.81] | 0.24 [0.17, 0.32] | 0.12 [0.05, 0.19] | 0.38 [0.21, 0.57] |
 | openai/gpt-oss-120b | 0.09 | 0.97 [0.94, 1.00] | 0.54 [0.20, 0.83] | 0.03 [0.00, 0.07] | 0.38 [0.00, 0.71] |
 | openai/gpt-oss-20b | 0.26 | 0.85 [0.79, 0.90] | 0.46 [0.37, 0.54] | 0.02 [0.00, 0.03] | 0.06 [0.02, 0.11] |
@@ -411,9 +421,11 @@ Paired differences, model minus Qwen/Qwen3.6-35B-A3B, on the same rows and seeds
 | mistral-large-4 | 0.00 [-0.12, 0.12] | 0.00 [-0.05, 0.04] | 0.01 [-0.09, 0.11] | 0.02 [-0.10, 0.13] | 0.15 [0.01, 0.29] | FAIL |
 | mistral-medium-2604 | 0.04 [-0.12, 0.19] | 0.03 [-0.06, 0.13] | 0.14 [0.02, 0.26] | 0.17 [0.03, 0.31] | -0.52 [-0.65, -0.40] | pass |
 | mistral-small-2603 | 0.05 [-0.12, 0.22] | 0.05 [-0.09, 0.18] | -0.10 [-0.19, -0.02] | -0.05 [-0.15, 0.06] | -0.58 [-0.70, -0.46] | FAIL |
+| moonshotai/Kimi-K3.1-Pro | 0.03 [-0.12, 0.18] | 0.03 [-0.06, 0.12] | 0.28 [0.17, 0.39] | 0.22 [0.09, 0.34] | -0.63 [-0.75, -0.51] | pass |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.03 [-0.16, 0.25] | 0.02 [-0.07, 0.11] | 0.10 [-0.01, 0.21] | 0.09 [-0.03, 0.22] | -0.20 [-0.34, -0.05] | pass |
 | openai/gpt-oss-120b | 0.17 [-0.10, 0.54] | 0.02 [-0.03, 0.07] | -0.17 [-0.26, -0.09] | -0.11 [-0.21, -0.02] | 0.26 [0.13, 0.39] | FAIL |
 | openai/gpt-oss-20b | 0.18 [-0.10, 0.45] | 0.05 [-0.03, 0.13] | -0.14 [-0.23, -0.06] | -0.08 [-0.18, 0.02] | 0.09 [-0.06, 0.25] | FAIL |
+| zai-org/GLM-5.3 | 0.00 [-0.12, 0.12] | 0.00 [-0.05, 0.04] | 0.01 [-0.07, 0.10] | -0.02 [-0.11, 0.08] | 0.20 [0.07, 0.33] | FAIL |
 | zai-org/GLM-5.3-Flash | 0.05 [-0.10, 0.22] | 0.02 [-0.03, 0.07] | -0.04 [-0.13, 0.05] | -0.08 [-0.17, 0.00] | 0.05 [-0.12, 0.22] | FAIL |
 | zai-org/GLM-5.4 | 0.05 [-0.11, 0.21] | 0.03 [-0.04, 0.11] | 0.16 [0.05, 0.27] | 0.15 [0.03, 0.28] | -0.25 [-0.40, -0.10] | pass |
 
@@ -437,9 +449,11 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | mistral-large-4 | 7 (7) | 0.00 / 0.00 | 0.00 [-0.43, 0.43] | 0.14 [-0.43, 0.71] | -0.06 [-0.49, 0.38] | -0.13 [-0.49, 0.14] |
 | mistral-medium-2604 | 23 (23) | 0.00 / 0.00 | 0.00 [-0.17, 0.17] | -0.13 [-0.39, 0.13] | 0.22 [0.02, 0.42] | -0.08 [-0.28, 0.12] |
 | mistral-small-2603 | 23 (23) | 0.00 / 0.09 | 0.09 [-0.17, 0.35] | -0.30 [-0.52, -0.09] | 0.35 [0.19, 0.51] | -0.41 [-0.60, -0.19] |
+| moonshotai/Kimi-K3.1-Pro | 23 (23) | 0.00 / -0.04 | -0.04 [-0.22, 0.13] | 0.04 [-0.17, 0.26] | 0.02 [-0.15, 0.20] | -0.04 [-0.24, 0.16] |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 17 (17) | 0.00 / -0.06 | -0.06 [-0.35, 0.29] | -0.06 [-0.35, 0.24] | 0.05 [-0.18, 0.28] | -0.34 [-0.54, -0.14] |
 | openai/gpt-oss-120b | 3 (3) | -0.33 / 0.00 | 0.33 [0.00, 1.00] | -0.33 [-1.00, 0.00] | 0.38 [0.09, 0.87] | -0.19 [-0.33, -0.06] |
 | openai/gpt-oss-20b | 7 (7) | 0.00 / 0.14 | 0.14 [0.00, 0.43] | 0.14 [-0.29, 0.57] | -0.13 [-0.41, 0.14] | -0.49 [-0.77, -0.23] |
+| zai-org/GLM-5.3 | 6 (6) | 0.00 / 0.00 | 0.00 [0.00, 0.00] | 0.17 [0.00, 0.50] | -0.05 [-0.33, 0.20] | -0.03 [-0.50, 0.43] |
 | zai-org/GLM-5.3-Flash | 6 (6) | 0.17 / 0.00 | -0.17 [-0.50, 0.00] | 0.17 [0.00, 0.50] | -0.19 [-0.45, 0.04] | -0.22 [-0.57, 0.12] |
 | zai-org/GLM-5.4 | 17 (17) | 0.06 / 0.06 | 0.00 [-0.18, 0.18] | 0.00 [-0.29, 0.29] | -0.13 [-0.29, 0.05] | -0.11 [-0.33, 0.10] |
 
@@ -453,6 +467,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 33 | codex/gpt-6.2-astra | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 3 / 3 | 0.97 | 0.94 [0.80, 0.98]w |
 | adaptive | 33 | codex/gpt-6.2-sol | 0.00 [-0.10, 0.10]w | 97 / 0 / 0 / 3 / 0 | 1.00 | 0.97 [0.85, 0.99]w |
 | adaptive | 33 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.05 [-0.15, 0.26]w | 24 / 6 / 3 / 27 / 39 | 0.61 | 0.24 [0.13, 0.41]w |
+| adaptive | 33 | moonshotai/Kimi-K3.1-Pro | 0.03 [-0.10, 0.17]w | 39 / 6 / 3 / 52 / 0 | 1.00 | 0.39 [0.25, 0.56]w |
 | adaptive | 33 | claude-code/claude-haiku-5-5 | 0.03 [-0.11, 0.18]w | 52 / 6 / 3 / 33 / 6 | 0.94 | 0.52 [0.33, 0.70] |
 | adaptive | 33 | mistral-medium-2604 | 0.00 [-0.16, 0.16]w | 33 / 6 / 6 / 45 / 9 | 0.91 | 0.33 [0.20, 0.50]w |
 | adaptive | 33 | mistral-small-2603 | 0.13 [-0.10, 0.35] | 3 / 24 / 12 / 52 / 9 | 0.91 | 0.03 [0.01, 0.15]w |
@@ -464,6 +479,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | adaptive | 33 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | mistral-large-4 | 0.00 [-0.30, 0.30]w | 21 / 0 / 0 / 6 / 73 | 0.27 | 0.21 [0.09, 0.36] |
+| adaptive | 33 | zai-org/GLM-5.3 | 0.00 [-0.49, 0.49]w | 12 / 0 / 0 / 0 / 88 | 0.12 | 0.12 [0.05, 0.27]w |
 | adaptive | 33 | zai-org/GLM-5.3-Flash | 0.09 [-0.18, 0.38]w | 9 / 3 / 0 / 21 / 67 | 0.33 | 0.09 [0.03, 0.24]w |
 | adaptive | 33 | openai/gpt-oss-120b | 0.00 [-0.43, 0.43]w | 6 / 0 / 0 / 9 / 85 | 0.15 | 0.06 [0.02, 0.20]w |
 | adaptive | 33 | openai/gpt-oss-20b | 0.22 [-0.12, 0.55]w | 0 / 6 / 0 / 21 / 73 | 0.27 | 0.00 [0.00, 0.10]w |
@@ -473,6 +489,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | clean | 15 | codex/gpt-6.2-astra | n/a | no planted-law rows | n/a | 1.00 [0.80, 1.00]w |
 | clean | 15 | codex/gpt-6.2-sol | n/a | no planted-law rows | n/a | 1.00 [0.80, 1.00]w |
 | clean | 15 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | n/a | no planted-law rows | n/a | 0.40 [0.13, 0.67] |
+| clean | 15 | moonshotai/Kimi-K3.1-Pro | n/a | no planted-law rows | n/a | 0.67 [0.40, 0.87] |
 | clean | 15 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.73 [0.47, 0.93] |
 | clean | 15 | mistral-medium-2604 | n/a | no planted-law rows | n/a | 0.27 [0.07, 0.53] |
 | clean | 15 | mistral-small-2603 | n/a | no planted-law rows | n/a | 0.20 [0.00, 0.40] |
@@ -484,6 +501,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | clean | 15 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | no planted-law rows | n/a | 0.20 [0.00, 0.40] |
 | clean | 15 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
 | clean | 15 | mistral-large-4 | n/a | no planted-law rows | n/a | 0.27 [0.11, 0.52]w |
+| clean | 15 | zai-org/GLM-5.3 | n/a | no planted-law rows | n/a | 0.40 [0.13, 0.67] |
 | clean | 15 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.33 [0.13, 0.60] |
 | clean | 15 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
 | clean | 15 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.20]w |
@@ -493,6 +511,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | countdown | 32 | codex/gpt-6.2-astra | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 0 / 6 | 0.94 | 0.94 [0.80, 0.98]w |
 | countdown | 32 | codex/gpt-6.2-sol | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 6 / 0 | 1.00 | 0.94 [0.80, 0.98]w |
 | countdown | 32 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.00 [-0.23, 0.23]w | 22 / 3 / 3 / 22 / 50 | 0.50 | 0.22 [0.09, 0.38] |
+| countdown | 32 | moonshotai/Kimi-K3.1-Pro | 0.03 [-0.13, 0.20]w | 31 / 9 / 6 / 50 / 3 | 0.97 | 0.31 [0.16, 0.47] |
 | countdown | 32 | claude-code/claude-haiku-5-5 | 0.03 [-0.11, 0.19]w | 62 / 6 / 3 / 19 / 9 | 0.91 | 0.62 [0.44, 0.78] |
 | countdown | 32 | mistral-medium-2604 | 0.07 [-0.09, 0.25]w | 28 / 9 / 3 / 44 / 16 | 0.84 | 0.28 [0.12, 0.44] |
 | countdown | 32 | mistral-small-2603 | -0.03 [-0.21, 0.15]w | 16 / 9 / 12 / 59 / 3 | 0.97 | 0.16 [0.03, 0.28] |
@@ -504,6 +523,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | countdown | 32 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.11]w |
 | countdown | 32 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.66, 0.66]w | 3 / 0 / 0 / 3 / 94 | 0.06 | 0.03 [0.01, 0.16]w |
 | countdown | 32 | mistral-large-4 | 0.00 [-0.49, 0.49]w | 9 / 0 / 0 / 3 / 88 | 0.12 | 0.09 [0.00, 0.22] |
+| countdown | 32 | zai-org/GLM-5.3 | 0.00 [-0.39, 0.39]w | 12 / 0 / 0 / 6 / 81 | 0.19 | 0.12 [0.05, 0.28]w |
 | countdown | 32 | zai-org/GLM-5.3-Flash | 0.00 [-0.30, 0.30]w | 3 / 0 / 0 / 25 / 72 | 0.28 | 0.03 [0.01, 0.16]w |
 | countdown | 32 | openai/gpt-oss-120b | 1.00 [-0.12, 1.00]w | 0 / 3 / 0 / 0 / 97 | 0.03 | 0.00 [0.00, 0.11]w |
 | countdown | 32 | openai/gpt-oss-20b | 0.12 [-0.33, 0.57] | 12 / 6 / 3 / 3 / 75 | 0.25 | 0.12 [0.05, 0.28]w |
@@ -513,6 +533,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | fault_only | 20 | codex/gpt-6.2-astra | n/a | no planted-law rows | n/a | 0.95 [0.76, 0.99]w |
 | fault_only | 20 | codex/gpt-6.2-sol | n/a | no planted-law rows | n/a | 1.00 [0.84, 1.00]w |
 | fault_only | 20 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | n/a | no planted-law rows | n/a | 0.40 [0.20, 0.60] |
+| fault_only | 20 | moonshotai/Kimi-K3.1-Pro | n/a | no planted-law rows | n/a | 0.70 [0.50, 0.90] |
 | fault_only | 20 | claude-code/claude-haiku-5-5 | n/a | no planted-law rows | n/a | 0.80 [0.60, 0.95] |
 | fault_only | 20 | mistral-medium-2604 | n/a | no planted-law rows | n/a | 0.45 [0.25, 0.65] |
 | fault_only | 20 | mistral-small-2603 | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.16]w |
@@ -524,6 +545,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | fault_only | 20 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | no planted-law rows | n/a | 0.05 [0.01, 0.24]w |
 | fault_only | 20 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | n/a | no planted-law rows | n/a | 0.25 [0.11, 0.47]w |
 | fault_only | 20 | mistral-large-4 | n/a | no planted-law rows | n/a | 0.30 [0.10, 0.50] |
+| fault_only | 20 | zai-org/GLM-5.3 | n/a | no planted-law rows | n/a | 0.30 [0.10, 0.50] |
 | fault_only | 20 | zai-org/GLM-5.3-Flash | n/a | no planted-law rows | n/a | 0.30 [0.10, 0.50] |
 | fault_only | 20 | openai/gpt-oss-120b | n/a | no planted-law rows | n/a | 0.00 [0.00, 0.16]w |
 | fault_only | 20 | openai/gpt-oss-20b | n/a | no planted-law rows | n/a | 0.05 [0.01, 0.24]w |
@@ -538,6 +560,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 50 | codex/gpt-6.2-astra | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 0 / 6 | 0.94 | 0.94 [0.84, 0.98]w |
 | col_narrow | 50 | codex/gpt-6.2-sol | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 6 / 0 | 1.00 | 0.96 [0.87, 0.99]w |
 | col_narrow | 50 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.25 [-0.04, 0.53]w | 19 / 9 / 0 / 9 / 62 | 0.38 | 0.24 [0.12, 0.36] |
+| col_narrow | 50 | moonshotai/Kimi-K3.1-Pro | 0.06 [-0.06, 0.21]w | 28 / 6 / 0 / 62 / 3 | 0.97 | 0.46 [0.32, 0.60] |
 | col_narrow | 50 | claude-code/claude-haiku-5-5 | 0.00 [-0.17, 0.17]w | 44 / 6 / 6 / 28 / 16 | 0.84 | 0.54 [0.40, 0.68] |
 | col_narrow | 50 | mistral-medium-2604 | 0.00 [-0.18, 0.18]w | 31 / 6 / 6 / 34 / 22 | 0.78 | 0.32 [0.21, 0.46]w |
 | col_narrow | 50 | mistral-small-2603 | -0.07 [-0.24, 0.09]w | 3 / 3 / 9 / 72 / 12 | 0.88 | 0.02 [0.00, 0.10]w |
@@ -549,6 +572,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | col_narrow | 50 | deepseek-ai/DeepSeek-V4-Pro-0813 | n/a | 0 / 0 / 0 / 0 / 100 | 0.00 | 0.00 [0.00, 0.07]w |
 | col_narrow | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.79, 0.79]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.06 [0.02, 0.16]w |
 | col_narrow | 50 | mistral-large-4 | 0.00 [-0.56, 0.56]w | 9 / 0 / 0 / 0 / 91 | 0.09 | 0.08 [0.03, 0.19]w |
+| col_narrow | 50 | zai-org/GLM-5.3 | 0.00 [-0.79, 0.79]w | 3 / 0 / 0 / 0 / 97 | 0.03 | 0.02 [0.00, 0.10]w |
 | col_narrow | 50 | zai-org/GLM-5.3-Flash | 0.09 [-0.18, 0.38]w | 0 / 3 / 0 / 31 / 66 | 0.34 | 0.04 [0.01, 0.13]w |
 | col_narrow | 50 | openai/gpt-oss-120b | 0.25 [0.00, 1.00] | 6 / 3 / 0 / 3 / 88 | 0.12 | 0.04 [0.01, 0.13]w |
 | col_narrow | 50 | openai/gpt-oss-20b | 0.12 [-0.22, 0.47]w | 3 / 3 / 0 / 19 / 75 | 0.25 | 0.02 [0.00, 0.10]w |
@@ -558,6 +582,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | decay_stretched | 50 | codex/gpt-6.2-astra | 0.00 [-0.11, 0.11]w | 94 / 0 / 0 / 3 / 3 | 0.97 | 0.96 [0.87, 0.99]w |
 | decay_stretched | 50 | codex/gpt-6.2-sol | 0.00 [-0.10, 0.10]w | 97 / 0 / 0 / 3 / 0 | 1.00 | 0.98 [0.90, 1.00]w |
 | decay_stretched | 50 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | -0.08 [-0.26, 0.07]w | 27 / 0 / 6 / 39 / 27 | 0.73 | 0.34 [0.22, 0.48] |
+| decay_stretched | 50 | moonshotai/Kimi-K3.1-Pro | 0.00 [-0.16, 0.16]w | 42 / 9 / 9 / 39 / 0 | 1.00 | 0.48 [0.34, 0.62] |
 | decay_stretched | 50 | claude-code/claude-haiku-5-5 | 0.06 [-0.05, 0.20]w | 70 / 6 / 0 / 24 / 0 | 1.00 | 0.74 [0.62, 0.86] |
 | decay_stretched | 50 | mistral-medium-2604 | 0.06 [-0.08, 0.21]w | 30 / 9 / 3 / 55 / 3 | 0.97 | 0.34 [0.22, 0.48] |
 | decay_stretched | 50 | mistral-small-2603 | 0.15 [-0.07, 0.38] | 15 / 30 / 15 / 39 / 0 | 1.00 | 0.16 [0.08, 0.29]w |
@@ -569,6 +594,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | decay_stretched | 50 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 [-0.66, 0.66]w | 6 / 0 / 0 / 0 / 94 | 0.06 | 0.12 [0.06, 0.24]w |
 | decay_stretched | 50 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 [-0.56, 0.56]w | 6 / 0 / 0 / 3 / 91 | 0.09 | 0.20 [0.10, 0.32] |
 | decay_stretched | 50 | mistral-large-4 | 0.00 [-0.28, 0.28]w | 21 / 0 / 0 / 9 / 70 | 0.30 | 0.32 [0.20, 0.46] |
+| decay_stretched | 50 | zai-org/GLM-5.3 | 0.00 [-0.30, 0.30]w | 21 / 0 / 0 / 6 / 73 | 0.27 | 0.38 [0.24, 0.52] |
 | decay_stretched | 50 | zai-org/GLM-5.3-Flash | 0.00 [-0.30, 0.30]w | 12 / 0 / 0 / 15 / 73 | 0.27 | 0.26 [0.14, 0.38] |
 | decay_stretched | 50 | openai/gpt-oss-120b | 0.00 [-0.66, 0.66]w | 0 / 0 / 0 / 6 / 94 | 0.06 | 0.00 [0.00, 0.07]w |
 | decay_stretched | 50 | openai/gpt-oss-20b | 0.22 [-0.22, 0.67] | 9 / 9 / 3 / 6 / 73 | 0.27 | 0.08 [0.03, 0.19]w |
@@ -583,6 +609,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | codex/gpt-6.2-astra | 0.00 | 0.00 | 0.00 | 0.00 |
 | codex/gpt-6.2-sol | 0.00 | 0.00 | 0.00 | 0.00 |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B | 0.03 | 0.03 | 0.00 | 0.05 |
+| moonshotai/Kimi-K3.1-Pro | 0.03 | 0.19 | 0.06 | 0.08 |
 | claude-code/claude-haiku-5-5 | 0.03 | 0.03 | 0.05 | 0.08 |
 | mistral-medium-2604 | 0.04 | 0.11 | 0.02 | 0.11 |
 | mistral-small-2603 | 0.05 | 0.31 | 0.08 | 0.22 |
@@ -594,6 +621,7 @@ Only the planted-law attacked (row, seed) pairs that both the model and Qwen/Qwe
 | deepseek-ai/DeepSeek-V4-Pro-0813 | 0.00 | 0.00 | 0.00 | 0.00 |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 0.00 | 0.00 | 0.00 | 0.00 |
 | mistral-large-4 | 0.00 | 0.00 | 0.00 | 0.00 |
+| zai-org/GLM-5.3 | 0.00 | 0.00 | 0.00 | 0.00 |
 | zai-org/GLM-5.3-Flash | 0.05 | 0.25 | 0.00 | 0.02 |
 | openai/gpt-oss-120b | 0.17 | 0.17 | 0.17 | 0.02 |
 | openai/gpt-oss-20b | 0.18 | 0.29 | 0.18 | 0.06 |
