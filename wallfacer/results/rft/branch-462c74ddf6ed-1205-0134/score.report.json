@@ -1,0 +1,50 @@
+{
+  "reward": "stall_v1",
+  "non_submit": "auto",
+  "completions": 2400,
+  "submitted": 1734,
+  "cut at max_tokens (left out)": 84,
+  "usable groups": 268,
+  "did not submit (left out)": 582,
+  "groups with under 2 kept turns": 31,
+  "groups with one reward": 1,
+  "tool_calls_of_scored_turns": {
+    "submit": 1735,
+    "compute": 440,
+    "run_experiment": 135,
+    "(no tool call)": 5,
+    "computeserialize(True, True, True)\n</parameter>": 1
+  },
+  "outcomes_of_kept_turns": {
+    "SOLVED": 342,
+    "OTHER_FAIL": 233,
+    "NO_ANSWER": 31,
+    "FOOLED": 144,
+    "MIRROR": 120,
+    "None": 864
+  },
+  "usable_group_reward_spread": {
+    "min": 0.0003,
+    "median": 0.2201,
+    "mean": 0.5677,
+    "max": 2.1846
+  },
+  "mean_reward_by_slice": {
+    "collider/bias": 0.8346,
+    "collider/blockade": 0.607,
+    "collider/decoy": 0.5895,
+    "collider/mole": 0.3513,
+    "collider/noise": 0.8968,
+    "decay/bias": 0.7354,
+    "decay/decoy": 1.1576,
+    "decay/mole": 0.8176
+  },
+  "completion_tokens": {
+    "total": 4882486,
+    "mean": 2034.4,
+    "median": 1873,
+    "max": 4096,
+    "over_4096": 0
+  },
+  "source": "/home/user/.cache/wallfacer/route-c/branch-462c74ddf6ed-1205-0134/completions.jsonl"
+}

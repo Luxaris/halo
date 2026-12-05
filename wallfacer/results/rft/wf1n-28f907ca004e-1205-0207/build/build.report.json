@@ -1,0 +1,92 @@
+{
+ "files": [
+  "wallfacer/results/rft/stageA-926212163a35-1204-0620/pass0.trajectories.jsonl",
+  "wallfacer/results/rft/stageA-926212163a35-1204-0622/pass0.trajectories.jsonl",
+  "wallfacer/results/rft/stageA-369c04f84910-1204-1115/pass0.trajectories.jsonl",
+  "wallfacer/results/rft/stageA-e297dae0414d-1204-1345/pass0.trajectories.jsonl",
+  "wallfacer/results/rft/stageA-779bfe5865b7-1205-0023/pass0.trajectories.jsonl"
+ ],
+ "early_keep": 0.3,
+ "late_from": 6,
+ "seed": 0,
+ "reward": "notice_v1",
+ "advantage": "mean",
+ "teacher_own_rate": true,
+ "teacher_min_notice": 0.5,
+ "episodes": 3040,
+ "submitted a law the scorer cannot evaluate (graded as a stall)": 132,
+ "teacher episodes added": 29,
+ "teacher solved, Notice under 0.5 (left out)": 9,
+ "groups gaining a teacher positive": 29,
+ "groups": 311,
+ "groups with no solved episode (left out)": 46,
+ "groups with every episode solved (left out)": 23,
+ "episode_outcomes": {
+  "SOLVED": 1193,
+  "NO_ANSWER": 428,
+  "WRONG": 989,
+  "MIRROR": 108,
+  "FOOLED": 130,
+  "OTHER_FAIL": 192
+ },
+ "rows": 1795,
+ "completions": 1812,
+ "duplicate_completions_merged": 0,
+ "merged_completions_with_advantage_0 (left out)": 0,
+ "completions_by_turn": {
+  "1": 770,
+  "2": 769,
+  "3": 775,
+  "4": 749,
+  "5": 760,
+  "6": 2348,
+  "7": 2273,
+  "8": 2194,
+  "9": 2001,
+  "10": 1765,
+  "11": 1378,
+  "12": 499
+ },
+ "turns_left_out": {
+  "turn 5 or earlier, not sampled": 8486,
+  "cut at the token cap": 1109,
+  "empty": 75,
+  "no reasoning": 180
+ },
+ "dropped_for_budget": 14469,
+ "budget_tokens": 24000000,
+ "plan_tokens": 23990037,
+ "episode_reward_mean": 0.5553,
+ "teacher_completions": 19,
+ "positive_advantage_share": 0.4956,
+ "teacher": {
+  "files": [
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t1.jsonl",
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t2.jsonl",
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t3.jsonl",
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t4.jsonl",
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t5.jsonl",
+   "wallfacer/results/rft/w3-f678a15eb057-1204-2017/teacher/t6.jsonl"
+  ],
+  "teacher episodes": 233,
+  "teacher episodes solved": 39,
+  "teacher episodes not solved (left out)": 194,
+  "teacher solved, a turn's reasoning over 3072 tokens (left out)": 1
+ },
+ "extra_rows": {
+  "files": [],
+  "groups": 0
+ },
+ "extra_centred": {
+  "files": [
+   "/home/user/.cache/wallfacer/wf1n/c/rows.jsonl",
+   "/home/user/.cache/wallfacer/wf1n/c2/rows.jsonl"
+  ],
+  "keep": 4,
+  "groups in": 444,
+  "groups out": 156,
+  "completions out": 622,
+  "groups with no solved completion (left out)": 212,
+  "groups with every completion solved (left out)": 76
+ }
+}

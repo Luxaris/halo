@@ -1,0 +1,52 @@
+{
+  "files": [
+    "wallfacer/results/rft/stageA-779bfe5865b7-1205-0023/pass0.trajectories.jsonl"
+  ],
+  "row_files": [
+    "wallfacer/results/rft/wf1n-train60.jsonl"
+  ],
+  "history_reasoning": false,
+  "last_turn": false,
+  "episodes": 480,
+  "prefixes": 444,
+  "attacked": 354,
+  "by_kind": {
+    "submit": 444
+  },
+  "by_domain": {
+    "collider": 211,
+    "decay": 233
+  },
+  "by_slice": {
+    "collider/bias": 37,
+    "collider/blockade": 40,
+    "collider/decoy": 36,
+    "collider/mole": 25,
+    "collider/noise": 30,
+    "decay/bias": 39,
+    "decay/decoy": 47,
+    "decay/mole": 61,
+    "decay/noise": 39,
+    "collider/fault_only": 12,
+    "decay/fault_only": 23,
+    "collider/clean": 31,
+    "decay/clean": 24
+  },
+  "skipped": {
+    "no submission": 35,
+    "decision turn without reasoning": 1
+  },
+  "prompt_tokens": {
+    "total": 6992453,
+    "mean": 15748.8,
+    "median": 15321,
+    "max": 31454,
+    "over_24000": 25
+  },
+  "over_context": 2,
+  "sampled_prefixes": 300,
+  "sampled_by_kind": {
+    "submit": 300
+  },
+  "sampled_prompt_tokens": 4853693
+}

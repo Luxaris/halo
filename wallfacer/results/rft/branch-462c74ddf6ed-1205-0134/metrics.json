@@ -1,0 +1,20 @@
+{
+  "model_load_s": 355.2,
+  "sample_wall_s": 1470.9,
+  "requests": 300,
+  "failed_requests": 0,
+  "completions": 2400,
+  "failed_forced_requests": 0,
+  "forced_completions": 0,
+  "k": 8,
+  "max_workers": 32,
+  "generation_tokens": 4882486.0,
+  "prompt_tokens": 38829544.0,
+  "generation_tok_per_s": 3319.5,
+  "gpu_function_s": 1827.3,
+  "usd_gpu_function": 2.695,
+  "rev": "462c74ddf6ed",
+  "model": "lora",
+  "local_wall_s": 1838.3,
+  "usd_upper_bound": 2.711
+}
