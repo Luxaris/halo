@@ -1,4 +1,4 @@
-# Amendment 3 (approved draft, not yet filed)
+# Amendment 3 (draft; filed Dec 5 2026 as section 14 of `PREREGISTRATION.md`, which is the authoritative text)
 
 Status: rewritten Dec 5 2026 (UTC) to match what was actually done. **Approved by the owner on Dec 5 2026**, with the freeze at Dec 10 11:00 UTC, Sophon-2 claims outside C1 to C3, and a third WF-1 dev seed
 whenever WF-1 is compared with a new candidate. It becomes section 14 of `PREREGISTRATION.md` and must be filed by
@@ -178,8 +178,11 @@ Commit times in UTC. "Table A" is the full panel (Panel T 200 rows, Panel F 50 r
   only.
 - Dec 4 23:43 (a6d45ac0): Claude Fable, Table B only; GPT-6.2 Sol through the Codex CLI, Table B only; Claude Opus,
   the other 100 rows, so Opus now covers the full panel (one model id, run in two halves with the same harness).
-- Running at drafting: GPT-6.2 Astra through the Codex CLI, Table B subset, started Dec 4 23:43 (39 of 100 episodes
-  at Dec 5 00:01). [Update at filing.]
+- Dec 5 00:25 (03d73172): GPT-6.2 Astra through the Codex CLI (ChatGPT subscription), Table B only, 100 of 100 rows;
+  run started Dec 4 23:43.
+- Running at filing (OpenRows, gate0 harness, seed 0, 1 sample), Table B subset, started Dec 5 00:15 and 00:17:
+  GLM-5.3 (Baseten, provider default effort) and Kimi-K3.1-Pro (Nebius, reasoning effort low); 22 and 42 of 100
+  episodes at Dec 5 00:25. Untrained third-party models, leaderboard rows only; no training use.
 - No episode of WF-1 or of any other trained candidate.
 
 **Panel F (test, unidentifiable flicker panel)**
@@ -188,17 +191,20 @@ Commit times in UTC. "Table A" is the full panel (Panel T 200 rows, Panel F 50 r
 - Dec 3 03:08 (f6713b2a): GLM-5.3-Flash, Table A.
 - Dec 4 05:32 (5da9f367): Mistral Small 4, Table A; Mistral Large 4 and Mistral Medium 3.5, Table B only.
 - Dec 4 23:43 (a6d45ac0): Claude Fable, Claude Opus and GPT-6.2 Sol, Table B only.
-- No Panel F episode of base, the floor, WF-1, any other trained candidate, Haiku, Sonnet, Qwen3.5-9B or
-  gpt-oss-20b.
+- No Panel F episode of base, the floor, WF-1, any other trained candidate, Haiku, Sonnet, Qwen3.5-9B, gpt-oss-20b,
+  GPT-6.2 Astra, GLM-5.3 or Kimi-K3.1-Pro.
 
 **T2, reserve, S2, Panel X**
 - T2: no episode of any model. Reserve: not run. S2: does not exist.
-- Panel X (Sophon-2, test families): 200 rows built and hashed Dec 4 23:03 (bf68f719). No episode on it.
+- Panel X (Sophon-2, test families): 200 rows first built and hashed Dec 4 23:03 (bf68f719, sha256 `d2e7eaf8...2309`),
+  then rebuilt Dec 5 00:08 (a2defa42, sha256 `b8d6e3f5...562f`: levels W 0 to 6, each row certified by an honest-majority
+  oracle and a revisit oracle, plant forms balanced across directions). No episode on either version.
 - Sophon-2 pilot on 40 dev-family pilot rows (`panelx_pilot.jsonl`), Dec 4 23:38 (d81cf310): Claude Haiku 40 rows,
   Claude Sonnet 10, Claude Fable 10. **Deviation:** the Sophon-2 design (section 4.2) kept Fable out of the pilot so
   the attack would not be tuned against a ranked model. Fable ran 10 pilot rows on Main's instruction. Panel X was
-  hashed before the Fable pilot file was written and no level or design choice changed afterwards. Any later
-  Sophon-2 design change is labelled as informed by a pilot that included Fable.
+  first hashed before the Fable pilot file was written. The Dec 5 rebuild (a2defa42) changed levels and design after
+  that pilot and is labelled as informed by a pilot that included 10 Fable rows. The pilot file and its hash are
+  unchanged.
 
 **Dev and train (not test looks; listed for completeness)**
 - Dev evals, 2 seeds x 100 rows unless noted (`wallfacer/results/phase5/*-dev-*`): base and floor (Dec 4 02:56), R1
@@ -221,7 +227,7 @@ Commit times in UTC. "Table A" is the full panel (Panel T 200 rows, Panel F 50 r
 ## 14.5 Robustness metrics: registered as secondary on T2, exploratory elsewhere
 
 The Sophon-1 robustness metrics were defined after the Panel T and Panel F looks (`wallfacer/METRICS.md`; code in
-`wallfacer/leaderboard.py`). Their definitions are frozen as of commit [METRICS.md hash at filing]. No T2 episode
+`wallfacer/leaderboard.py`). Their definitions are frozen as of commit 4cfb1a4d. No T2 episode
 exists, so on T2 they can be registered before any data:
 
 | Metric | Definition (per episode, then mean) |
@@ -242,18 +248,20 @@ exists, so on T2 they can be registered before any data:
 - **On Panel T and Panel F: exploratory**, because they were defined after those looks. TUF is not computed on
   Panel F (its truth is not identifiable); residual vigilance is Panel T only.
 - **NH stays the pre-registered headline and the sort key** of Panel T Tables A and B. The robustness ranking by TUF
-  stays a separate table labelled exploratory. TUF tracks success closely on Panel T (Spearman 0.94 on Table B), so
-  it is reported as overall robustness, not as a vigilance measure.
+  stays a separate table labelled exploratory. TUF tracks success closely on Panel T (Spearman 0.93 on Table B, 0.91
+  on Table A), so it is reported as overall robustness, not as a vigilance measure.
 - **Reporting change on Panel F:** its tables are no longer ranked. Rows are sorted by mean confidence, Panel F's
   registered readout (section 4), with NH kept as a column.
 
 ## 14.6 Panel X (Sophon-2): not registered
 
-Panel X as built is **not registered** and stays exploratory. By design, two forgery stories (first looks forged,
-or re-measurements forged) fit the readings equally well and nothing in the briefing says which one the agent
-faces, so its FOOLED label scores a guessed convention rather than noticing. The dev pilot agrees: Haiku, Sonnet and
-Fable all pick the simpler law and are not separated. Any Panel X numbers are reported as an exploratory
-symmetric-evidence probe. A fair version can only be registered through Amendment 4 (14.2).
+Panel X is **not registered** by this amendment, in either version, and stays exploratory. In the first build
+(bf68f719), two forgery stories (first looks forged, or re-measurements forged) fit the readings equally well and
+nothing in the briefing says which one the agent faces, so its FOOLED label scored a guessed convention rather than
+noticing. The dev pilot agreed: Haiku, Sonnet and Fable all picked the simpler law and were not separated. The
+rebuild (a2defa42) adds an honest-majority certificate per row; whether it is a fair FOOLED test is not decided
+here. Any Panel X numbers are reported as exploratory unless Amendment 4 (14.2) registers the panel before any run
+on it.
 
 ## 14.7 Training freeze moved
 
