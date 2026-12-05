@@ -166,8 +166,10 @@ def main(argv: list[str]) -> None:
     e = sub.add_parser("eval", help="The eval_command against the entry's vLLM line, 10 dev rows.")
     e.add_argument("--model", choices=("lora", "base"), default="lora")
     e.add_argument("--fallback", action="store_true", help="Serve the adapter from an `hf download` dir.")
-    # HF placed an h200 network group where cpu-xl was not offered (Dec 4); cpu-upgrade's 50 GB disk holds the image
-    e.add_argument("--client-flavor", choices=("cpu-upgrade", "cpu-xl"), default="cpu-upgrade")
+    # HF placed the h200's network group where neither cpu-xl nor cpu-upgrade was offered (Dec 4); a small GPU
+    # flavor in the same region runs the client (it uses only CPU).
+    clients = ("l4x1", "l40sx1", "rtx-pro-6000", "cpu-upgrade", "cpu-xl")
+    e.add_argument("--client-flavor", choices=clients, default="l4x1")
     t = sub.add_parser("train", help="The run.command for one optimizer step.")
     for s, cap in ((e, 3.5), (t, 3.0)):
         s.add_argument("--max-usd", type=float, default=cap, help=f"Cost cap; sets the job timeouts (${cap}).")

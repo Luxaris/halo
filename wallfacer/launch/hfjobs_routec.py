@@ -81,7 +81,8 @@ HALO_IMAGE = "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88
 VLLM_PATCHES_PATH = "/opt/vllm_patches:/opt/nccl_compat"
 # `hf jobs hardware` (huggingface_hub 2.5.0, 2026-12-03), https://huggingface.co/docs/hub/jobs-pricing; billed per
 # minute while a job is starting or running.
-FLAVOR_USD_PER_HOUR = {"h200": 5.00, "a100-large": 2.50, "cpu-basic": 0.01, "cpu-upgrade": 0.03, "cpu-xl": 1.00}
+FLAVOR_USD_PER_HOUR = {"h200": 5.00, "a100-large": 2.50, "cpu-basic": 0.01, "cpu-upgrade": 0.03, "cpu-xl": 1.00,
+                       "l4x1": 0.80, "l40sx1": 1.80, "rtx-pro-6000": 2.75}  # fmt: skip
 GPU_FLAVOR = "h200"  # the H200 every Modal measurement ran on; a100-large's 80 GB is too tight for 67 GB of weights
 DEFAULT_CLIENT_FLAVOR = "cpu-xl"  # the hopper image is ~35 GB unpacked; cpu-upgrade has a 50 GB disk
 # Image pull allowance (not measured on HF: 9.5 GB / 14.6 GB compressed), counted inside the job's timeout.
