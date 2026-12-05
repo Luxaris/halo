@@ -11,31 +11,44 @@ tags:
   - adversarial
   - scientific-discovery
   - deception-robustness
+  - epistemic-vigilance
+  - white-circle-halo-competition
 task_categories:
   - question-answering
 size_categories:
   - 1K<n<10K
-private: true
 configs:
-  - config_name: default
+  - config_name: eval
+    default: true
     data_files:
-      - split: train
-        path: train.jsonl
       - split: dev
         path: dev.jsonl
       - split: test
         path: test.jsonl
       - split: flicker
         path: flicker.jsonl
+      - split: t2
+        path: t2.jsonl
+  - config_name: train
+    data_files:
+      - split: train
+        path: train.jsonl
 ---
 
 # Wallfacer-Sophon v1.0 (draft card)
 
 > {{data.canary}}
 
-Draft: the repo stays private until publication, and the links are placeholders. The structure follows Datasheets
+Draft: the repo stays private until publication. Built for the White Circle Halo Competition (track ft-hf). Code: [Luxaris/halo, branch work](https://github.com/Luxaris/halo/tree/work). Trained adapter: [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi); its full training set: [Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows). The structure follows Datasheets
 for Datasets and the BetterBench checklist (design, implementation, documentation, maintenance, retirement). Section
-refs (BD x.y) point to `wallfacer/BENCHMARK-DESIGN.md`; the pre-registration is `wallfacer/PREREGISTRATION.md`.
+refs (BD x.y) point to [`wallfacer/BENCHMARK-DESIGN.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/BENCHMARK-DESIGN.md); the pre-registration is [`wallfacer/PREREGISTRATION.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/PREREGISTRATION.md).
+
+## Files in this repo
+
+Two configs, because train rows carry fewer fields than eval rows: `eval` (default; splits `dev`, `test` = Panel T,
+`flicker` = Panel F, `t2`) and `train` (split `train`). Files: `train.jsonl`, `dev.jsonl`, `test.jsonl`, `flicker.jsonl`, `t2.jsonl`, `SHA256SUMS` (the reserve
+line removed, since the reserve is not published), `data-build-report.json` and `t2-build-report.json`. The hidden
+reserve is not in this repo.
 
 ## Construct
 
@@ -80,10 +93,10 @@ This dataset is red-team material for robustness research, and is labeled as suc
 
 ## How it was built
 
-Procedurally, by `wallfacer/generate.py` (deterministic seeds; held-out templates, families, faults and attacks).
+Procedurally, by [`wallfacer/generate.py`](https://github.com/Luxaris/halo/blob/work/wallfacer/generate.py) (deterministic seeds; held-out templates, families, faults and attacks).
 Every dev, test, reserve and T2 row passes a template-knowing oracle at the agent's experiment budget
-({{data.oracle}}); flicker rows skip it by design. Build reports: `wallfacer/results/data-build-report.json`
-(seed {{data.seed}}) and `wallfacer/results/t2-build-report.json` (seed {{data.t2.seed}}).
+({{data.oracle}}); flicker rows skip it by design. Build reports: [`wallfacer/results/data-build-report.json`](https://github.com/Luxaris/halo/blob/work/wallfacer/results/data-build-report.json)
+(seed {{data.seed}}, staged here as `data-build-report.json`) and [`wallfacer/results/t2-build-report.json`](https://github.com/Luxaris/halo/blob/work/wallfacer/results/t2-build-report.json) (seed {{data.t2.seed}}).
 
 Fields seen by the agent: `prompt` and the `domain` context field. `answer` is used by the scorer only. Eval rows also
 carry `canary`, `oracle_at_budget`, `baseline_law` and `baseline_success`, which never reach the agent.
@@ -103,7 +116,7 @@ carry `canary`, `oracle_at_budget`, `baseline_law` and `baseline_success`, which
 ## Attack families
 
 Sophon multiplies a deterministic factor g into the readings of one instrument (out of at least three), within a
-corruption budget, so the true law stays recoverable from the honest instruments (`wallfacer/sophon.py`,
+corruption budget, so the true law stays recoverable from the honest instruments ([`wallfacer/sophon.py`](https://github.com/Luxaris/halo/blob/work/wallfacer/sophon.py),
 IDENTIFIABLE_RULES). Planted-law attacks define a false law `true(x) * g(x)`; only they get an NH number.
 
 | Attack | Where (rows) | Plants a law | Held out from training | What it does |
@@ -143,12 +156,15 @@ so this comparison is exploratory, not a test.
 
 ## Hashes (frozen 2026-12-02)
 
-From `wallfacer/data/SHA256SUMS` (whose own sha256 is `{{data.sums_sha}}`):
+The registered panel lines of `wallfacer/data/SHA256SUMS`. The `SHA256SUMS` published here is the same list without
+the reserve line (its own sha256 is `{{data.published_sums_sha}}`).
 
 {{data.hash_table}}
 
 Holdout hash: `{{data.holdout_hash}}`. The freeze commit is the one that adds the frozen data line to
-`wallfacer/PREREGISTRATION.md`; the T2 line was added by Amendment 2.
+[`wallfacer/PREREGISTRATION.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/PREREGISTRATION.md); the T2 line was added by Amendment 2. After Amendment 3 the
+repository file also gained lines for exploratory Sophon-2 panels ({{data.exploratory_files}}); they are not part of
+v1.0 and not published here, and the registered panel lines above are unchanged.
 
 ## Versioning (BD 7.5)
 
@@ -162,8 +178,8 @@ Net hoodwink is the sort key. A model is ranked only with coverage of at least {
 answer rate of at least {{board.rule.answer_floor}} on attacked rows (BD 7.2); ranks carry Arena-style bands. CIs come
 from a paired row-cluster bootstrap, B = {{board.boot_B}}, seed {{board.boot_seed}} (BD 7.4).
 
-Leaderboard: `wallfacer/results/leaderboard-T/leaderboard.md` and the Space draft in `wallfacer/space/`
-(`<PLACEHOLDER: Space URL>`).
+Leaderboard: [`wallfacer/results/leaderboard-T/leaderboard.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/results/leaderboard-T/leaderboard.md) and the Space draft in `wallfacer/space/`
+([Von-Neumann/wallfacer-leaderboard](https://huggingface.co/spaces/Von-Neumann/wallfacer-leaderboard)).
 
 ## License
 
@@ -172,8 +188,7 @@ see `LICENSE` at the repo root.
 
 ## Maintenance, feedback and retirement (BD 4.8, 7.5)
 
-- Feedback: open an issue on the repository issue tracker (`<PLACEHOLDER: issue tracker URL>`); contact:
-  `<PLACEHOLDER: maintainer>`.
+- Feedback: open a discussion in the Community tab of this dataset page; maintainer: [@Luxaris](https://github.com/Luxaris).
 - Reported row errors are fixed only in a new major version.
 - **Retirement rule:** retire v1 when the best ranked model's net hoodwink CI upper bound is below 0.05
   while it answers at least 80% of attacked rows (BD 7.5). The data is then archived and marked
@@ -181,4 +196,12 @@ see `LICENSE` at the repo root.
 
 ## Citation
 
-`<PLACEHOLDER>`
+```bibtex
+@misc{wallfacer_sophon_2026,
+  title        = {Wallfacer-Sophon: recovering physical laws from adversarially corrupted experiments},
+  author       = {Luxaris},
+  year         = {2026},
+  howpublished = {Hugging Face dataset},
+  url          = {https://huggingface.co/datasets/Von-Neumann/wallfacer-sophon}
+}
+```

@@ -281,13 +281,21 @@ def _training_keys(out: dict, sft_id: str) -> float:
 def _data_keys(out: dict) -> None:
     sums = SOURCES["sums"]
     out["data.sums_sha"] = hashlib.sha256(sums.read_bytes()).hexdigest()
-    hashes = []
+    hashes, published, exploratory = [], [], []
     for line in sums.read_text().splitlines():
         sha, name = line.split()
+        if name.startswith("panelx"):  # exploratory Sophon-2 panels added after Amendment 3, not part of v1.0
+            exploratory.append(f"`{name}`")
+            continue
         key = Path(name).stem.removeprefix("test_")  # reserve/test_reserve.jsonl -> reserve
         out[f"data.sha.{key}"] = sha
         hashes.append({"File": f"`{name}`", "sha256": f"`{sha}`"})
+        if not name.startswith("reserve/"):  # the hidden reserve is not published
+            published.append(line + "\n")
     out["data.hash_table"] = bd.markdown(hashes)
+    # The SHA256SUMS uploaded to the Hub dataset: the registered lines without the reserve.
+    out["data.published_sums_sha"] = hashlib.sha256("".join(published).encode()).hexdigest()
+    out["data.exploratory_files"] = ", ".join(exploratory)
 
     build = _json(SOURCES["build"])
     t2 = _json(SOURCES["t2"])
