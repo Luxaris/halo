@@ -1,12 +1,12 @@
-# Amendment 3 (DRAFT, not filed)
+# Amendment 3 (approved draft, not yet filed)
 
-Status: draft for the owner, rewritten Dec 5 2026 (UTC) to match what was actually done. It becomes section 14 of
-`PREREGISTRATION.md` when he approves it and must be filed by **Dec 6 18:00 UTC**, before any T2 episode and before
-the training freeze. Nothing in sections 1 to 13 changes except the freeze date in 13.2 (moved by 14.7). No panel
-hash changes. All times are UTC.
+Status: rewritten Dec 5 2026 (UTC) to match what was actually done. **Approved by the owner on Dec 5 2026**, with the freeze at Dec 10 11:00 UTC, Sophon-2 claims outside C1 to C3, and a third WF-1 dev seed
+whenever WF-1 is compared with a new candidate. It becomes section 14 of `PREREGISTRATION.md` and must be filed by
+**Dec 6 18:00 UTC**, before any T2 episode and before the training freeze. Nothing in sections 1 to 13 changes
+except the freeze date in 13.2 (moved by 14.7). No panel hash changes. All times are UTC.
 
-The selection rule in 14.1 is first written in this draft's commit, before any row, training run or dev result of any
-candidate other than WF-1 exists. That commit is its timestamp.
+The selection rule in 14.1 was first written in commit b77ab6df (Dec 5 00:05 UTC), before any row, training run or
+dev result of any candidate other than WF-1 existed. That commit is its timestamp.
 
 ## 14.1 The trained model and how it is chosen
 
@@ -259,5 +259,5 @@ symmetric-evidence probe. A fair version can only be registered through Amendmen
 
 The organizers moved the submission cutoff to **Dec 14 07:59 UTC** (Dec 13 11:59 PM PT; organizer announcement, 2026-12-03 19:11 UTC; the Notion "How to submit" deadline table). The move was published before this amendment
 and before any test-panel episode of any trained candidate. The training freeze in 13.2 moves from Dec 7 11:00 UTC
-(12:00 CET) to **[FREEZE: Dec 10 11:00 UTC, pending the owner]**, the same three days. The selection rule (14.1.5)
+(12:00 CET) to **Dec 10 11:00 UTC**, the same three days. The selection rule (14.1.5)
 applies at the new freeze. No Panel T, Panel F, T2 or Panel X episode of any trained candidate exists at filing.
