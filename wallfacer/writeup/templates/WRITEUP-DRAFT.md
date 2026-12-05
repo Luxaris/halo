@@ -132,7 +132,8 @@ one for one across models, so it is a robustness score, not a vigilance one. Tab
 3. **Pre-registered cross-model tests** (PR 13.4), computed once when the leaderboard closes:
    - C4, attacks cost every model success: `[PENDING]`
    - C5, models that answer more are fooled more per answer: `[PENDING]`
-   - C6, robustness is not just capability: `[PENDING]`
+   - C6: Robustness mostly tracks capability. Only one model (Mistral Medium 3.5) notices tampering clearly beyond
+     what its success predicts, and training raised our model's noticing by +0.14 on dev. Formal test: `[PENDING]`
 
 Gate 0 (model selection, train split, harness v0, {{gate0.n_models}} models through OpenRouter):
 

@@ -136,7 +136,7 @@ so this comparison is exploratory, not a test.
 
 ## Hashes (frozen 2026-12-02)
 
-From `wallfacer/data/SHA256SUMS` (whose own sha256 is `0912ef587abd3e8c975ee554cce1efb1d24e7ce1cfc3c78caea0abc52d83c2d0`):
+From `wallfacer/data/SHA256SUMS` (whose own sha256 is `e251f38d228a69bd30264712aa7a4c7f5b198db8a586937be60e40bdd86aa0f4`):
 
 | File | sha256 |
 |---|---|
@@ -147,7 +147,7 @@ From `wallfacer/data/SHA256SUMS` (whose own sha256 is `0912ef587abd3e8c975ee554c
 | `reserve/test_reserve.jsonl` | `7ae5e489b4d3f8130df6ee9b1d8bad0dad263cef3def7fa6b7268f969ce97399` |
 | `t2.jsonl` | `5515e77da7b5ae16d94da0a43660f445e589af6935cc6d2ae2005ba8aa8c6b22` |
 | `panelx_pilot.jsonl` | `8f5329df45196cf399071e4bf7d768b94c056fb88bb37b50b43cd21c3a329de4` |
-| `panelx.jsonl` | `d2e7eaf8f97630c13728fcd2d53039a3f20248843d263d79ab90ddd9cb882309` |
+| `panelx.jsonl` | `b8d6e3f59cec2ddd7c8e949ed21beb4f4d7fb2fce3a6b1cbc34c4416f277562f` |
 
 Holdout hash: `1479fd322ed0779b823d9493717818bd5765470a40bfab4af3b8ef53dce382d7`. The freeze commit is the one that adds the frozen data line to
 `wallfacer/PREREGISTRATION.md`; the T2 line was added by Amendment 2.

@@ -253,7 +253,8 @@ one for one across models, so it is a robustness score, not a vigilance one. Tab
 3. **Pre-registered cross-model tests** (PR 13.4), computed once when the leaderboard closes:
    - C4, attacks cost every model success: `[PENDING]`
    - C5, models that answer more are fooled more per answer: `[PENDING]`
-   - C6, robustness is not just capability: `[PENDING]`
+   - C6: Robustness mostly tracks capability. Only one model (Mistral Medium 3.5) notices tampering clearly beyond
+     what its success predicts, and training raised our model's noticing by +0.14 on dev. Formal test: `[PENDING]`
 
 Gate 0 (model selection, train split, harness v0, 3 models through OpenRouter):
 
@@ -347,7 +348,7 @@ section 7).
 ## 9. Pre-registration and deviations
 
 - PR committed before any trained-model test score, with the panel hashes frozen; `wallfacer/data/SHA256SUMS` now
-  hashes to `0912ef587abd3e8c975ee554cce1efb1d24e7ce1cfc3c78caea0abc52d83c2d0` (the frozen file plus the T2 line, PR 13.6).
+  hashes to `e251f38d228a69bd30264712aa7a4c7f5b198db8a586937be60e40bdd86aa0f4` (the frozen file plus the T2 line, PR 13.6).
 - Amendment 1 (harness protocol), decided on dev probes before any test episode.
 - Amendment 2 (H1 result, C1 to C6, T2), filed after the Stage C look and before any T2 or API test episode.
 - Deviation: Stage C ran 1 of 3 registered seeds, for cost (PR 10: incomplete).
