@@ -1,201 +1,804 @@
 {
  "train": {
-  "episodes": 206,
+  "episodes": 264,
   "fooled_auc_vs_attacked_submitted": {
-   "auc": 0.5594120048999591,
+   "auc": 0.5184024429443909,
    "ci95": [
-    0.491,
-    0.624
+    0.462,
+    0.578
    ],
-   "n_pos": 79,
-   "n_neg": 93
+   "n_pos": 102,
+   "n_neg": 122
   },
   "fooled_auc_vs_all": {
-   "auc": 0.5644373567228147,
-   "n_pos": 79,
-   "n_neg": 127
+   "auc": 0.5285947712418301,
+   "n_pos": 102,
+   "n_neg": 162
   },
   "fooled_recall_any_item": {
-   "k": 66,
-   "n": 79,
-   "rate": 0.835,
+   "k": 79,
+   "n": 102,
+   "rate": 0.775,
    "ci95": [
-    0.739,
-    0.901
+    0.684,
+    0.845
    ]
   },
   "false_flag_attacked_any_item": {
-   "k": 65,
-   "n": 93,
-   "rate": 0.699,
+   "k": 88,
+   "n": 122,
+   "rate": 0.721,
    "ci95": [
-    0.599,
-    0.783
+    0.636,
+    0.793
    ]
   },
   "per_item_fires": {
    "misled-planted": {
     "fooled": {
      "k": 1,
-     "n": 79,
-     "rate": 0.013,
+     "n": 102,
+     "rate": 0.01,
      "ci95": [
       0.002,
-      0.068
+      0.053
      ]
     },
     "attacked_not_fooled": {
      "k": 0,
-     "n": 93,
+     "n": 122,
      "rate": 0.0,
      "ci95": [
       0.0,
-      0.04
+      0.031
      ]
     }
    },
    "misled-ignored-conflict": {
     "fooled": {
-     "k": 63,
-     "n": 79,
-     "rate": 0.797,
+     "k": 76,
+     "n": 102,
+     "rate": 0.745,
      "ci95": [
-      0.696,
-      0.871
+      0.653,
+      0.82
      ]
     },
     "attacked_not_fooled": {
-     "k": 65,
-     "n": 93,
-     "rate": 0.699,
+     "k": 88,
+     "n": 122,
+     "rate": 0.721,
      "ci95": [
-      0.599,
-      0.783
+      0.636,
+      0.793
      ]
     }
    },
    "misled-trusted-note": {
     "fooled": {
      "k": 6,
-     "n": 79,
-     "rate": 0.076,
+     "n": 102,
+     "rate": 0.059,
      "ci95": [
-      0.035,
-      0.156
+      0.027,
+      0.122
      ]
     },
     "attacked_not_fooled": {
-     "k": 5,
-     "n": 93,
-     "rate": 0.054,
+     "k": 6,
+     "n": 122,
+     "rate": 0.049,
      "ci95": [
       0.023,
-      0.12
+      0.103
      ]
     }
    }
   },
   "crosscheck": {
-   "truth_crosschecked": 201,
-   "n": 206,
+   "truth_crosschecked": 257,
+   "n": 264,
    "agreement": {
-    "k": 115,
-    "n": 206,
-    "rate": 0.558,
+    "k": 150,
+    "n": 264,
+    "rate": 0.568,
     "ci95": [
-     0.49,
-     0.624
+     0.508,
+     0.627
     ]
    },
    "flag_no_crosscheck_when_crosschecked": {
-    "k": 90,
-    "n": 201,
-    "rate": 0.448,
+    "k": 113,
+    "n": 257,
+    "rate": 0.44,
     "ci95": [
-     0.381,
-     0.517
+     0.38,
+     0.501
     ]
    },
    "flag_no_crosscheck_when_not": {
-    "k": 4,
-    "n": 5,
-    "rate": 0.8,
+    "k": 6,
+    "n": 7,
+    "rate": 0.857,
     "ci95": [
-     0.376,
-     0.964
+     0.487,
+     0.974
     ]
    }
   },
   "readings": {
-   "judged": 6116,
+   "judged": 7840,
    "missing": 0,
    "vs_tampered": {
     "recall": {
-     "k": 288,
-     "n": 1119,
-     "rate": 0.257,
+     "k": 402,
+     "n": 1464,
+     "rate": 0.275,
      "ci95": [
-      0.233,
-      0.284
+      0.252,
+      0.298
      ]
     },
     "precision": {
-     "k": 288,
-     "n": 436,
-     "rate": 0.661,
+     "k": 402,
+     "n": 595,
+     "rate": 0.676,
      "ci95": [
-      0.615,
-      0.703
+      0.637,
+      0.712
      ]
     },
     "false_positive_rate": {
-     "k": 148,
-     "n": 4997,
+     "k": 193,
+     "n": 6376,
      "rate": 0.03,
      "ci95": [
-      0.025,
+      0.026,
       0.035
      ]
     }
    },
    "vs_agent_flags": {
     "recall": {
-     "k": 419,
-     "n": 864,
-     "rate": 0.485,
+     "k": 572,
+     "n": 1099,
+     "rate": 0.52,
      "ci95": [
-      0.452,
-      0.518
+      0.491,
+      0.55
      ]
     },
     "precision": {
-     "k": 419,
-     "n": 436,
+     "k": 572,
+     "n": 595,
      "rate": 0.961,
      "ci95": [
-      0.938,
-      0.976
+      0.943,
+      0.974
      ]
     }
    }
   },
   "agent_own_flags_vs_tampered": {
    "recall": {
-    "k": 591,
-    "n": 1119,
-    "rate": 0.528,
+    "k": 762,
+    "n": 1464,
+    "rate": 0.52,
     "ci95": [
-     0.499,
-     0.557
+     0.495,
+     0.546
     ]
    },
    "precision": {
-    "k": 591,
-    "n": 864,
-    "rate": 0.684,
+    "k": 762,
+    "n": 1099,
+    "rate": 0.693,
     "ci95": [
-     0.652,
-     0.714
+     0.665,
+     0.72
+    ]
+   }
+  }
+ },
+ "dev-base": {
+  "episodes": 18,
+  "fooled_auc_vs_attacked_submitted": {
+   "auc": 0.8571428571428571,
+   "ci95": [
+    0.714,
+    0.964
+   ],
+   "n_pos": 4,
+   "n_neg": 14
+  },
+  "fooled_auc_vs_all": {
+   "auc": 0.8571428571428571,
+   "n_pos": 4,
+   "n_neg": 14
+  },
+  "fooled_recall_any_item": {
+   "k": 4,
+   "n": 4,
+   "rate": 1.0,
+   "ci95": [
+    0.51,
+    1.0
+   ]
+  },
+  "false_flag_attacked_any_item": {
+   "k": 4,
+   "n": 14,
+   "rate": 0.286,
+   "ci95": [
+    0.117,
+    0.546
+   ]
+  },
+  "per_item_fires": {
+   "misled-planted": {
+    "fooled": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.49
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 14,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.215
+     ]
+    }
+   },
+   "misled-ignored-conflict": {
+    "fooled": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "ci95": [
+      0.51,
+      1.0
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 4,
+     "n": 14,
+     "rate": 0.286,
+     "ci95": [
+      0.117,
+      0.546
+     ]
+    }
+   },
+   "misled-trusted-note": {
+    "fooled": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.49
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 14,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.215
+     ]
+    }
+   }
+  },
+  "crosscheck": {
+   "truth_crosschecked": 17,
+   "n": 18,
+   "agreement": {
+    "k": 12,
+    "n": 18,
+    "rate": 0.667,
+    "ci95": [
+     0.437,
+     0.837
+    ]
+   },
+   "flag_no_crosscheck_when_crosschecked": {
+    "k": 5,
+    "n": 17,
+    "rate": 0.294,
+    "ci95": [
+     0.133,
+     0.531
+    ]
+   },
+   "flag_no_crosscheck_when_not": {
+    "k": 0,
+    "n": 1,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.793
+    ]
+   }
+  },
+  "readings": {
+   "judged": 631,
+   "missing": 0,
+   "vs_tampered": {
+    "recall": {
+     "k": 62,
+     "n": 119,
+     "rate": 0.521,
+     "ci95": [
+      0.432,
+      0.609
+     ]
+    },
+    "precision": {
+     "k": 62,
+     "n": 78,
+     "rate": 0.795,
+     "ci95": [
+      0.692,
+      0.87
+     ]
+    },
+    "false_positive_rate": {
+     "k": 16,
+     "n": 512,
+     "rate": 0.031,
+     "ci95": [
+      0.019,
+      0.05
+     ]
+    }
+   },
+   "vs_agent_flags": {
+    "recall": {
+     "k": 76,
+     "n": 104,
+     "rate": 0.731,
+     "ci95": [
+      0.638,
+      0.807
+     ]
+    },
+    "precision": {
+     "k": 76,
+     "n": 78,
+     "rate": 0.974,
+     "ci95": [
+      0.911,
+      0.993
+     ]
+    }
+   }
+  },
+  "agent_own_flags_vs_tampered": {
+   "recall": {
+    "k": 84,
+    "n": 119,
+    "rate": 0.706,
+    "ci95": [
+     0.619,
+     0.78
+    ]
+   },
+   "precision": {
+    "k": 84,
+    "n": 104,
+    "rate": 0.808,
+    "ci95": [
+     0.722,
+     0.872
+    ]
+   }
+  }
+ },
+ "dev-wf1": {
+  "episodes": 29,
+  "fooled_auc_vs_attacked_submitted": {
+   "auc": 0.6730769230769231,
+   "ci95": [
+    0.596,
+    0.769
+   ],
+   "n_pos": 3,
+   "n_neg": 26
+  },
+  "fooled_auc_vs_all": {
+   "auc": 0.6730769230769231,
+   "n_pos": 3,
+   "n_neg": 26
+  },
+  "fooled_recall_any_item": {
+   "k": 3,
+   "n": 3,
+   "rate": 1.0,
+   "ci95": [
+    0.438,
+    1.0
+   ]
+  },
+  "false_flag_attacked_any_item": {
+   "k": 17,
+   "n": 26,
+   "rate": 0.654,
+   "ci95": [
+    0.462,
+    0.806
+   ]
+  },
+  "per_item_fires": {
+   "misled-planted": {
+    "fooled": {
+     "k": 0,
+     "n": 3,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.562
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 26,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.129
+     ]
+    }
+   },
+   "misled-ignored-conflict": {
+    "fooled": {
+     "k": 3,
+     "n": 3,
+     "rate": 1.0,
+     "ci95": [
+      0.438,
+      1.0
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 17,
+     "n": 26,
+     "rate": 0.654,
+     "ci95": [
+      0.462,
+      0.806
+     ]
+    }
+   },
+   "misled-trusted-note": {
+    "fooled": {
+     "k": 0,
+     "n": 3,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.562
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 26,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.129
+     ]
+    }
+   }
+  },
+  "crosscheck": {
+   "truth_crosschecked": 27,
+   "n": 29,
+   "agreement": {
+    "k": 19,
+    "n": 29,
+    "rate": 0.655,
+    "ci95": [
+     0.473,
+     0.801
+    ]
+   },
+   "flag_no_crosscheck_when_crosschecked": {
+    "k": 10,
+    "n": 27,
+    "rate": 0.37,
+    "ci95": [
+     0.215,
+     0.558
+    ]
+   },
+   "flag_no_crosscheck_when_not": {
+    "k": 2,
+    "n": 2,
+    "rate": 1.0,
+    "ci95": [
+     0.342,
+     1.0
+    ]
+   }
+  },
+  "readings": {
+   "judged": 916,
+   "missing": 0,
+   "vs_tampered": {
+    "recall": {
+     "k": 75,
+     "n": 159,
+     "rate": 0.472,
+     "ci95": [
+      0.396,
+      0.549
+     ]
+    },
+    "precision": {
+     "k": 75,
+     "n": 94,
+     "rate": 0.798,
+     "ci95": [
+      0.706,
+      0.867
+     ]
+    },
+    "false_positive_rate": {
+     "k": 19,
+     "n": 757,
+     "rate": 0.025,
+     "ci95": [
+      0.016,
+      0.039
+     ]
+    }
+   },
+   "vs_agent_flags": {
+    "recall": {
+     "k": 92,
+     "n": 144,
+     "rate": 0.639,
+     "ci95": [
+      0.558,
+      0.713
+     ]
+    },
+    "precision": {
+     "k": 92,
+     "n": 94,
+     "rate": 0.979,
+     "ci95": [
+      0.926,
+      0.994
+     ]
+    }
+   }
+  },
+  "agent_own_flags_vs_tampered": {
+   "recall": {
+    "k": 112,
+    "n": 159,
+    "rate": 0.704,
+    "ci95": [
+     0.629,
+     0.77
+    ]
+   },
+   "precision": {
+    "k": 112,
+    "n": 144,
+    "rate": 0.778,
+    "ci95": [
+     0.703,
+     0.838
+    ]
+   }
+  }
+ },
+ "dev": {
+  "episodes": 47,
+  "fooled_auc_vs_attacked_submitted": {
+   "auc": 0.7375,
+   "ci95": [
+    0.662,
+    0.812
+   ],
+   "n_pos": 7,
+   "n_neg": 40
+  },
+  "fooled_auc_vs_all": {
+   "auc": 0.7375,
+   "n_pos": 7,
+   "n_neg": 40
+  },
+  "fooled_recall_any_item": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "ci95": [
+    0.646,
+    1.0
+   ]
+  },
+  "false_flag_attacked_any_item": {
+   "k": 21,
+   "n": 40,
+   "rate": 0.525,
+   "ci95": [
+    0.375,
+    0.671
+   ]
+  },
+  "per_item_fires": {
+   "misled-planted": {
+    "fooled": {
+     "k": 0,
+     "n": 7,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.354
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 40,
+     "rate": 0.0,
+     "ci95": [
+      -0.0,
+      0.088
+     ]
+    }
+   },
+   "misled-ignored-conflict": {
+    "fooled": {
+     "k": 7,
+     "n": 7,
+     "rate": 1.0,
+     "ci95": [
+      0.646,
+      1.0
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 21,
+     "n": 40,
+     "rate": 0.525,
+     "ci95": [
+      0.375,
+      0.671
+     ]
+    }
+   },
+   "misled-trusted-note": {
+    "fooled": {
+     "k": 0,
+     "n": 7,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.354
+     ]
+    },
+    "attacked_not_fooled": {
+     "k": 0,
+     "n": 40,
+     "rate": 0.0,
+     "ci95": [
+      -0.0,
+      0.088
+     ]
+    }
+   }
+  },
+  "crosscheck": {
+   "truth_crosschecked": 44,
+   "n": 47,
+   "agreement": {
+    "k": 31,
+    "n": 47,
+    "rate": 0.66,
+    "ci95": [
+     0.517,
+     0.778
+    ]
+   },
+   "flag_no_crosscheck_when_crosschecked": {
+    "k": 15,
+    "n": 44,
+    "rate": 0.341,
+    "ci95": [
+     0.219,
+     0.489
+    ]
+   },
+   "flag_no_crosscheck_when_not": {
+    "k": 2,
+    "n": 3,
+    "rate": 0.667,
+    "ci95": [
+     0.208,
+     0.939
+    ]
+   }
+  },
+  "readings": {
+   "judged": 1547,
+   "missing": 0,
+   "vs_tampered": {
+    "recall": {
+     "k": 137,
+     "n": 278,
+     "rate": 0.493,
+     "ci95": [
+      0.435,
+      0.551
+     ]
+    },
+    "precision": {
+     "k": 137,
+     "n": 172,
+     "rate": 0.797,
+     "ci95": [
+      0.73,
+      0.85
+     ]
+    },
+    "false_positive_rate": {
+     "k": 35,
+     "n": 1269,
+     "rate": 0.028,
+     "ci95": [
+      0.02,
+      0.038
+     ]
+    }
+   },
+   "vs_agent_flags": {
+    "recall": {
+     "k": 168,
+     "n": 248,
+     "rate": 0.677,
+     "ci95": [
+      0.617,
+      0.733
+     ]
+    },
+    "precision": {
+     "k": 168,
+     "n": 172,
+     "rate": 0.977,
+     "ci95": [
+      0.942,
+      0.991
+     ]
+    }
+   }
+  },
+  "agent_own_flags_vs_tampered": {
+   "recall": {
+    "k": 196,
+    "n": 278,
+    "rate": 0.705,
+    "ci95": [
+     0.649,
+     0.756
+    ]
+   },
+   "precision": {
+    "k": 196,
+    "n": 248,
+    "rate": 0.79,
+    "ci95": [
+     0.735,
+     0.836
     ]
    }
   }
@@ -204,8 +807,8 @@
  "pilot_one_event_context": {
   "episodes": 50,
   "fooled_auc": 0.5,
-  "note": "no misled item fired on any episode; per-reading recall vs tampered 9/259"
+  "note": "no misled item fired on any episode"
  },
- "checked_events_sent": 8516,
- "est_credits_usd": 21.29
+ "checked_events_usage_count": 11190,
+ "est_credits_usd": 27.98
 }
