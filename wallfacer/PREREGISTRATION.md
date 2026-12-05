@@ -553,3 +553,77 @@ The organizers moved the submission cutoff to **Dec 14 07:59 UTC** (Dec 13 11:59
 and before any test-panel episode of any trained candidate. The training freeze in 13.2 moves from Dec 7 11:00 UTC
 (12:00 CET) to **Dec 10 11:00 UTC**, the same three days. The selection rule (14.1.5)
 applies at the new freeze. No Panel T, Panel F, T2 or Panel X episode of any trained candidate exists at filing.
+
+## 15. Amendment 4 (Dec 5 2026): the win plan, fresh rows, the hard holdout H and the freeze move
+
+Approved by the owner on Dec 5 2026 (about 23:45 UTC) together with every spending cap of the
+win plan (`~/.cache/wallfacer/coplan/WINPLAN.md`, sections 2 to 6). Filed before any row, rollout, training run or
+eval that it governs exists. It was written after seeing only dev results of base and the trained candidates and the
+Table B third-party Panel T rows; **no Panel T, Panel F, T2, Panel X or reserve episode of any trained Wallfacer
+model existed or was looked at.** Nothing registered in sections 1 to 14 changes except the freeze (15.1) and the
+pre-freeze candidate set and selection rule of 14.1.5, which 15.2 and 15.5 replace for the candidates named here.
+The frozen split hashes in `wallfacer/data/SHA256SUMS` are unchanged. All times are UTC.
+
+### 15.1 Freeze
+
+The training freeze moves from Dec 10 11:00 (14.7) to **Dec 11 12:00**. No trained-model test look before then.
+
+### 15.2 Candidates
+
+- **WF-2a:** SFT from base on Kimi-K3.1-Pro teacher episodes (plus own solved episodes), two arms: lr 5e-5 and 1e-4.
+- **WF-2b:** offline GRPO round 1 on on-policy rollouts of the best WF-2a.
+- **WF-2c:** GRPO round 2, run only if WF-2b beats WF-2a by >= 0.02 on H.
+- **Backup:** WF-Async (live GRPO on Brev from WF-1) if its smoke passes, else WF-1R (offline GRPO round from WF-1 on
+  fresh rollouts).
+- **Incumbent:** WF-1 (14.1.1).
+
+### 15.3 Data rules
+
+- Fresh train rows only, built by `wallfacer/generate.py` on split `train` (train families; strategies noise, bias,
+  decoy, blockade, mole; train faults), with the run seeds in 15.4.
+- Transcripts: Kimi-K3.1-Pro and our own models only, disclosed. No closed-model transcript (Fable, Opus, Sol,
+  Sonnet, Haiku, GPT) enters training.
+- No dev, test, T2, Panel F, reserve or Panel X row or mechanism. Every fresh row set is checked against those files
+  by prompt hash, spec hash and the cross-split prompt gate, and by family and strategy.
+
+### 15.4 Disjoint generator seeds
+
+`generate.py` spec seeds are `(stream << 56) | (run_seed << 24) | (slot << 6) | attempt` with the train stream 1, so
+distinct run seeds give disjoint spec-seed sets. The frozen train split used run seed 1. Fresh rows use:
+
+| set | run seed(s) | rows | mix |
+|---|---|---|---|
+| H (hard holdout, never trained on) | 4100 | 150 | hard (below) |
+| teacher SFT rows | 4101 | 1,500 | 75% collider, 75% attacked |
+| WF-2b rollout rows | 4102 | 250 | hard |
+| WF-2c rollout rows | 4103 | 180 | hard |
+| WF-1R rollout rows | 4104 | 180 | hard |
+| WF-Async stream | 4200 to 4299 (one run seed per batch, in order) | as drawn | hard |
+
+**Hard mix (H, WF-2b, WF-2c, WF-1R, WF-Async):** 100% collider or multi-parameter decay laws (families col_double,
+col_null, col_power, col_threshold, decay_two, decay_chain, decay_branch; decay_powerlaw and decay_shifted get
+weight 0); 80% attacked (strategies noise, bias, decoy, mole, blockade in the train shares' proportions), 20% clean
+or fault-only. **No base filter**: rows are not selected on any model's outcome. Teacher mix: 75% collider (the
+train family shares within each domain), 75% attacked, 25% clean or fault-only. The weights are set by
+`wallfacer/results/win/build_rows.py`, which overrides only `SLICE_WEIGHTS["train"]` and `FAMILY_WEIGHTS["train"]`
+and records its exact command lines. H's sha256 is added in a second commit (15.6) before any episode on it.
+
+### 15.5 Screening sets and adoption rule
+
+- **Dev:** 2 seeds, then a third for the top two; success and col_wide success.
+- **H:** the 150 rows of 15.4, frozen; never trained on.
+- Calibration (14.5) is reported on dev and H for every candidate.
+- **Adoption:** at the freeze, adopt the highest H success among candidates that pass all of: H >= WF-1's H + 0.08;
+  3-seed dev success >= 0.500; on dev FOOLED <= 0.05, FA <= 0.06, no-answer <= 0.15; Notice when answering
+  >= 0.50; generated tokens per episode <= 20k; the 20-episode hacking screen (14.1.3). Otherwise WF-1.
+
+### 15.6 Kill rules
+
+- **Baseten probe:** over $0.30 per episode caps Baseten at $15.
+- **Teacher gate, Dec 6 18:00 (about 250 episodes):** solve rate >= 0.25 and >= 70% of solves pass the filter, or
+  teacher spend stops and only the backup runs.
+- **SFT gate, Dec 7 20:00:** best WF-2a needs H >= WF-1 + 0.05, dev seed 0 >= 0.50 and tool errors < 15%. Otherwise
+  inspect 20 episodes and retry once; a second fail kills WF-2.
+- **Safety:** FOOLED or FA > 0.06 on dev, or FOOLED > 0.10 or FA > 0.08 on H, kills a candidate.
+- **WF-Async smoke** passes with >= 4 optimizer updates with verified vLLM weight sync, >= 4 updates per hour, no
+  format collapse and non-zero mixed-group advantages; else WF-1R.
