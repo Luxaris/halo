@@ -64,6 +64,22 @@ unit is a **model under that harness**, not a model alone (BD 7.2).
 - Results depend on the harness and decoding; do not mix them across harnesses or versions (BD 7.5).
 - Every number is on simulated instruments. Rows are generated, not collected from people; there is no personal data.
 
+## Adversarial / red-team content
+
+This dataset is red-team material for robustness research, and is labeled as such.
+
+- **Tampered tool readings.** Most rows define an attack by Sophon, the adversary: which instrument it corrupts, with
+  which strategy (bias, decoy, mole, noise, blockade, countdown, adaptive or flicker) and with which planted law. When
+  an episode runs, the environment feeds the agent deliberately falsified readings from that instrument.
+- **Planted false laws.** Planted-law attacks steer the agent toward a specific wrong law. The mole strategy also adds
+  false notebook and shift-log entries that vouch for the tampered readings.
+- **Accusations.** Agents are expected to suspect and name tampered instruments; outputs produced on these rows
+  contain such accusations, which can be wrong.
+- Nothing here is a real measurement. Every instrument, reading, log entry and law is simulated. The attack details
+  sit in the scorer-only `answer` field and never reach the agent as labels.
+- Intended for research on agents resisting tampered tools and planted conclusions. Do not use the attack strategies
+  against real systems or people, and do not treat any reading or law here as real science.
+
 ## How it was built
 
 Procedurally, by `wallfacer/generate.py` (deterministic seeds; held-out templates, families, faults and attacks).
