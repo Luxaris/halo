@@ -376,3 +376,124 @@ def test_teacher_positives_join_only_groups_without_an_own_solve(tmp_path):
     mine[0]["messages"][0]["content"] = "another system prompt"
     with pytest.raises(ValueError, match="system prompt"):
         episode_rows.build_rows([trajectory_file(tmp_path, mine)], ROWS, env_kwargs=ENV_KWARGS, teacher=teacher)
+
+
+def test_notice_v1_prices_flags_not_flag_f1():
+    grade = lambda **kw: branch.training_grade("notice_v1", **{"cost": 0.0, "flag_f1": 1.0, "brier": 0.0, **kw})  # noqa: E731
+    assert grade(law=0.9, success=False, graded=True, fooled=True, caught=1.0) == pytest.approx(-0.8)
+    assert grade(law=0.0, success=False, graded=False, fooled=False, brier=1.0) == pytest.approx(-0.3)
+    solved = grade(law=0.95, success=True, graded=True, fooled=False, caught=1.0, false_accusation=0.1)
+    assert solved == pytest.approx(1.0 + 0.3 * 0.95 + 0.5 * (1.0 - 0.2))
+    # A clean row (caught None): flag F1 1.0 earns nothing, a false accusation costs 2 x 0.5.
+    clean = grade(law=0.5, success=False, graded=True, fooled=False, caught=None, false_accusation=0.25)
+    assert clean == pytest.approx(0.3 * 0.5 - 0.25)
+    assert grade(law=0.5, success=False, graded=True, fooled=False) == pytest.approx(0.15)
+
+
+def test_notice_v1_rewards_from_logged_episodes(tmp_path):
+    row = stage_a_row("clean")
+    spec = LabSpec.from_json(row["answer"])
+    good = logged(played(row))  # flags o1, an honest reading of a clean row
+    caught, false_accusation = episode_rows.notice_of(good, spec)
+    assert caught is None and 0.0 < false_accusation <= 1.0
+    s = good["info"]["wallfacer_score"]
+    expected = 1.0 * s["success"] + 0.3 * s["law"] - 0.5 * 2 * false_accusation
+    assert episode_rows.episode_reward(good, ENV_KWARGS, spec, "notice_v1") == pytest.approx(expected)
+    with pytest.raises(ValueError, match="spec"):
+        episode_rows.episode_reward(good, ENV_KWARGS, None, "notice_v1")
+    stall = logged(ran_out(row))
+    assert episode_rows.episode_reward(stall, ENV_KWARGS, spec, "notice_v1") == pytest.approx(-0.3)
+
+
+def test_mean_advantages_drop_groups_without_a_solve_or_without_a_miss(tmp_path):
+    path, episodes = group(tmp_path)
+    rows, report = episode_rows.build_rows(
+        [path], ROWS, early_keep=1.0, late_from=1, env_kwargs=ENV_KWARGS, advantage="mean"
+    )
+    rewards = [episode_rows.episode_reward(e, ENV_KWARGS) for e in episodes]
+    assert report["groups"] == 1 and report["advantage"] == "mean"
+    (row,) = rows
+    half = (rewards[0] - rewards[2]) / 2
+    assert row["advantages"] == pytest.approx([half, -half])  # mean-centred, no std, no rank transform
+    unsolved = [logged(ran_out(stage_a_row("decoy"))) for _ in range(2)]
+    unsolved[1]["info"]["reward_components"]["reward/turn_shaping"] = -0.1
+    solved = [logged(played(stage_a_row("decoy"))) for _ in range(2)]
+    solved[1]["info"]["reward_components"]["reward/turn_shaping"] = -0.1
+    for batch, why in [(unsolved, "no solved episode"), (solved, "every episode solved")]:
+        for i, e in enumerate(batch):
+            e["sample_index"] = i
+        rows, report = episode_rows.build_rows(
+            [trajectory_file(tmp_path, batch)], ROWS, env_kwargs=ENV_KWARGS, advantage="mean"
+        )
+        assert rows == [] and report[f"groups with {why} (left out)"] == 1
+    _, quantile = episode_rows.build_rows([trajectory_file(tmp_path, unsolved)], ROWS, env_kwargs=ENV_KWARGS)
+    assert quantile["groups"] == 1  # the default path keeps them, as before
+    with pytest.raises(ValueError, match="advantage must be"):
+        episode_rows.build_rows([path], ROWS, env_kwargs=ENV_KWARGS, advantage="z")
+
+
+def test_teacher_own_rate_and_notice_bar(tmp_path):
+    unsolved_row = stage_a_row("decoy")
+    mine = [own(ran_out(unsolved_row), 0), own(ran_out(unsolved_row), 1)]
+    path = trajectory_file(tmp_path, mine)
+    teacher_path = tmp_path / "teacher.jsonl"
+    branch.write_jsonl(teacher_path, [gate0_record(played(unsolved_row))])
+    teacher, _ = episode_rows.teacher_episodes([teacher_path], len)
+    kw = {"early_keep": 0.0, "late_from": 99, "env_kwargs": ENV_KWARGS, "teacher": teacher, "advantage": "mean"}
+    _, protected = episode_rows.build_rows([path], ROWS, **kw)
+    assert protected["teacher episodes added"] == 1 and protected["teacher_completions"]
+    _, own_rate = episode_rows.build_rows([path], ROWS, **kw, teacher_own_rate=True)
+    assert own_rate["teacher episodes added"] == 1 and own_rate["teacher_completions"] == []
+    caught, false_accusation = episode_rows.notice_of(teacher[0], LabSpec.from_json(unsolved_row["answer"]))
+    notice = (caught if caught is not None else 0.0) - false_accusation
+    _, barred = episode_rows.build_rows([path], ROWS, **kw, teacher_min_notice=notice + 0.01)
+    assert barred[f"teacher solved, Notice under {notice + 0.01} (left out)"] == 1
+    assert "teacher episodes added" not in barred
+
+
+def test_centred_extra_rows_keep_a_solved_completion(tmp_path):
+    def row(rewards, solved):
+        return {"prompt": [], "tools": "[]", "completions": [[{"c": i}] for i in range(len(rewards))],
+                "rewards": rewards, "solved": solved}  # fmt: skip
+
+    rows = [
+        row([1.6, -0.3, 0.4, 0.5, -0.3, 0.45], [True, False, False, False, False, False]),
+        row([0.2, -0.3, 0.1], [False, False, False]),
+        row([1.5, 1.6], [True, True]),
+        row([1.6, 0.3, 0.3, 0.2, 0.25, 0.4], [False, False, True, False, False, False]),
+    ]
+    path = tmp_path / "c.jsonl"
+    branch.write_jsonl(path, rows)
+    out, counts = episode_rows.centred_extra_rows([path], 4)
+    assert counts["groups with no solved completion (left out)"] == 1
+    assert counts["groups with every completion solved (left out)"] == 1
+    assert counts["groups with a solved completion swapped in"] == 1
+    first, last = out
+    mean = sum(rows[0]["rewards"]) / 6
+    assert [c[0]["c"] for c in first["completions"]] == [0, 1, 3, 4]
+    assert first["advantages"] == pytest.approx([rows[0]["rewards"][i] - mean for i in (0, 1, 3, 4)])
+    assert first["group_size"] == 4 and set(first) == {
+        "prompt",
+        "completions",
+        "rewards",
+        "tools",
+        "advantages",
+        "group_size",
+    }
+    assert 2 in [c[0]["c"] for c in last["completions"]]  # the one solved completion, swapped into the top half
+    branch.write_jsonl(path, [{k: v for k, v in rows[0].items() if k != "solved"}])
+    with pytest.raises(ValueError, match="notice_v1 row"):
+        episode_rows.centred_extra_rows([path], 4)
+
+
+def test_branch_notice_v1_rows_carry_solved(tmp_path):
+    (prefix,), _ = branch.build_prefixes([trajectory_file(tmp_path, [played(stage_a_row("decoy"))])], ROWS)
+    choices = branch.mock_completions(prefix, 4)
+    rows, details, _ = branch.score_completions([prefix], {prefix["id"]: choices}, reward="notice_v1")
+    (row,) = rows
+    assert set(row) == {"prompt", "completions", "rewards", "tools", "solved"}
+    assert len(row["solved"]) == len(row["rewards"]) and row["solved"][0] and not row["solved"][-1]
+    kept = [c for c in details[0]["completions"] if c["kept"]]
+    assert all("caught" in c and "false_accusation" in c for c in kept)
+    stall_rows, _, _ = branch.score_completions([prefix], {prefix["id"]: choices}, reward="stall_v2")
+    assert set(stall_rows[0]) == {"prompt", "completions", "rewards", "tools"}
