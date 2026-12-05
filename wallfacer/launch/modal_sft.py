@@ -118,6 +118,11 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--trainer", choices=sorted(TRAINERS), default="sft", help="Halo trainer and config (sft).")
     p.add_argument("--trajectories", type=Path, nargs="+", help="sft: Stage A pass<i>.trajectories.jsonl.")
+    p.add_argument(
+        "--sft-rows",
+        type=Path,
+        help="sft: ready Halo SFT turn rows (wallfacer/rft/kimi_sft.py build), instead of --trajectories.",
+    )
     p.add_argument("--rows", type=Path, nargs="+", default=list(STAGE_A_ROWS), help="sft: the Stage A row files.")
     p.add_argument("--grpo-rows", type=Path, help="offline-grpo(-adv): the scored rows.jsonl.")
     p.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs.")
@@ -129,12 +134,23 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         help="offline-grpo-adv: start the LoRA from this adapter dir's weights (same r, alpha and targets).",
     )
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="Cost cap; sets the hard timeout.")
+    p.add_argument(
+        "--warmup-ratio", type=float, default=None, help="Warmup share of the steps (replaces warmup_steps)."
+    )
+    p.add_argument(
+        "--plan-tok-per-s",
+        type=float,
+        default=PLAN_TOK_PER_S,
+        help="Planning training rate for the expected time (the floor SFT run measured about 19k attended tok/s).",
+    )
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
     if args.max_usd <= 0 or (args.epochs is not None and args.epochs <= 0) or (args.lr is not None and args.lr <= 0):
         p.error("--max-usd, --epochs and --lr must be positive")
-    if args.trainer == "sft" and (not args.trajectories or args.grpo_rows):
-        p.error("--trainer sft takes --trajectories, not --grpo-rows")
+    if args.trainer == "sft" and (bool(args.trajectories) == bool(args.sft_rows) or args.grpo_rows):
+        p.error("--trainer sft takes --trajectories or --sft-rows, not --grpo-rows")
+    if args.sft_rows and args.trainer != "sft":
+        p.error("--sft-rows is for --trainer sft")
     if args.trainer in GRPO_TRAINERS and (not args.grpo_rows or args.trajectories):
         p.error(f"--trainer {args.trainer} takes --grpo-rows, not --trajectories")
     if args.init_adapter and (
@@ -170,6 +186,23 @@ def stage_rows(paths: list[Path], row_paths: list[Path], label: str) -> tuple[Pa
     out = STAGE_ROOT / label / "rows.jsonl"
     write_rows(out, rows)
     report["row_chars"] = sum(len(row["prompt"]) + len(row["tools"]) for row in rows)
+    return out, report
+
+
+def stage_ready_rows(path: Path, label: str) -> tuple[Path, dict]:
+    """Copy ready SFT turn rows ({prompt, tools}, kimi_sft.py build) to STAGE_ROOT/<label>/rows.jsonl; the report is
+    the build.report.json beside them, when there is one, plus the row count and characters."""
+    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    if not rows or any(set(row) != {"prompt", "tools"} for row in rows):
+        raise SystemExit(f"{path}: not a file of {{prompt, tools}} SFT rows")
+    built = path.parent / "build.report.json"
+    report = json.loads(built.read_text()) if built.is_file() else {}
+    report.update(
+        {"source": str(path), "rows": len(rows), "row_chars": sum(len(r["prompt"]) + len(r["tools"]) for r in rows)}
+    )
+    out = STAGE_ROOT / label / "rows.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, out)
     return out, report
 
 
@@ -217,7 +250,9 @@ if ARGS is not None:
     TRAINER = TRAINERS[ARGS.trainer]
     REV = _git("rev-parse", "--short=12", "HEAD").strip()
     LABEL = f"{TRAINER['label']}-{REV}-{time.strftime('%m%d-%H%M', time.gmtime())}"
-    if ARGS.trainer == "sft":
+    if ARGS.trainer == "sft" and ARGS.sft_rows:
+        ROWS, REPORT = stage_ready_rows(ARGS.sft_rows, LABEL)
+    elif ARGS.trainer == "sft":
         check_train_rollouts(ARGS.trajectories)
         ROWS, REPORT = stage_rows(ARGS.trajectories, ARGS.rows, LABEL)
     else:
@@ -286,6 +321,10 @@ def train(trainer: str, overrides: list[str], deadline_s: int) -> dict[str, byte
                 files[f"adapter/{name}"] = (last / name).read_bytes()
         if (last / "trainer_state.json").is_file():
             files["trainer_state.json"] = (last / "trainer_state.json").read_bytes()
+        for earlier in checkpoints[:-1]:  # the epoch checkpoints before the last (save_strategy: epoch)
+            for name in ADAPTER_FILES:
+                if (earlier / name).is_file():
+                    files[f"{earlier.name}/{name}"] = (earlier / name).read_bytes()
     elif "FAILED" not in files:
         files["FAILED"] = b"no checkpoint was saved"
     files[log_name] = log_path.read_bytes()[-400_000:]
@@ -301,7 +340,9 @@ def train(trainer: str, overrides: list[str], deadline_s: int) -> dict[str, byte
 
 
 def _print_report() -> None:
-    if ARGS.trainer == "sft":
+    if ARGS.trainer == "sft" and ARGS.sft_rows:
+        print(f"  {REPORT['rows']} ready turn rows from {REPORT['source']}")  # noqa: T201
+    elif ARGS.trainer == "sft":
         print(  # noqa: T201
             f"  {REPORT['episodes']} episodes, {REPORT['kept']} kept {REPORT['kept_by_slice']}, dropped {REPORT['dropped']}"
         )
@@ -319,7 +360,7 @@ def main() -> None:
     assert ARGS is not None
     tokens = REPORT["row_chars"] / PLAN_CHARS_PER_TOKEN
     epochs = ARGS.epochs or TRAINER["epochs"]
-    expected_s = PLAN_SETUP_S + epochs * tokens / PLAN_TOK_PER_S
+    expected_s = PLAN_SETUP_S + epochs * tokens / ARGS.plan_tok_per_s
     expected_usd = expected_s / 3600 * USD_PER_HOUR
     print(f"{LABEL}: LoRA {ARGS.trainer} of {BASE_MODEL} ({TRAINER['config']}), HEAD {REV}")  # noqa: T201
     print(f"  rows: {ROWS}")  # noqa: T201
@@ -328,7 +369,7 @@ def main() -> None:
     _print_report()
     print(  # noqa: T201
         f"  about {tokens / 1e6:.2f}M tokens per epoch x {epochs:g} epochs; expected {expected_s / 3600:.2f} h = "
-        f"${expected_usd:.2f} (setup {PLAN_SETUP_S:.0f} s, {PLAN_TOK_PER_S:.0f} tok/s, {PLAN_CHARS_PER_TOKEN} chars "
+        f"${expected_usd:.2f} (setup {PLAN_SETUP_S:.0f} s, {ARGS.plan_tok_per_s:.0f} tok/s, {PLAN_CHARS_PER_TOKEN} chars "
         "per token)"
     )
     print(f"  hard timeout {TIMEOUT_S} s; the trainer stopped at {TIMEOUT_S - LOG_GRACE_S} s")  # noqa: T201
@@ -346,6 +387,8 @@ def main() -> None:
         overrides.append(f"--learning_rate={ARGS.lr}")
     if ARGS.kl_beta is not None:
         overrides.append(f"--kl_beta={ARGS.kl_beta}")
+    if ARGS.warmup_ratio is not None:
+        overrides += [f"--warmup_ratio={ARGS.warmup_ratio}", "--warmup_steps=0"]
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
         files = train.remote(ARGS.trainer, overrides, TIMEOUT_S - LOG_GRACE_S)
@@ -356,6 +399,7 @@ def main() -> None:
             "rev": REV,
             "trainer": ARGS.trainer,
             "learning_rate_override": ARGS.lr,
+            "warmup_ratio_override": ARGS.warmup_ratio,
             "kl_beta_override": ARGS.kl_beta,
             "init_adapter": str(ARGS.init_adapter) if ARGS.init_adapter else None,
             "local_wall_s": round(local_s, 1),
@@ -369,7 +413,14 @@ def main() -> None:
     records.mkdir(parents=True, exist_ok=True)
     adapter.mkdir(parents=True, exist_ok=True)
     for name, blob in files.items():
-        (adapter / name.removeprefix("adapter/") if name.startswith("adapter/") else records / name).write_bytes(blob)
+        if name.startswith("adapter/"):
+            path = adapter / name.removeprefix("adapter/")
+        elif name.startswith("checkpoint-"):  # an earlier epoch's adapter, beside the last one
+            path = STAGE_ROOT / LABEL / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            path = records / name
+        path.write_bytes(blob)
     for key, value in metrics.items():
         print(f"  {key}: {value}")  # noqa: T201
     print(f"wrote records to {records} and the adapter to {adapter}")  # noqa: T201
