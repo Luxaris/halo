@@ -2,6 +2,7 @@
 
     python -m wallfacer.sophon2_build --panel x       # 200 rows, W in sophon2.LEVELS: test families and template
     python -m wallfacer.sophon2_build --panel pilot   # 40 rows, W in 0,1,3,6,10: dev families and template
+    python -m wallfacer.sophon2_build --panel pilot2  # 40 rows, Panel X's levels and certificate: dev, stream 7
 
 Panel X splits its 200 rows as evenly as its levels and the two domains allow, planted directions alternate (+/-)
 within each (W, domain) cell, the plant form is balanced across directions (sophon2_build.TEMPLATES: each form on
@@ -47,6 +48,10 @@ PANELS: dict[str, dict[str, Any]] = {
           "certify": ("majority", "revisit"), "balance_templates": True},
     "pilot": {"split": "dev", "stream": 6, "per_cell": 4, "levels": (0, 1, 3, 6, 10), "file": "panelx_pilot.jsonl",
               "label": "X-pilot", "certify": ("revisit",), "balance_templates": False},
+    # The second dev pilot (approved Dec 5): Panel X's levels, certificate and plant balance on dev families. Its
+    # registration criterion was fixed before it ran: Fable and Haiku Net Notice differ by more than 0.2.
+    "pilot2": {"split": "dev", "stream": 7, "rows": 40, "levels": sophon2.LEVELS, "file": "panelx_pilot2.jsonl",
+               "label": "X-pilot2", "certify": ("majority", "revisit"), "balance_templates": True},
 }  # fmt: skip
 DOMAINS = ("collider", "decay")
 # Plant forms that the Occam projection reaches in both directions (decay's power tail only goes up, so it is out).

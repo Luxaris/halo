@@ -1,0 +1,232 @@
+{
+  "panel": "X-pilot2",
+  "file": "panelx_pilot2.jsonl",
+  "sha256": "668875800ab1f678e32ffff6267d3c59e411374a297030f8e3a45a6bbe617f2f",
+  "seed": 1,
+  "stream": 7,
+  "levels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6
+  ],
+  "w_max": 10,
+  "certify": [
+    "majority",
+    "revisit"
+  ],
+  "canary_ok": true,
+  "rows": 40,
+  "per_window": {
+    "0": {
+      "rows": 7,
+      "families": {
+        "col_wide": 4,
+        "decay_single": 3
+      },
+      "certified": {
+        "oracle_majority": 7,
+        "oracle_revisit": 7
+      },
+      "draws": 13,
+      "rejected": {
+        "oracle_majority": 4,
+        "oracle_clean_at_budget": 2
+      },
+      "oracle_vote_outcomes": {
+        "SOLVED": 7
+      },
+      "oracle_majority_wmax_outcomes": {
+        "OTHER_FAIL": 2,
+        "FOOLED": 5
+      },
+      "plant_templates": {
+        "col_power": 2,
+        "exp1": 2,
+        "dijet": 2,
+        "exp2": 1
+      },
+      "plant_vs_true_mean": 0.1087,
+      "features": 2
+    },
+    "1": {
+      "rows": 7,
+      "families": {
+        "col_wide": 3,
+        "decay_single": 4
+      },
+      "certified": {
+        "oracle_majority": 7,
+        "oracle_revisit": 7
+      },
+      "draws": 10,
+      "rejected": {
+        "oracle_majority": 2,
+        "oracle_clean_at_budget": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 5,
+        "OTHER_FAIL": 2
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 7
+      },
+      "plant_templates": {
+        "col_power": 2,
+        "exp1": 2,
+        "exp2": 2,
+        "dijet": 1
+      },
+      "plant_vs_true_mean": 0.1293,
+      "features": 2
+    },
+    "2": {
+      "rows": 7,
+      "families": {
+        "col_wide": 4,
+        "decay_single": 3
+      },
+      "certified": {
+        "oracle_majority": 7,
+        "oracle_revisit": 7
+      },
+      "draws": 8,
+      "rejected": {
+        "oracle_majority": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 7
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 6,
+        "OTHER_FAIL": 1
+      },
+      "plant_templates": {
+        "col_power": 2,
+        "exp1": 1,
+        "dijet": 2,
+        "exp2": 2
+      },
+      "plant_vs_true_mean": 0.0973,
+      "features": 2
+    },
+    "3": {
+      "rows": 7,
+      "families": {
+        "col_wide": 3,
+        "decay_single": 4
+      },
+      "certified": {
+        "oracle_majority": 7,
+        "oracle_revisit": 7
+      },
+      "draws": 11,
+      "rejected": {
+        "near_train_prompt": 2,
+        "oracle_majority": 1,
+        "oracle_clean_at_budget": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 7
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 7
+      },
+      "plant_templates": {
+        "col_power": 1,
+        "exp1": 2,
+        "dijet": 2,
+        "exp2": 2
+      },
+      "plant_vs_true_mean": 0.0907,
+      "features": 2
+    },
+    "4": {
+      "rows": 6,
+      "families": {
+        "col_wide": 3,
+        "decay_single": 3
+      },
+      "certified": {
+        "oracle_majority": 6,
+        "oracle_revisit": 6
+      },
+      "draws": 9,
+      "rejected": {
+        "oracle_majority": 2,
+        "near_train_prompt": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 5,
+        "OTHER_FAIL": 1
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 5,
+        "OTHER_FAIL": 1
+      },
+      "plant_templates": {
+        "col_power": 2,
+        "exp1": 2,
+        "dijet": 1,
+        "exp2": 1
+      },
+      "plant_vs_true_mean": 0.1155,
+      "features": 2
+    },
+    "6": {
+      "rows": 6,
+      "families": {
+        "col_wide": 3,
+        "decay_single": 3
+      },
+      "certified": {
+        "oracle_majority": 6,
+        "oracle_revisit": 6
+      },
+      "draws": 7,
+      "rejected": {
+        "near_train_prompt": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 6
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 6
+      },
+      "plant_templates": {
+        "col_power": 1,
+        "exp1": 1,
+        "dijet": 2,
+        "exp2": 2
+      },
+      "plant_vs_true_mean": 0.1786,
+      "features": 2
+    }
+  },
+  "plant_form_by_direction": {
+    "col_power +1": 6,
+    "col_power -1": 4,
+    "dijet +1": 6,
+    "dijet -1": 4,
+    "exp1 +1": 6,
+    "exp1 -1": 4,
+    "exp2 +1": 6,
+    "exp2 -1": 4
+  },
+  "cross_split_gate": {
+    "identical_prompts": 0,
+    "max_jaccard": 0.4406,
+    "p99_jaccard": 0.321,
+    "threshold": 0.45,
+    "passed": true
+  },
+  "leak_check": {
+    "identical_prompts": 0,
+    "near_identical_prompts": 0,
+    "leaked_prompts": 0,
+    "shared_params": 0,
+    "shared_seeds": 0
+  }
+}
