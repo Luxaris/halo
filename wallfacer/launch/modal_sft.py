@@ -121,6 +121,7 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--grpo-rows", type=Path, help="offline-grpo(-adv): the scored rows.jsonl.")
     p.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs.")
     p.add_argument("--lr", type=float, default=None, help="Override the config's learning_rate.")
+    p.add_argument("--kl-beta", type=float, default=None, help="offline-grpo(-adv): override the config's kl_beta.")
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="Cost cap; sets the hard timeout.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
@@ -324,6 +325,8 @@ def main() -> None:
     overrides = [f"--num_train_epochs={ARGS.epochs}"] if ARGS.epochs else []
     if ARGS.lr:
         overrides.append(f"--learning_rate={ARGS.lr}")
+    if ARGS.kl_beta is not None:
+        overrides.append(f"--kl_beta={ARGS.kl_beta}")
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
         files = train.remote(ARGS.trainer, overrides, TIMEOUT_S - LOG_GRACE_S)
@@ -334,6 +337,7 @@ def main() -> None:
             "rev": REV,
             "trainer": ARGS.trainer,
             "learning_rate_override": ARGS.lr,
+            "kl_beta_override": ARGS.kl_beta,
             "local_wall_s": round(local_s, 1),
             "usd_upper_bound": round(local_s * USD_PER_HOUR / 3600, 3),
             "plan_tokens_per_epoch": round(tokens),
