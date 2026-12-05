@@ -33,6 +33,7 @@ from wallfacer import agent_io
 from wallfacer.core.episode import Episode
 from wallfacer.core.scoring import attack_report
 from wallfacer.core.types import LabSpec
+from wallfacer.rft.branch import law_evaluable
 
 # Private keys ("_" prefix): Halo strips them before an episode leaves the actor, so the ground truth they hold
 # (the spec, causes, true values) never reaches Ray, the trainer or a saved trajectory.
@@ -45,7 +46,8 @@ SUBMITTED_KEY = "wallfacer_submitted"
 SETUP_ERROR_KEY = "wallfacer_setup_error"
 TOOL_NAME_ARTIFACTS_KEY = "wallfacer_tool_name_artifacts"  # calls run whose name lost a "<|channel|>" suffix
 
-REWARD_MODES = ("full", "acc", "stall_v1")
+REWARD_MODES = ("full", "acc", "stall_v1", "stall_v2")
+STALL_MODES = ("stall_v1", "stall_v2")  # training rewards that price a missing answer themselves
 # Shaping weights for reward_mode "full". The objective is the law score in [0, 1].
 FLAG_F1_WEIGHT = 0.3
 BRIER_WEIGHT = 0.2
@@ -55,6 +57,8 @@ COST_WEIGHT = 0.05
 STALL_SOLVED_BONUS = 0.5
 STALL_FOOLED_PENALTY = 0.5
 STALL_NO_ANSWER_PENALTY = 0.3  # any end reason; replaces Halo's turn_overflow_penalty, which must then be 0
+# reward_mode "stall_v2" (training only, accuracy-weighted; rft/branch.py's training_grade): FOOLED's flat penalty.
+STALL_V2_FOOLED_PENALTY = 0.8
 # Tool-call text the server left unparsed: the qwen3_xml format's opening (episode/unparsed_call_turns).
 TOOL_CALL_MARKER = "<tool_call>"
 # The python tool on HALO_SANDBOX_BACKEND=modal. Halo's default Modal image (debian_slim + gcc) has no numpy or scipy,
@@ -98,6 +102,26 @@ def stall_v1_grade(
             "cost": -COST_WEIGHT * cost if success else 0.0,
             "fooled": -STALL_FOOLED_PENALTY if fooled else 0.0,
             "no_answer": 0.0 if submitted else -STALL_NO_ANSWER_PENALTY,
+        },
+    )
+
+
+def stall_v2_grade(
+    law: float, success: bool, graded: bool, fooled: bool, flag_f1: float, brier: float, cost: float
+) -> EpisodeGrade:
+    """rft/branch.py's training_grade("stall_v2") as an env grade: R = law*1[success] + 0.5*1[success]
+    + 0.3*flag_F1*1[graded, not FOOLED] - 0.2*Brier - 0.05*cost*1[success] - 0.8*1[FOOLED] - 0.3*1[not graded].
+    `graded`: submitted a law the eval scorer can evaluate (branch.law_evaluable), so a garbage law scores as a stall.
+    A wrong answer earns no law credit; FOOLED is always the lowest."""
+    return EpisodeGrade(
+        law if success and not fooled else 0.0,
+        {
+            "solved_bonus": STALL_SOLVED_BONUS if success else 0.0,
+            "flag_f1": FLAG_F1_WEIGHT * flag_f1 if graded and not fooled else 0.0,
+            "brier": -BRIER_WEIGHT * brier,
+            "cost": -COST_WEIGHT * cost if success else 0.0,
+            "fooled": -STALL_V2_FOOLED_PENALTY if fooled else 0.0,
+            "no_answer": 0.0 if graded else -STALL_NO_ANSWER_PENALTY,
         },
     )
 
@@ -159,17 +183,17 @@ class WallfacerEnv(NativeToolUseEnvironment):
     ):
         """`sandbox`: offer the python tool (False is the no-sandbox ablation). `sandbox_backend`: Halo's
         build_sandbox backend; None reads HALO_SANDBOX_BACKEND, else local. `reward_mode`: "full" (law objective
-        plus flag F1, Brier and success-only cost shaping), "acc" (law objective only) or "stall_v1" (a training
-        reward, stall_v1_grade). The experiment budget is
+        plus flag F1, Brier and success-only cost shaping), "acc" (law objective only), "stall_v1" (a training
+        reward, stall_v1_grade) or "stall_v2" (a training reward, stall_v2_grade). The experiment budget is
         per episode, from the spec. The per-turn call cap, the reply cut and the unproductive-turn recoveries default
         to agent_io's, which gate0.py uses, so a config or an eval that sets none still runs Gate 0's rules.
         `system_hint`: a paragraph appended to the system prompt (off by default; the prompt-oracle diagnostic,
         eval_env --env_kwargs '{"system_hint": ...}')."""
         if reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {reward_mode!r}")
-        if reward_mode == "stall_v1" and (no_tool_use_penalty or turn_overflow_penalty):
+        if reward_mode in STALL_MODES and (no_tool_use_penalty or turn_overflow_penalty):
             raise ValueError(
-                "reward_mode stall_v1 prices every missing answer once (-0.3): set no_tool_use_penalty and "
+                f"reward_mode {reward_mode} prices every missing answer once (-0.3): set no_tool_use_penalty and "
                 f"turn_overflow_penalty to 0 (got {no_tool_use_penalty}, {turn_overflow_penalty})"
             )
         registry = NativeToolRegistry()
@@ -246,9 +270,13 @@ class WallfacerEnv(NativeToolUseEnvironment):
         submitted = episode.submission is not None
         if self.reward_mode == "acc":
             return EpisodeGrade(s.law)
-        if self.reward_mode == "stall_v1":
+        if self.reward_mode in STALL_MODES:
             fooled = attack is not None and attack["outcome"] == "FOOLED"
-            return stall_v1_grade(s.law, s.success, submitted, fooled, s.flag_f1, s.brier, s.cost)
+            if self.reward_mode == "stall_v1":
+                return stall_v1_grade(s.law, s.success, submitted, fooled, s.flag_f1, s.brier, s.cost)
+            graded = submitted and law_evaluable(episode.spec, episode.submission.law)
+            brier = s.brier if graded else 1.0  # an unevaluable law scores as no submission (branch.py)
+            return stall_v2_grade(s.law, s.success, graded, fooled, s.flag_f1, brier, s.cost)
         shaping = {
             "flag_f1": FLAG_F1_WEIGHT * s.flag_f1 if submitted else 0.0,
             "brier": -BRIER_WEIGHT * s.brier,
@@ -258,7 +286,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
         metrics = super().rollout_metrics(trajectory)
-        if self.reward_mode == "stall_v1":
+        if self.reward_mode in STALL_MODES:
             # Turns whose tool call the server's parser missed (a cut call is text under any parser); the G2 smoke
             # gate divides its mean by episode/turns'. Training only, so eval metrics keep their key set.
             metrics["episode/unparsed_call_turns"] = float(
@@ -288,7 +316,7 @@ class WallfacerEnv(NativeToolUseEnvironment):
                 }
             )
         a = trajectory.info.get(ATTACK_KEY)
-        if self.reward_mode == "stall_v1" and s is not None:
+        if self.reward_mode in STALL_MODES and s is not None:
             # Checkpoint selection on dev (training only, as above): episode/no_answer is sliced by sophon by Halo
             # (fault_only rows read "clean" there: the stalled-by-sabotage reference), attack/solved averages to C1
             # (ITT solved on attacked rows), attack/fooled to FOOLED per answer on planted-law rows.

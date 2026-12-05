@@ -4,7 +4,8 @@
 #   bash wallfacer/launch/job_train.sh CONFIG OUTPUT_DIR SERVER_URL DATA_SRC
 #
 # 1. installs tilelang 0.1.16 on the image's Python, keeping its torch, triton, NCCL and cuBLAS (see below);
-# 2. builds the save_to_disk dataset the config names (/wfdata/wallfacer-env) from DATA_SRC/{train,dev}.jsonl;
+# 2. builds the save_to_disk dataset the config names (/wfdata/wallfacer-env) from DATA_SRC/{train,dev}.jsonl, or
+#    with WF_TRAIN_FILE and WF_TRAIN_SHA256 set, from that file of fresh train rows and DATA_SRC/dev.jsonl;
 # 3. waits for the vLLM server's /health (a 35B load takes 10 to 20 min; the trainer's own probe gives up at 180 s);
 # 4. runs wallfacer/train.py with --rollout_server_url=SERVER_URL and --output_dir=OUTPUT_DIR.
 # On exit, if WF_SERVER_JOB names the HF server job (namespace/id), it cancels that job so the server stops billing
@@ -39,7 +40,9 @@ after=$(python -c "$pinned")
 [[ $before == "$after" ]] || { echo "tilelang install changed the image: $before -> $after" >&2; exit 1; }
 python -c 'import tilelang; print("tilelang", tilelang.__version__)'
 
-python wallfacer/launch/prepare_data.py --src "$data_src" --out /wfdata/wallfacer-env
+fresh=()
+[[ -n "${WF_TRAIN_FILE:-}" ]] && fresh=(--train-file "$WF_TRAIN_FILE" --train-sha256 "${WF_TRAIN_SHA256:?set WF_TRAIN_SHA256}")
+python wallfacer/launch/prepare_data.py --src "$data_src" --out /wfdata/wallfacer-env "${fresh[@]}"
 
 echo "waiting for $server_url/health"
 python -c 'import sys, time, urllib.request

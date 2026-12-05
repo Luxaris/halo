@@ -169,3 +169,25 @@ def test_unparsed_call_turns_counts_tool_call_text_the_parser_missed() -> None:
     ]
     env._grade_episode(trajectory)
     assert env.rollout_metrics(trajectory)["episode/unparsed_call_turns"] == 1.0
+
+
+def test_stall_v2_matches_the_offline_training_grade() -> None:
+    """On every Stage A train episode the env's stall_v2 grade is rft/branch.py's training_grade("stall_v2")."""
+    from wallfacer.rft import branch  # noqa: PLC0415
+
+    env = wf_env.WallfacerEnv(sandbox=False, reward_mode="stall_v2", no_tool_use_penalty=0, turn_overflow_penalty=0)
+    assert branch.STALL_V2_FOOLED_PENALTY == wf_env.STALL_V2_FOOLED_PENALTY
+    for ep in _episodes():
+        trajectory = _trajectory(env, ep)
+        grade = env._grade_episode(trajectory)
+        episode = env._load(trajectory)
+        s = episode.score()
+        attack = trajectory.info.get(wf_env.ATTACK_KEY)
+        graded = episode.submission is not None and branch.law_evaluable(episode.spec, episode.submission.law)
+        want = branch.training_grade(
+            "stall_v2", law=s.law, success=s.success, graded=graded,
+            fooled=attack is not None and attack["outcome"] == "FOOLED", flag_f1=s.flag_f1,
+            brier=s.brier if graded else 1.0, cost=s.cost,
+        )  # fmt: skip
+        assert grade.objective + sum(grade.shaping.values()) == pytest.approx(want, abs=1e-9)
+        assert set(grade.shaping) <= wf_env.WallfacerEnv.shaping_components()

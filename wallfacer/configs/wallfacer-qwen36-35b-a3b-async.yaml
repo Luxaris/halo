@@ -1,0 +1,131 @@
+# WF-Async (WINPLAN section 4, Amendment 4): online async env-GRPO from WF-1 on 2 Brev 1x H200 VMs (trainer + vLLM
+# rollout server, NCCL weight sync over the private network). Fresh hard train rows (the WF-Async seed range, collider
+# or multi-parameter laws) through WF_TRAIN_FILE; G=8, reward stall_v2, kl beta 0, lr 5e-6. The smoke and the full run
+# are one run of this config: the smoke verdict is read at the $20 mark, the run continues to the full cap on a pass.
+# Warm start from WF-1 (Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi) via WF_INIT_ADAPTER. No in-run dev eval:
+# dev seed 0 and H run afterwards. Launcher: wallfacer/launch/brev/async_grpo.sh.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja  # the server serves the same file
+force_chat_template: true
+attn_implementation: flash_attention_2
+# No output_router_logits (moe_balancing: none below): the aux loss is inert under the policy-gradient objective.
+# train_on_sampled_tokens (default on) needs the server flag --return-tokens-as-token-ids.
+
+# --- Parallelism (1 trainer GPU, no EP) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA (r=64, attention projections only; expert projections would need EP grouped adapters) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Environment (wallfacer/env.py) ---
+# No reasoning_effort: Gate 0 sent none to OpenRouter, and with it unset the template states no effort line.
+environment_type: wallfacer
+max_turns: 12
+environment_kwargs:
+  sandbox: true              # python tool through Halo's build_sandbox (HALO_SANDBOX_BACKEND, default local)
+  reward_mode: stall_v2      # env.stall_v2_grade (= rft/branch.py training_grade "stall_v2")
+  max_length_cutoff_recoveries: 2
+  no_tool_use_penalty: 0
+  turn_overflow_penalty: 0
+  length_cutoff_penalty: 0.05
+  tool_error_penalty: 0.05
+
+# --- Rewards ---
+rewards:
+  - source: environment
+
+# --- Ray workers and the vLLM server ---
+# 16 async actors x 4 episodes each: 64 actors (each a Ray worker process with host-sized thread pools) ran the
+# HF Jobs container out of tasks in smoke gsmoke-dcd6a6d90dbb-1203-2153. Episodes in flight are set by the next line.
+rollout_actor_budget: 16
+max_concurrent_rollouts: 64   # >= eval_rollout_batch_size: the eval round fits one wave
+rollout_server_url: "http://localhost:8000"
+rollout_group_port: 51216
+rollout_connection_timeout: 180.0
+request_timeout: 300.0        # per turn
+max_retries: 1                # (1 + max_retries) x request_timeout fits inside episode_timeout
+episode_timeout: 900
+
+# --- Rollout generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_stop_tokens: ["<|im_start|>"]
+rollout_max_tokens: 4096                # per turn, as Gate 0's --max-tokens
+rollout_max_answer_tokens: 1024
+rollout_max_episode_tokens: 24000
+enable_prefetch: true
+
+# --- Dataset ---
+# Rows {prompt, answer, domain, family, sophon, split} from wallfacer/generate.py, as the save_to_disk DatasetDict
+# wallfacer/launch/prepare_data.py builds before training: "train" is train.jsonl and "test" is dev.jsonl (the
+# in-training eval; test.jsonl never ships to a training job and stays held out for wallfacer/eval.py). Halo reads a
+# local .jsonl as a single split, hence the directory. HF Jobs and the Brev compose both build it at this path.
+dataset:
+- /wfdata/wallfacer-env
+answer_field: answer
+context_fields: [domain, sophon]
+max_prompt_length: null
+
+# --- GRPO objective (as the base recipe) ---
+num_generations: 8
+use_chunked_grpo_logprobs: true  # ~248k vocab
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.95
+isr_geo_band_max: 1.05
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.05
+skip_update_masked_frac: 0.4
+early_stop_on_skipped_updates: true
+scale_rewards_std_floor: 0.2
+num_generations_eval: 1
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+packed_microbatch_tokens: 12288
+per_device_eval_batch_size: 1
+eval_rollout_batch_size: 64
+gradient_accumulation_steps: 64   # 64 episodes = 8 prompts x 8 generations per step
+max_steps: 16                     # 16 x 8 prompts; the cost cap stops it earlier
+learning_rate: 5.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 1
+
+# --- Optimization ---
+moe_balancing: none          # bias_update would diverge trainer and vLLM routing (the bias is never synced)
+gradient_checkpointing_kwargs:
+  use_reentrant: true        # a MoE runs reentrant gradient checkpointing
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: checkpoints/wallfacer-qwen36-35b-a3b-async   # the launcher appends the run's own
+save_steps: 2
+save_total_limit: 3
+save_only_model: false     # keep optimizer state so a preempted run resumes
+
+# --- Eval (dev split) ---
+eval_strategy: "no"
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+log_phase_times: true
+save_completions: true
+report_to: none            # metrics go to WF_METRICS_JSONL (wallfacer/train.py)
