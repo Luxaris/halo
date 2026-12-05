@@ -28,13 +28,13 @@ track: "ft-hf"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: ["white-circle", "modal", "openrouter"]
+partner_tracks: ["white-circle", "modal", "openrouter", "nebius", "baseten"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "Wallfacer: RL-training a scientist agent to recover physical laws from adversarially corrupted experiments"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Wallfacer is a new Halo environment (wallfacer/env.py, run through Halo's eval_env) in which a model works as an experimental scientist: it runs experiments on a simulated lab through tool calls, analyses the readings in a Python sandbox and submits the law that maps the inputs to the response. Some labs are adversarially corrupted (a biased instrument, a decoy factor, a mole that plants a false law), so the agent has to notice when its data lies. We post-trained Qwen/Qwen3.6-35B-A3B with a rank-64 attention LoRA using Halo's offline GRPO trainer, with per-turn advantages taken from whole scored episodes (wallfacer/rft/episode_rows.py, wallfacer/rft/offline_grpo_adv.py, which patches Halo's row tokenizer at runtime). The rows are train-split episodes of the model's own rollouts plus 44 solved episodes from Kimi K3.1-Pro as a teacher. The eval_command scores success on Panel T, a frozen 200-row test panel, with the same served-model path for the base model and ours. Halo's trainers and eval code are unchanged; the work lives under wallfacer/."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml"       # ONE command that reproduces your result
+  config: "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 57     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -102,14 +102,14 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "https://huggingface.co/Von-Neumann/wallfacer-qwen3.6-35b-a3b-rft-floor-lora"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: "https://huggingface.co/datasets/Von-Neumann/wallfacer-rft-floor-sft"           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "wallfacer/rft/to_sft.py"      # path of the code that generated it
-  generated_with: ["modal: Qwen/Qwen3.6-35B-A3B"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  recipe: "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml"            # path of the Halo config you trained with
+  command: "PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows"           # where your FULL training dataset is, on HuggingFace
+  dataset_code: "wallfacer/rft/episode_rows.py"      # path of the code that generated it
+  generated_with: ["modal: Qwen/Qwen3.6-35B-A3B", "nebius: moonshotai/Kimi-K3.1-Pro"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "python -m wallfacer.eval --model Qwen/Qwen3.6-35B-A3B --seed 0 --dataset Von-Neumann/wallfacer-sophon --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml --max_workers 96"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/Von-Neumann/wallfacer-sophon"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -149,7 +149,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://github.com/whitecircle/halo (trainers, eval_env, images; base_commit above)", "moonshotai/Kimi-K3.1-Pro outputs served by Nebius Token Factory (44 teacher episodes in the training rows, under the Kimi K3.1-Pro License)"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -158,7 +158,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents: [{name: "omp", model: "anthropic/claude-opus-5-5"}]   # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+limitations: "run.minutes is W3's measured training time on Modal (3,376 s on 1 H200) with TileLang installed; the judges' path runs Halo's fallback kernel without it and its time is not measured yet."           # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

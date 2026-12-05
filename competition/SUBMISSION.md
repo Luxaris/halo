@@ -9,13 +9,22 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: Qwen/Qwen3.6-35B-A3B
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: white-circle, modal, openrouter
+- Best-use tracks: white-circle, modal, openrouter, nebius, baseten
 - Team lead: @Luxaris
 - Branch of the public fork that holds the final code: work
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Wallfacer is a new Halo environment (`wallfacer/env.py`, run through Halo's `eval_env`) in which a model works as an
+experimental scientist: it runs experiments on a simulated lab through tool calls, analyses the readings in a Python
+sandbox and submits the law that maps the inputs to the response. Some labs are adversarially corrupted (a biased
+instrument, a decoy factor, a mole that plants a false law), so the agent has to notice when its data lies. We
+post-trained Qwen/Qwen3.6-35B-A3B with a rank-64 attention LoRA
+([Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi))
+using Halo's offline GRPO trainer, with per-turn advantages taken from whole scored episodes
+(`wallfacer/rft/episode_rows.py`, and `wallfacer/rft/offline_grpo_adv.py`, which patches Halo's row tokenizer at
+runtime). The rows are train-split episodes of the model's own rollouts plus 44 solved episodes from Kimi K3.1-Pro as a
+teacher. Halo's trainers and eval code are unchanged; the work lives under `wallfacer/`.
 
 ## Result
 
@@ -25,10 +34,14 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+One H200; 57 minutes as measured on Modal. The config reads the training rows from
+[Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows)
+(built by `wallfacer/rft/episode_rows.py`). `PYTHONPATH=.` lets the trainer import `wallfacer/` from the checkout
+root. Nothing is installed: our measured run had TileLang in the image, and without it the checkout's Halo uses its
+own fallback kernel (`halo/kernels/gated_delta_backward.py`), whose run time we have not measured.
 
 ### Evaluation (`finetune.eval_command`)
 
@@ -48,7 +61,7 @@ token is needed once the model and datasets are public.
 
    ```bash
      --enable-lora --max-lora-rank 64 \
-     --lora-modules Von-Neumann/wallfacer-qwen3.6-35b-a3b-rft-floor-lora=Von-Neumann/wallfacer-qwen3.6-35b-a3b-rft-floor-lora
+     --lora-modules Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi=Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi
    ```
 
 2. Score, once per seed (0, 1, 2). `--model` is the name the server serves: the base model's Hub id or the adapter's.
@@ -70,11 +83,13 @@ token is needed once the model and datasets are public.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- [whitecircle/halo](https://github.com/whitecircle/halo) at the base commit: trainers, `eval_env`, images.
+- Outputs of moonshotai/Kimi-K3.1-Pro, served by Nebius Token Factory: 44 teacher episodes in the training rows, used
+  under the Kimi K3.1-Pro License.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- The run time above is from a run with TileLang installed; the judges' path without it is not measured yet.
 
 ## Acknowledgment
 
