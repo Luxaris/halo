@@ -12,7 +12,7 @@ uploads its log and outputs to runs/<label>/outputs/<role>/. --go refuses an unc
 - eval: `serve` (h200, Halo's vLLM image) runs the entry's vLLM launch line from the checkout root, the adapter
   served by its Hub id (`--lora-modules <id>=<id>`; --fallback: `hf download` of the adapter to a local dir, still
   served under the Hub id). `eval-client` (--client-flavor, Halo's hopper image) runs the eval_command with only
-  VLLM_SERVER_URL set, on 10 dev rows, then cancels the server. Both jobs end by --max-usd (default $3.5: 35 min).
+  VLLM_SERVER_URL set, on 10 dev rows, then cancels the server. Both jobs end by --max-usd (default $5: 30 min).
 - train: one h200 job (hopper image) runs the entry's run.command with --max_steps=1 --report_to=none, without
   installing tilelang (the checkout's Halo falls back to halo/kernels/gated_delta_backward.py). Default cap $3
   (36 min). The rows dataset is private until published, so both smokes pass HF_TOKEN; the judges' run will not.
@@ -166,12 +166,12 @@ def main(argv: list[str]) -> None:
     e = sub.add_parser("eval", help="The eval_command against the entry's vLLM line, 10 dev rows.")
     e.add_argument("--model", choices=("lora", "base"), default="lora")
     e.add_argument("--fallback", action="store_true", help="Serve the adapter from an `hf download` dir.")
-    # HF placed the h200's network group where neither cpu-xl nor cpu-upgrade was offered (Dec 4); a small GPU
-    # flavor in the same region runs the client (it uses only CPU).
-    clients = ("l4x1", "l40sx1", "rtx-pro-6000", "cpu-upgrade", "cpu-xl")
-    e.add_argument("--client-flavor", choices=clients, default="l4x1")
+    # HF placed the h200's network group where only h200 was offered to join it (Dec 4: cpu-xl, cpu-upgrade, l4x1,
+    # l40sx1 and rtx-pro-6000 all refused), so the client, which uses only CPU, runs on a second h200.
+    clients = ("h200", "l4x1", "l40sx1", "rtx-pro-6000", "cpu-upgrade", "cpu-xl")
+    e.add_argument("--client-flavor", choices=clients, default="h200")
     t = sub.add_parser("train", help="The run.command for one optimizer step.")
-    for s, cap in ((e, 3.5), (t, 3.0)):
+    for s, cap in ((e, 5.0), (t, 3.0)):
         s.add_argument("--max-usd", type=float, default=cap, help=f"Cost cap; sets the job timeouts (${cap}).")
         s.add_argument("--go", action="store_true", help="Upload the checkout and submit (bills the account).")
     args = p.parse_args(argv)
