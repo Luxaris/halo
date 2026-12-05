@@ -91,6 +91,7 @@ SHIPPED = ("wallfacer/rft", *PATCH_FILES, *(t["config"] for t in TRAINERS.values
 BASE_MODEL = "Qwen/Qwen3.6-35B-A3B"
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 REMOTE_ROWS = f"{WORKSPACE}/rft/rows.jsonl"  # both configs' dataset entry
+REMOTE_INIT_ADAPTER = f"{WORKSPACE}/rft/init-adapter"  # --init-adapter (wallfacer/rft/offline_grpo_adv.py)
 SFT_CPU, SFT_MEM_GIB, SFT_MEM_LIMIT_GIB = 8, 32, 128
 GPU_USD_PER_HOUR = 4.99
 USD_PER_HOUR = GPU_USD_PER_HOUR + SFT_CPU * 0.047 + SFT_MEM_LIMIT_GIB * 0.008
@@ -122,6 +123,11 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--epochs", type=float, default=None, help="Override the config's num_train_epochs.")
     p.add_argument("--lr", type=float, default=None, help="Override the config's learning_rate.")
     p.add_argument("--kl-beta", type=float, default=None, help="offline-grpo(-adv): override the config's kl_beta.")
+    p.add_argument(
+        "--init-adapter",
+        type=Path,
+        help="offline-grpo-adv: start the LoRA from this adapter dir's weights (same r, alpha and targets).",
+    )
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="Cost cap; sets the hard timeout.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
@@ -131,6 +137,10 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         p.error("--trainer sft takes --trajectories, not --grpo-rows")
     if args.trainer in GRPO_TRAINERS and (not args.grpo_rows or args.trajectories):
         p.error(f"--trainer {args.trainer} takes --grpo-rows, not --trajectories")
+    if args.init_adapter and (
+        args.trainer != "offline-grpo-adv" or not (args.init_adapter / "adapter_model.safetensors").is_file()
+    ):
+        p.error("--init-adapter takes an adapter dir with adapter_model.safetensors, for --trainer offline-grpo-adv")
     return args
 
 
@@ -232,6 +242,10 @@ for _name in PATCH_FILES:
     image = image.add_local_file(REPO / _name, f"{WORKSPACE}/{_name}")
 if ROWS is not None:
     image = image.add_local_file(ROWS, REMOTE_ROWS)
+if ARGS is not None and ARGS.init_adapter:
+    image = image.add_local_file(
+        ARGS.init_adapter / "adapter_model.safetensors", f"{REMOTE_INIT_ADAPTER}/adapter_model.safetensors"
+    ).env({"WALLFACER_INIT_ADAPTER": REMOTE_INIT_ADAPTER})
 app = modal.App("wallfacer-rft-sft")
 
 
@@ -306,6 +320,8 @@ def main() -> None:
     expected_usd = expected_s / 3600 * USD_PER_HOUR
     print(f"{LABEL}: LoRA {ARGS.trainer} of {BASE_MODEL} ({TRAINER['config']}), HEAD {REV}")  # noqa: T201
     print(f"  rows: {ROWS}")  # noqa: T201
+    if ARGS.init_adapter:
+        print(f"  LoRA initialised from {ARGS.init_adapter}")  # noqa: T201
     _print_report()
     print(  # noqa: T201
         f"  about {tokens / 1e6:.2f}M tokens per epoch x {epochs:g} epochs; expected {expected_s / 3600:.2f} h = "
@@ -338,6 +354,7 @@ def main() -> None:
             "trainer": ARGS.trainer,
             "learning_rate_override": ARGS.lr,
             "kl_beta_override": ARGS.kl_beta,
+            "init_adapter": str(ARGS.init_adapter) if ARGS.init_adapter else None,
             "local_wall_s": round(local_s, 1),
             "usd_upper_bound": round(local_s * USD_PER_HOUR / 3600, 3),
             "plan_tokens_per_epoch": round(tokens),

@@ -72,11 +72,50 @@ def tokenize_rows(batch: dict[str, list[Any]], indices: list[int], **knobs: Any)
     return out
 
 
+def load_init_adapter(model: Any, adapter_dir: str) -> int:
+    """Copy a saved LoRA adapter's weights into the freshly wrapped PEFT `model` (a warm start); returns how many
+    tensors were copied. The keys are the ones a PEFT save writes (get_peft_model_state_dict over the live
+    parameters, as Halo's adapter merge reads them); the saved and live key sets and shapes must match exactly."""
+    import torch  # noqa: PLC0415 - container side
+    from peft.utils import get_peft_model_state_dict  # noqa: PLC0415
+    from safetensors.torch import load_file  # noqa: PLC0415
+
+    saved = load_file(os.path.join(adapter_dir, "adapter_model.safetensors"))
+    live = dict(model.named_parameters(remove_duplicate=False))
+    targets = get_peft_model_state_dict(model, state_dict=live)
+    if saved.keys() != targets.keys():
+        only_saved, only_live = sorted(saved.keys() - targets.keys()), sorted(targets.keys() - saved.keys())
+        raise ValueError(f"init adapter keys differ: saved only {only_saved[:3]}, live only {only_live[:3]}")
+    with torch.no_grad():
+        for key, tensor in saved.items():
+            if tensor.shape != targets[key].shape:
+                raise ValueError(f"init adapter {key}: shape {tuple(tensor.shape)} vs {tuple(targets[key].shape)}")
+            targets[key].copy_(tensor.to(device=targets[key].device, dtype=targets[key].dtype))
+    print(f"init adapter: copied {len(saved)} tensors from {adapter_dir}", flush=True)  # noqa: T201
+    return len(saved)
+
+
 def install() -> None:
-    """Point Halo's group_rows at `tokenize_rows`, imported by module name so datasets workers pickle a reference."""
+    """Point Halo's group_rows at `tokenize_rows`, imported by module name so datasets workers pickle a reference.
+    With $WALLFACER_INIT_ADAPTER set, the policy LoRA starts from that adapter's weights; the KL reference stays the
+    base with the LoRA disabled."""
     from wallfacer.rft import offline_grpo_adv  # noqa: PLC0415 - the importable copy, not __main__
 
     group_rows.tokenize_offline_grpo_rows = offline_grpo_adv.tokenize_rows
+    adapter_dir = os.environ.get("WALLFACER_INIT_ADAPTER")
+    if adapter_dir:
+        from halo.trainers.grpo.offline import trainer  # noqa: PLC0415
+
+        prepare = trainer.prepare_policy_model
+
+        def prepare_warm(model: Any, peft_config: Any, *args: Any, **kwargs: Any) -> Any:
+            if peft_config is None:
+                raise ValueError("WALLFACER_INIT_ADAPTER needs a PEFT run")
+            model, casted = prepare(model, peft_config, *args, **kwargs)
+            offline_grpo_adv.load_init_adapter(model, adapter_dir)
+            return model, casted
+
+        trainer.prepare_policy_model = prepare_warm
 
 
 def main() -> None:
