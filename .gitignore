@@ -114,3 +114,40 @@ keys/
 
 # Halo Competition: raw agent sessions stay out of git; the manifest says where the redacted archive goes
 /trajectories/
+
+# Dev-panel per-seed outputs moved to the private HF dataset Von-Neumann/wallfacer-dev-runs (size limit);
+# wallfacer/results/phase5/fetch_dev_runs.py restores them. Listed one by one so new runs are not hidden.
+wallfacer/results/phase5/base-dev-0e5ce3c7564d-1204-0256/seed0.json
+wallfacer/results/phase5/base-dev-0e5ce3c7564d-1204-0256/seed0.trajectories.jsonl
+wallfacer/results/phase5/base-dev-0e5ce3c7564d-1204-0256/seed1.json
+wallfacer/results/phase5/base-dev-0e5ce3c7564d-1204-0256/seed1.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-01fd5c303b0e-1204-0537/seed0.json
+wallfacer/results/phase5/lora-dev-01fd5c303b0e-1204-0537/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-01fd5c303b0e-1204-0537/seed1.json
+wallfacer/results/phase5/lora-dev-01fd5c303b0e-1204-0537/seed1.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0257/seed0.json
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0257/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0257/seed1.json
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0257/seed1.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0324/seed0.json
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0324/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0324/seed1.json
+wallfacer/results/phase5/lora-dev-0e5ce3c7564d-1204-0324/seed1.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-369c04f84910-1204-1320/seed0.json
+wallfacer/results/phase5/lora-dev-369c04f84910-1204-1320/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-40f0186c8dd0-1204-0803/seed0.json
+wallfacer/results/phase5/lora-dev-40f0186c8dd0-1204-0803/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-40f0186c8dd0-1204-0928/seed0.json
+wallfacer/results/phase5/lora-dev-40f0186c8dd0-1204-0928/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-e297dae0414d-1204-1345/seed0.json
+wallfacer/results/phase5/lora-dev-e297dae0414d-1204-1345/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-e5485812d2bc-1204-2114/seed0.json
+wallfacer/results/phase5/lora-dev-e5485812d2bc-1204-2114/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-e5485812d2bc-1204-2114/seed1.json
+wallfacer/results/phase5/lora-dev-e5485812d2bc-1204-2114/seed1.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-faf4ff3fd9c8-1204-1615/seed0.json
+wallfacer/results/phase5/lora-dev-faf4ff3fd9c8-1204-1615/seed0.trajectories.jsonl
+wallfacer/results/phase5/lora-dev-faf4ff3fd9c8-1204-1615/seed1.json
+wallfacer/results/phase5/lora-dev-faf4ff3fd9c8-1204-1615/seed1.trajectories.jsonl
+wallfacer/results/phase5/smoke-dev-d5472c9c060b-1202-0237/seed0.json
+wallfacer/results/phase5/smoke-dev-d5472c9c060b-1202-0237/seed0.trajectories.jsonl
