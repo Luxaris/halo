@@ -94,10 +94,11 @@ def main() -> int:
                 res["leak"] = g.leak_check(rows, other)
             except Exception as e:  # noqa: BLE001 (Panel X rows are Sophon-2 specs)
                 res["leak"] = {"error": repr(e)[:200]}
-        if name.startswith("panelx"):  # Sophon-2 rows: gate plus exact prompt hashes only
-            ok &= gate["identical_prompts"] == 0
-        else:
-            ok &= gate["passed"] and all(res.get("leak", {}).get(k, 0) == 0 for k in g._LEAK_COUNTS)
+        leak_ok = all(res.get("leak", {}).get(k, 0) == 0 for k in g._LEAK_COUNTS)
+        if name in evals:  # eval panels (Panel X included): the cross-split prompt gate plus the leak counts
+            ok &= gate["passed"] and leak_ok
+        else:  # other train-split row sets share the train frame by design: exact prompt, param and seed overlap
+            ok &= gate["identical_prompts"] == 0 and leak_ok
         checks["against"][name] = res
     report = {
         "set": args.set, "mix": SET_MIX[args.set], "seed": args.seed, "n": len(rows),

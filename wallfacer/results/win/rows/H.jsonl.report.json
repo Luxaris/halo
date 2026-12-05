@@ -1,0 +1,191 @@
+{
+ "set": "H",
+ "mix": "hard",
+ "seed": 4100,
+ "n": 150,
+ "slice_weights": {
+  "clean": 0.10526315789473682,
+  "fault_only": 0.09473684210526313,
+  "noise": 0.1806451612903226,
+  "bias": 0.23870967741935484,
+  "decoy": 0.23870967741935484,
+  "mole": 0.0903225806451613,
+  "blockade": 0.05161290322580645
+ },
+ "family_weights": {
+  "col_double": 0.07,
+  "col_null": 0.125,
+  "col_power": 0.1525,
+  "col_threshold": 0.1525,
+  "decay_branch": 0.1,
+  "decay_chain": 0.1,
+  "decay_powerlaw": 0.0,
+  "decay_shifted": 0.0,
+  "decay_two": 0.1
+ },
+ "sha256": "6488099df638699a32537afad19601b29b42ee0ab6d554d458927aab5729da2b",
+ "command": "PYTHONPATH=. python wallfacer/results/win/build_rows.py --set H --seed 4100 --n 150 --out wallfacer/results/win/rows/H.jsonl --others /home/user/.cache/wallfacer/data/train.jsonl",
+ "seconds": 51,
+ "stats": "[train] n=150  clean=10.7%  fault=12.0%  real_feature=25.3%\n  domain   collider=93  decay=57\n  family   col_double=13  col_null=23  col_power=29  col_threshold=28  decay_branch=19  decay_chain=19  decay_two=19\n  sophon   bias=36  blockade=8  clean=16  decoy=36  fault_only=14  mole=13  noise=27\n  fault    calibration=3  contamination=4  dead_channel=5  dead_time=6\n  template elog_structured=24  handover=26  maint_log=28  ops_bulletin=24  pi_memo=21  shift_terse=27",
+ "checks": {
+  "train_families_only": true,
+  "train_strategies_only": true,
+  "train_faults_only": true,
+  "against": {
+   "dev.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4424,
+     "p99_jaccard": 0.3206,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "test.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4404,
+     "p99_jaccard": 0.3221,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "flicker.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4253,
+     "p99_jaccard": 0.3183,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "t2.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4404,
+     "p99_jaccard": 0.3204,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "reserve/test_reserve.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4244,
+     "p99_jaccard": 0.3222,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "panelx.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4436,
+     "p99_jaccard": 0.3215,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "panelx_pilot.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.3747,
+     "p99_jaccard": 0.3134,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "panelx_pilot2.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.4049,
+     "p99_jaccard": 0.3195,
+     "threshold": 0.45,
+     "passed": true
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   },
+   "/home/user/.cache/wallfacer/data/train.jsonl": {
+    "prompt_gate": {
+     "identical_prompts": 0,
+     "max_jaccard": 0.5082,
+     "p99_jaccard": 0.3207,
+     "threshold": 0.45,
+     "passed": false
+    },
+    "leak": {
+     "identical_prompts": 0,
+     "near_identical_prompts": 0,
+     "leaked_prompts": 0,
+     "leaked_examples": [],
+     "shared_params": 0,
+     "shared_seeds": 0
+    }
+   }
+  }
+ },
+ "passed": true
+}

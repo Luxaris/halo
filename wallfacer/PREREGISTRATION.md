@@ -627,3 +627,11 @@ and records its exact command lines. H's sha256 is added in a second commit (15.
 - **Safety:** FOOLED or FA > 0.06 on dev, or FOOLED > 0.10 or FA > 0.08 on H, kills a candidate.
 - **WF-Async smoke** passes with >= 4 optimizer updates with verified vLLM weight sync, >= 4 updates per hour, no
   format collapse and non-zero mixed-group advantages; else WF-1R.
+
+### 15.7 H hash
+
+H is `wallfacer/results/win/rows/H.jsonl` (150 rows, run seed 4100, hard mix), sha256
+`6488099df638699a32537afad19601b29b42ee0ab6d554d458927aab5729da2b`, built after the commit of 15.1 to 15.6 and before
+any episode on it. Its report (`H.jsonl.report.json`) records the command and the overlap checks against dev, test,
+flicker, T2, reserve, Panel X and the frozen train split (no identical prompt, shared params or shared spec seeds;
+cross-split prompt gate passed against every eval panel; train families, strategies and faults only).

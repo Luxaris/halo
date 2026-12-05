@@ -121,10 +121,25 @@ def plan(args: argparse.Namespace, label: str, rev: str, tar: bytes):  # noqa: A
     if args.kind == "eval":
         timeout_s = hf.timeout_for(args.max_usd, [hf.GPU_FLAVOR, args.client_flavor])
         model = ADAPTER if args.model == "lora" else BASE
-        command = EVAL_COMMAND.format(model=model)
-        command += f" --split dev --num_rows {SMOKE_ROWS} --output_path /tmp/wf-out/seed0.json"
-        command += " --save_trajectories /tmp/wf-out/seed0.trajectories.jsonl"
-        lora = {"WF_LORA": ADAPTER, "WF_FALLBACK": "1" if args.fallback else "0"} if args.model == "lora" else {}
+        if args.rows:  # a committed train-split row file (Amendment 4's H): every row, seed 0
+            n_rows = sum(1 for line in (Path(__file__).resolve().parents[2] / args.rows).open() if line.strip())
+            rows_flags = f" --split train --dataset {args.rows} --allow_unfrozen --num_rows {n_rows}"
+        else:
+            rows_flags = f" --split dev --num_rows {SMOKE_ROWS}"
+        passes = {"base": BASE, "lora": ADAPTER} if args.both else {"seed0": model}
+        cmds = [
+            EVAL_COMMAND.format(model=m) + rows_flags + (f" --max_workers {args.max_workers}" if args.max_workers else "")
+            + f" --output_path /tmp/wf-out/{name}.json --save_trajectories /tmp/wf-out/{name}.trajectories.jsonl"
+            + (f" > /tmp/wf-out/{name}.log 2>&1" if args.both else "")
+            for name, m in passes.items()
+        ]  # fmt: skip
+        # --both: one server (base plus the WF-1 LoRA) and both passes at once on one client
+        command = cmds[0] if not args.both else "bash -c " + shlex.quote(" & ".join(cmds) + " & wait")
+        lora = (
+            {"WF_LORA": ADAPTER, "WF_FALLBACK": "1" if args.fallback else "0"}
+            if args.model == "lora" or args.both
+            else {}
+        )
         net = {"network_group": label}
         specs = [
             spec("serve", hf.VLLM_IMAGE, hf.GPU_FLAVOR, timeout_s, lora, secrets=("HF_TOKEN", "VLLM_API_KEY"),
@@ -136,9 +151,9 @@ def plan(args: argparse.Namespace, label: str, rev: str, tar: bytes):  # noqa: A
         ]  # fmt: skip
         # pull + load (the LoRA Panel T load was 470 s) + 10 dev episodes (Phase 5: 64 episodes in 556 s at 64 workers;
         # 10 streams run each episode at full length, about 9 min)
-        expected_s = hf.PULL_ALLOWANCE_S[hf.VLLM_IMAGE] + 470 + 540
-        served = model
-        if args.model == "lora":
+        expected_s = hf.PULL_ALLOWANCE_S[hf.VLLM_IMAGE] + 470 + (540 if not args.rows else 2400)
+        served = "base and " + ADAPTER if args.both else model
+        if args.model == "lora" or args.both:
             served += " (adapter downloaded to /adapter)" if args.fallback else " (adapter by Hub id)"
         lines = [f"server: {served}", f"client: {command}", "  with VLLM_SERVER_URL=http://<group>vllm:8000"]
     else:
@@ -170,6 +185,9 @@ def main(argv: list[str]) -> None:
     # l40sx1 and rtx-pro-6000 all refused), so the client, which uses only CPU, runs on a second h200.
     clients = ("h200", "l4x1", "l40sx1", "rtx-pro-6000", "cpu-upgrade", "cpu-xl")
     e.add_argument("--client-flavor", choices=clients, default="h200")
+    e.add_argument("--rows", default=None, help="Committed row file (repo path), e.g. Amendment 4's H; all its rows.")
+    e.add_argument("--both", action="store_true", help="Serve base + WF-1 LoRA; run base and WF-1 passes at once.")
+    e.add_argument("--max-workers", type=int, default=None, help="eval_env --max_workers per pass (manifest: 96).")
     t = sub.add_parser("train", help="The run.command for one optimizer step.")
     for s, cap in ((e, 5.0), (t, 3.0)):
         s.add_argument("--max-usd", type=float, default=cap, help=f"Cost cap; sets the job timeouts (${cap}).")
