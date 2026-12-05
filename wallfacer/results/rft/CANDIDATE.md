@@ -72,3 +72,11 @@ on 2 dev seeds x 100 rows, then a third seed only if it passes all guards on 2 s
 
 Rows file sha256: cb862b6676b0c9919e350039f29b34d43aeb6fee28da5aaf4b6a8401a7607f38 (68.6 MB, in
 hf://buckets/Brownian/wallfacer-runs/rft/wf1n-build-final).
+
+### WF-1N-b result (Dec 5)
+
+| candidate | dev success | no-answer | FOOLED | FA | Notice answering | why it failed |
+|---|---|---|---|---|---|---|
+| WF-1N-b | 0.530 | 0.070 | 0.060 | 0.052 | 0.578 | 14.1.5: Notice answering, FOOLED and false-accusation guards (wf1nb-619a9e60a5be-1205-0420/REPORT.md) |
+
+No candidate passes step 2, so no third seed is run and WF-1 stays the trained model under 14.1.5 step 5.
