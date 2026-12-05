@@ -151,7 +151,8 @@ def plan(args: argparse.Namespace, label: str, rev: str, tar: bytes):  # noqa: A
         ]  # fmt: skip
         # pull + load (the LoRA Panel T load was 470 s) + 10 dev episodes (Phase 5: 64 episodes in 556 s at 64 workers;
         # 10 streams run each episode at full length, about 9 min)
-        expected_s = hf.PULL_ALLOWANCE_S[hf.VLLM_IMAGE] + 470 + (540 if not args.rows else 2400)
+        # --rows: H, 2 x 150 episodes at about 18k generated tokens and about 3,000 tok/s with 150 streams: 1,800 s
+        expected_s = hf.PULL_ALLOWANCE_S[hf.VLLM_IMAGE] + 470 + (540 if not args.rows else 1800)
         served = "base and " + ADAPTER if args.both else model
         if args.model == "lora" or args.both:
             served += " (adapter downloaded to /adapter)" if args.fallback else " (adapter by Hub id)"
