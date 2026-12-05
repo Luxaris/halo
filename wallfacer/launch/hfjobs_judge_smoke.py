@@ -11,7 +11,7 @@ uploads its log and outputs to runs/<label>/outputs/<role>/. --go refuses an unc
 
 - eval: `serve` (h200, Halo's vLLM image) runs the entry's vLLM launch line from the checkout root, the adapter
   served by its Hub id (`--lora-modules <id>=<id>`; --fallback: `hf download` of the adapter to a local dir, still
-  served under the Hub id). `eval-client` (cpu-xl, Halo's hopper image) runs the eval_command with only
+  served under the Hub id). `eval-client` (--client-flavor, Halo's hopper image) runs the eval_command with only
   VLLM_SERVER_URL set, on 10 dev rows, then cancels the server. Both jobs end by --max-usd (default $3.5: 35 min).
 - train: one h200 job (hopper image) runs the entry's run.command with --max_steps=1 --report_to=none, without
   installing tilelang (the checkout's Halo falls back to halo/kernels/gated_delta_backward.py). Default cap $3
@@ -119,7 +119,7 @@ def plan(args: argparse.Namespace, label: str, rev: str, tar: bytes):  # noqa: A
                           command=("python3", "-c", BOOTSTRAP, role), **kw)  # fmt: skip
 
     if args.kind == "eval":
-        timeout_s = hf.timeout_for(args.max_usd, [hf.GPU_FLAVOR, hf.DEFAULT_CLIENT_FLAVOR])
+        timeout_s = hf.timeout_for(args.max_usd, [hf.GPU_FLAVOR, args.client_flavor])
         model = ADAPTER if args.model == "lora" else BASE
         command = EVAL_COMMAND.format(model=model)
         command += f" --split dev --num_rows {SMOKE_ROWS} --output_path /tmp/wf-out/seed0.json"
@@ -129,7 +129,7 @@ def plan(args: argparse.Namespace, label: str, rev: str, tar: bytes):  # noqa: A
         specs = [
             spec("serve", hf.VLLM_IMAGE, hf.GPU_FLAVOR, timeout_s, lora, secrets=("HF_TOKEN", "VLLM_API_KEY"),
                  network_alias="vllm", **net),
-            spec("eval-client", hf.HALO_IMAGE, hf.DEFAULT_CLIENT_FLAVOR, timeout_s,
+            spec("eval-client", hf.HALO_IMAGE, args.client_flavor, timeout_s,
                  {"WF_COMMAND": command, "WF_SERVER_JOB": hf.SERVER_JOB_PLACEHOLDER,
                   "WF_DEADLINE_S": str(hf.deadline_for(timeout_s, hf.HALO_IMAGE))},
                  secrets=("HF_TOKEN", "VLLM_API_KEY"), network_alias="client", **net),
@@ -166,6 +166,8 @@ def main(argv: list[str]) -> None:
     e = sub.add_parser("eval", help="The eval_command against the entry's vLLM line, 10 dev rows.")
     e.add_argument("--model", choices=("lora", "base"), default="lora")
     e.add_argument("--fallback", action="store_true", help="Serve the adapter from an `hf download` dir.")
+    # HF placed an h200 network group where cpu-xl was not offered (Dec 4); cpu-upgrade's 50 GB disk holds the image
+    e.add_argument("--client-flavor", choices=("cpu-upgrade", "cpu-xl"), default="cpu-upgrade")
     t = sub.add_parser("train", help="The run.command for one optimizer step.")
     for s, cap in ((e, 3.5), (t, 3.0)):
         s.add_argument("--max-usd", type=float, default=cap, help=f"Cost cap; sets the job timeouts (${cap}).")
