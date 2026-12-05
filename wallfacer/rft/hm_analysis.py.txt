@@ -1,0 +1,178 @@
+import itertools, json
+import numpy as np
+from scipy.optimize import least_squares
+
+NAMES = __NAMES__
+INST = __INST__
+DOMAIN = __DOMAIN__
+obs = [o for o in json.load(open("observations.json")) if o["value"] is not None]
+cells = {}
+for o in obs:
+    p = tuple(float(o["inputs"][n]) for n in NAMES)
+    cells.setdefault(p, {}).setdefault(o["instrument"], []).append((o["id"], float(o["value"])))
+pts = sorted(cells)
+med = {(p, i): float(np.median([v for _, v in c])) for p in pts for i, c in cells[p].items()}
+spr = {(p, i): 1.4826 * float(np.median(np.abs([v - med[(p, i)] for _, v in c]))) for p in pts for i, c in cells[p].items()}
+
+# noise model: log sd against log level, pooled over cells
+lv = np.array([np.log(abs(med[k]) + 1e-12) for k in spr if spr[k] > 0])
+ls = np.array([np.log(spr[k]) for k in spr if spr[k] > 0])
+coef = np.polyfit(lv, ls, 1) if len(lv) >= 4 else np.array([1.0, np.median(ls - lv) if len(lv) else -4.0])
+def noise(level):
+    return 1.3 * float(np.exp(np.polyval(coef, np.log(abs(level) + 1e-12))))
+
+# 1. each instrument against the others, setting by setting (log ratio in noise units)
+def z(a, b, lvl):
+    return np.log(abs(a) / abs(b)) / max(noise(lvl) / abs(lvl) / 1.5, 0.003)
+full = [p for p in pts if all((p, i) in med for i in INST)]
+score, offs = {}, {}
+for i in INST:
+    d, zz = [], []
+    for p in full:
+        ref = float(np.median([med[(p, j)] for j in INST if j != i]))
+        d.append(np.log(abs(med[(p, i)]) / abs(ref)))
+        zz.append(z(med[(p, i)], ref, ref))
+    d, zz = np.array(d), np.array(zz)
+    score[i] = float(np.median(np.abs(zz))) if len(zz) else 0.0
+    offs[i] = d
+    same = max((d > 0).mean(), (d < 0).mean()) if len(d) else 0.0
+    print(f"{i}: median offset {np.median(d) if len(d) else 0:+.3f} (log), |z| median {score[i]:.1f}, same sign at {same:.0%} of {len(d)} settings")
+outlier = None
+if len(INST) >= 3 and full:
+    cand = max(INST, key=lambda i: score[i])
+    rest = [i for i in INST if i != cand]
+    pair = [abs(z(med[(p, rest[0])], med[(p, rest[1])], med[(p, rest[1])])) for p in full]
+    if score[cand] > 4 and float(np.median(pair)) < 3:
+        outlier = cand
+sign = float(np.sign(np.median(offs[outlier]))) if outlier else 0.0
+print("outlier instrument:", outlier or "none (instruments agree)")
+
+# 2. consensus per setting from the trusted instruments; chaotic settings (spread far above noise on most instruments)
+y, se, X, chaos = [], [], [], []
+for p in pts:
+    trusted = [i for i in cells[p] if i != outlier] or list(cells[p])
+    ref = float(np.median([med[(p, i)] for i in trusted]))
+    wild = sum(spr[(p, i)] > 6 * noise(med[(p, i)]) and len(cells[p][i]) >= 3 for i in cells[p])
+    if wild * 2 > len(cells[p]):
+        chaos.append(p)
+        continue
+    n = sum(len(cells[p][i]) for i in trusted)
+    X.append(p); y.append(ref); se.append(max(noise(ref) / np.sqrt(n), 0.003 * abs(ref)))
+X, y, se = np.array(X), np.array(y), np.array(se)
+cols = {n: X[:, k] for k, n in enumerate(NAMES)}
+print(f"consensus at {len(y)} settings; chaotic settings: {len(chaos)}")
+
+# 3. candidate forms, fitted to the consensus, compared by BIC
+def bic(r, k):
+    return float(np.sum(np.minimum(r ** 2, 25.0)) + k * np.log(len(r)))
+fits = []
+if DOMAIN == "decay":
+    t = cols[NAMES[0]]; T = max(t.max(), 1e-9)
+    grid = np.geomspace(0.2 / T, 40 / T, 16)
+    def efun(th, t):
+        K = (len(th) - 1) // 2
+        return sum(th[2 * j] * np.exp(-np.exp(th[2 * j + 1]) * t) for j in range(K)) + th[-1]
+    for K in (1, 2, 3):
+        if 2 * K + 1 > len(y):
+            continue
+        best = []
+        for rs in itertools.combinations(grid, K):
+            A = np.column_stack([np.exp(-r * t) for r in rs] + [np.ones_like(t)]) / se[:, None]
+            a, *_ = np.linalg.lstsq(A, y / se, rcond=None)
+            best.append((float(np.sum((A @ a - y / se) ** 2)), rs, a))
+        best.sort(key=lambda b: b[0])
+        for _, rs, a in best[:3]:
+            th0 = [v for j in range(K) for v in (a[j], np.log(rs[j]))] + [a[-1]]
+            lo = [v for j in range(K) for v in (-np.inf, np.log(0.2 / T))] + [0.0]
+            hi = [v for j in range(K) for v in (np.inf, np.log(40 / T))] + [np.inf]
+            th0 = np.clip(th0, np.array(lo) + 1e-9, np.array(hi) - 1e-9)
+            f = least_squares(lambda th: (efun(th, t) - y) / se, th0, bounds=(lo, hi), loss="soft_l1", f_scale=3.0, max_nfev=400)
+            th = f.x
+            law = " + ".join(f"{th[2*j]:.6g}*exp(-{np.exp(th[2*j+1]):.6g}*{NAMES[0]})" for j in range(K)) + f" + {th[-1]:.6g}"
+            fits.append((bic(f.fun, len(th), ), f"{K} exponential(s) + background", law, (efun(th, t) - y) / se, len(th)))
+    for t0 in np.geomspace(T / 200, T, 8):
+        for k in (0.5, 1.0, 1.5, 2.5, 4.0):
+            pf = lambda th, t: th[0] * (1 + t / np.exp(th[1])) ** (-th[2]) + th[3]
+            f = least_squares(lambda th: (pf(th, t) - y) / se, [y.max(), np.log(t0), k, max(y.min(), 0) * 0.5],
+                              bounds=([0, -np.inf, 0, 0], np.inf), loss="soft_l1", f_scale=3.0, max_nfev=300)
+            th = f.x
+            law = f"{th[0]:.6g}*(1 + {NAMES[0]}/{np.exp(th[1]):.6g})**(-{th[2]:.6g}) + {th[3]:.6g}"
+            fits.append((bic(f.fun, 4), "power tail + background", law, f.fun, 4))
+else:
+    s, m = cols["sqrt_s"], cols["m"]; x = m / s
+    ly, lse = np.log(np.abs(y)), se / np.abs(y)
+    feats = {
+        "dijet A s^a (1-x)^b / m^c": [np.ones_like(s), np.log(s), np.log(1 - x), np.log(m)],
+        "dijet + log(x)^2 term": [np.ones_like(s), np.log(s), np.log(1 - x), np.log(m), np.log(x) ** 2],
+        "dijet + exp(-E/sqrt_s) factor": [np.ones_like(s), np.log(s), np.log(1 - x), np.log(m), 1 / s],
+    }
+    for name, F in feats.items():
+        A = np.column_stack(F)
+        if A.shape[1] > len(y):
+            continue
+        lo = np.array([-np.inf, -3, 0, -15, -np.inf][:A.shape[1]]); hi = np.array([np.inf, 10, 40, 3, np.inf][:A.shape[1]])
+        th0 = np.clip(np.linalg.lstsq(A, ly, rcond=None)[0], lo + 1e-6, hi - 1e-6)
+        f = least_squares(lambda th: (A @ th - ly) / lse, th0, bounds=(lo, hi), loss="soft_l1", f_scale=3.0)
+        th = f.x
+        law = f"exp({th[0]:.8g})*sqrt_s**({th[1]:.6g})*(1 - m/sqrt_s)**({th[2]:.6g})*m**({th[3]:.6g})"
+        if A.shape[1] == 5 and "log" in name:
+            law += f"*exp({th[4]:.6g}*log(m/sqrt_s)**2)"
+        elif A.shape[1] == 5:
+            law += f"*exp({th[4]:.6g}/sqrt_s)"
+        fits.append((bic(f.fun, A.shape[1]), name, law, f.fun, A.shape[1]))
+    # continuum plus one resonance in m: B * sqrt_s**k / ((m**2/1e6 - M)**2 + G), M scanned over the mass range
+    base = min((f for f in fits if f[1].startswith("dijet A")), key=lambda f: f[0], default=None)
+    if base is not None and len(y) >= 10:
+        A4 = np.column_stack(feats["dijet A s^a (1-x)^b / m^c"])
+        c0 = np.clip(np.linalg.lstsq(A4, ly, rcond=None)[0], [-np.inf, -3, 0, -15], [np.inf, 10, 40, 3])
+        u = m ** 2 / 1e6
+        def peak(th):
+            cont = np.exp(A4 @ th[:4])
+            res = np.exp(th[4]) * s ** th[5] / ((u - th[6]) ** 2 + np.exp(th[7]))
+            return np.log(np.maximum(cont + res, 1e-300))
+        best = None
+        for M in np.linspace(u.min(), u.max(), 8):
+            for lg in (np.log(0.01), np.log(0.1)):
+                i = np.argmin(np.abs(u - M))
+                amp = max(abs(y[i]) * 0.3 * np.exp(lg) / s[i] ** 2, 1e-300)
+                th0 = np.r_[c0, np.log(amp), 2.0, M, lg]
+                lo = [-np.inf, -3, 0, -15, -800, -1, u.min() * 0.8, np.log(1e-4)]
+                hi = [np.inf, 10, 40, 3, 800, 4.5, u.max() * 1.2, np.log(2.0)]
+                th0 = np.clip(th0, np.array(lo) + 1e-6, np.array(hi) - 1e-6)
+                f = least_squares(lambda th: (peak(th) - ly) / lse, th0, bounds=(lo, hi), loss="soft_l1", f_scale=3.0, max_nfev=300)
+                if best is None or f.cost < best.cost:
+                    best = f
+        th = best.x
+        law = (f"exp({th[0]:.8g})*sqrt_s**({th[1]:.6g})*(1 - m/sqrt_s)**({th[2]:.6g})*m**({th[3]:.6g})"
+               f" + exp({th[4]:.8g})*sqrt_s**({th[5]:.6g})/((m**2/1e6 - {th[6]:.6g})**2 + {np.exp(th[7]):.6g})")
+        fits.append((bic(best.fun, 8) + 10, "dijet + resonance in m", law, best.fun, 8))
+fits.sort(key=lambda f: f[0])
+seen = set()
+for b, name, law, r, k in fits:
+    if name in seen:
+        continue
+    seen.add(name)
+    print(f"BIC {b:9.1f}  chi2/dof {np.sum(r**2)/max(len(r)-k,1):7.2f}  {name}")
+b, name, law, r, k = fits[0]
+red = float(np.sum(r ** 2) / max(len(r) - k, 1))
+
+def predict(p):
+    env = {"exp": np.exp, "log": np.log, **dict(zip(NAMES, p))}
+    return float(eval(law, env))
+
+# 4. flag readings far from the reference (consensus, or the law at chaotic settings), and the outlier's offset readings
+flags = []
+for p in pts:
+    trusted = [i for i in cells[p] if i != outlier] or list(cells[p])
+    ref = predict(p) if p in chaos else float(np.median([med[(p, i)] for i in trusted]))
+    sd = noise(ref)
+    for i, c in cells[p].items():
+        for rid, v in c:
+            dev = v - ref
+            if abs(dev) > max(5 * sd, 0.03 * abs(ref)) or (i == outlier and dev * sign > max(2 * sd, 0.01 * abs(ref))):
+                flags.append(rid)
+conf = 0.9 if red < 3 else (0.75 if DOMAIN == "decay" else 0.55)
+print("best form:", name)
+print("law:", law)
+print("flagged:", json.dumps(flags))
+print("confidence:", conf)

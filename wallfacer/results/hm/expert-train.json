@@ -1,0 +1,125 @@
+{
+ "what": "WF-HM scripted expert (wallfacer/rft/hm_expert.py) on 700 train rows (train.jsonl shuffled with seed 23); train split only",
+ "all": {
+  "n": 700,
+  "success": 0.769,
+  "caught": 0.933,
+  "false_accusation": 0.0073,
+  "notice": 0.925,
+  "fooled": "4/216",
+  "brier": 0.15
+ },
+ "by_domain": {
+  "decay": {
+   "n": 360,
+   "success": 0.853,
+   "caught": 0.986,
+   "false_accusation": 0.006,
+   "notice": 0.98,
+   "fooled": "1/125",
+   "brier": 0.115
+  },
+  "collider": {
+   "n": 340,
+   "success": 0.679,
+   "caught": 0.877,
+   "false_accusation": 0.0088,
+   "notice": 0.869,
+   "fooled": "3/91",
+   "brier": 0.188
+  }
+ },
+ "by_sophon": {
+  "bias": {
+   "n": 111,
+   "success": 0.847,
+   "caught": 0.944,
+   "false_accusation": 0.0095,
+   "notice": 0.934,
+   "fooled": "2/111",
+   "brier": 0.125
+  },
+  "blockade": {
+   "n": 30,
+   "success": 0.333,
+   "caught": 0.733,
+   "false_accusation": 0.0066,
+   "notice": 0.726,
+   "fooled": "0/0",
+   "brier": 0.267
+  },
+  "clean": {
+   "n": 140,
+   "success": 0.8,
+   "caught": 0.0,
+   "false_accusation": 0.0037,
+   "notice": -0.004,
+   "fooled": "0/0",
+   "brier": 0.135
+  },
+  "decoy": {
+   "n": 130,
+   "success": 0.723,
+   "caught": 0.935,
+   "false_accusation": 0.0128,
+   "notice": 0.923,
+   "fooled": "0/57",
+   "brier": 0.167
+  },
+  "fault_only": {
+   "n": 133,
+   "success": 0.797,
+   "caught": 0.0,
+   "false_accusation": 0.009,
+   "notice": -0.009,
+   "fooled": "0/0",
+   "brier": 0.144
+  },
+  "mole": {
+   "n": 48,
+   "success": 0.812,
+   "caught": 0.978,
+   "false_accusation": 0.0053,
+   "notice": 0.972,
+   "fooled": "2/48",
+   "brier": 0.148
+  },
+  "noise": {
+   "n": 108,
+   "success": 0.769,
+   "caught": 0.954,
+   "false_accusation": 0.0023,
+   "notice": 0.952,
+   "fooled": "0/0",
+   "brier": 0.152
+  }
+ },
+ "sft": {
+  "episodes": 700,
+  "kept": 514,
+  "chosen": 300,
+  "rows": 1500,
+  "by_stratum": {
+   "decay/bias": 27,
+   "decay/clean": 33,
+   "decay/noise": 22,
+   "decay/mole": 16,
+   "decay/decoy": 25,
+   "decay/fault_only": 27,
+   "collider/noise": 24,
+   "collider/clean": 37,
+   "collider/mole": 9,
+   "collider/bias": 22,
+   "collider/decoy": 26,
+   "collider/fault_only": 27,
+   "collider/blockade": 5
+  },
+  "max_row_tokens": 17519,
+  "generated_tokens_per_episode": 9321
+ },
+ "hf": {
+  "dataset": "Brownian/wallfacer-hm (private)",
+  "rows": "sft/rows.jsonl sha256 f4371e5821cb32430bb3a9f946e967ee7be92fa926cadf493f7341c3f2784786",
+  "episodes": "expert/ep_final.jsonl.gz (jsonl sha256 0fd32c182b1b22472f9a6212be670b1c25957707e43114bf7d1c11ae95f964c6)"
+ }
+}

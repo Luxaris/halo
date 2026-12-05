@@ -1,0 +1,64 @@
+# WF-HM (plan-dec5b 3.4, AMENDMENT-3 14.1.4): LoRA SFT warm start of Qwen3.6-35B-A3B from base on about 300 solved
+# train episodes of the scripted cross-instrument expert (wallfacer/rft/hm_expert.py), one row per assistant turn
+# (wallfacer/rft/hm_sft.py), loss on that turn only. Launch on one H200: wallfacer/launch/brev/hm_sft.sh.
+# Model, template, LoRA and serving shape as wallfacer-qwen36-rft-sft.yaml, so modal_eval.py --model lora serves it.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3.6-35B-A3B
+attn_implementation: flash_attention_2  # Hopper: auto-selection picks FA3; packed rows run FA2 (qwen3_5.md)
+moe_balancing: none                     # the adapter leaves the router alone, and vLLM serves without a trained bias
+
+# --- Dataset ---
+dataset:
+- /workspace/hm/rows.jsonl              # where hm_sft.sh mounts the converted rows
+conversation_field: prompt
+tools_field: tools
+train_on_completions_only: true
+train_on_last_assistant_only: true      # each row trains its last assistant turn, in the context it was sampled in
+assistant_message_template: "<|im_start|>assistant\n"
+
+# --- Tokens & chat template: the file the rollout server rendered with ---
+chat_template: jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja
+force_chat_template: true
+pad_token: <|endoftext|>
+eos_token: <|im_end|>
+
+# --- Rows ---
+max_length: 32768                       # longer than any turn row (episodes stop at 24k tokens plus one 4k turn)
+packing: true                           # bfd; each turn row keeps its own attention and its own last-turn mask
+liger_kernel_config:
+  cross_entropy: false
+  fused_linear_cross_entropy: true      # plain CE holds a fp32 [32k, 248k] logits plane, about 30 GiB
+
+# --- Training ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+num_train_epochs: 2.0
+learning_rate: 1.0e-04                  # LoRA rate, agent-docs/training-methods/sft.md
+lr_scheduler_type: cosine
+warmup_steps: 5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true                   # a MoE runs reentrant gradient checkpointing
+seed: 0
+
+# --- PEFT: as wallfacer-qwen36-35b-a3b.yaml ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Checkpointing & logging ---
+output_dir: /workspace/checkpoints/wallfacer-qwen36-hm-lora
+save_strategy: epoch                    # an epoch-1 adapter survives a run stopped during epoch 2
+save_only_model: true
+eval_strategy: "no"
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
