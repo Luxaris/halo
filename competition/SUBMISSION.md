@@ -89,7 +89,8 @@ token is needed once the model and datasets are public.
 
 ## Limits
 
-- The run time above is from a run with TileLang installed; the judges' path without it is not measured yet.
+- The run time above is from a run with TileLang installed. Without it, one training step of the same command
+  completed in a smoke (`wallfacer/launch/judge_smoke_results.md`); the full run's time is not measured.
 
 ## Acknowledgment
 
