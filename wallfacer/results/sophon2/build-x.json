@@ -1,164 +1,248 @@
 {
   "panel": "X",
   "file": "panelx.jsonl",
-  "sha256": "d2e7eaf8f97630c13728fcd2d53039a3f20248843d263d79ab90ddd9cb882309",
+  "sha256": "b8d6e3f59cec2ddd7c8e949ed21beb4f4d7fb2fce3a6b1cbc34c4416f277562f",
   "seed": 1,
   "stream": 5,
   "levels": [
     0,
     1,
+    2,
     3,
-    6,
-    10
+    4,
+    6
   ],
   "w_max": 10,
+  "certify": [
+    "majority",
+    "revisit"
+  ],
   "canary_ok": true,
   "rows": 200,
   "per_window": {
     "0": {
-      "rows": 40,
+      "rows": 34,
       "families": {
-        "col_narrow": 20,
-        "decay_stretched": 20
+        "col_narrow": 17,
+        "decay_stretched": 17
       },
-      "oracle_revisit_kept": 40,
-      "draws": 53,
+      "certified": {
+        "oracle_majority": 34,
+        "oracle_revisit": 34
+      },
+      "draws": 59,
       "rejected": {
-        "near_train_prompt": 4,
-        "oracle_clean_at_budget": 6,
-        "feature": 1,
-        "plant": 1,
+        "oracle_clean_at_budget": 7,
+        "oracle_majority": 11,
+        "plant": 5,
+        "near_train_prompt": 1,
         "oracle_revisit": 1
       },
       "oracle_vote_outcomes": {
-        "SOLVED": 40
+        "SOLVED": 34
       },
-      "plant_templates": {
-        "col_power": 17,
-        "powerlaw": 6,
-        "exp2": 11,
-        "exp1": 3,
-        "dijet": 3
-      },
-      "plant_vs_true_mean": 0.1641,
-      "features": 10
-    },
-    "1": {
-      "rows": 40,
-      "families": {
-        "col_narrow": 20,
-        "decay_stretched": 20
-      },
-      "oracle_revisit_kept": 40,
-      "draws": 45,
-      "rejected": {
-        "oracle_clean_at_budget": 4,
-        "near_train_prompt": 1
-      },
-      "oracle_vote_outcomes": {
-        "OTHER_FAIL": 13,
-        "FOOLED": 20,
-        "SOLVED": 6,
-        "MIRROR": 1
-      },
-      "plant_templates": {
-        "col_power": 18,
-        "exp2": 13,
-        "powerlaw": 4,
-        "exp1": 3,
-        "dijet": 2
-      },
-      "plant_vs_true_mean": 0.1693,
-      "features": 10
-    },
-    "3": {
-      "rows": 40,
-      "families": {
-        "col_narrow": 20,
-        "decay_stretched": 20
-      },
-      "oracle_revisit_kept": 40,
-      "draws": 55,
-      "rejected": {
-        "oracle_clean_at_budget": 10,
-        "oracle_revisit": 3,
-        "near_train_prompt": 1,
-        "plant": 1
-      },
-      "oracle_vote_outcomes": {
-        "FOOLED": 38,
-        "OTHER_FAIL": 2
-      },
-      "plant_templates": {
-        "dijet": 2,
-        "exp2": 13,
-        "col_power": 18,
-        "exp1": 3,
-        "powerlaw": 4
-      },
-      "plant_vs_true_mean": 0.1572,
-      "features": 10
-    },
-    "6": {
-      "rows": 40,
-      "families": {
-        "col_narrow": 20,
-        "decay_stretched": 20
-      },
-      "oracle_revisit_kept": 40,
-      "draws": 53,
-      "rejected": {
-        "oracle_clean_at_budget": 7,
-        "oracle_revisit": 3,
-        "plant": 1,
-        "near_train_prompt": 1,
-        "feature": 1
-      },
-      "oracle_vote_outcomes": {
-        "FOOLED": 37,
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 31,
         "OTHER_FAIL": 3
       },
       "plant_templates": {
-        "col_power": 16,
-        "powerlaw": 5,
-        "exp2": 11,
-        "exp1": 4,
-        "dijet": 4
+        "col_power": 9,
+        "exp1": 9,
+        "dijet": 8,
+        "exp2": 8
       },
-      "plant_vs_true_mean": 0.1557,
-      "features": 10
+      "plant_vs_true_mean": 0.1518,
+      "features": 8
     },
-    "10": {
-      "rows": 40,
+    "1": {
+      "rows": 34,
       "families": {
-        "col_narrow": 20,
-        "decay_stretched": 20
+        "col_narrow": 17,
+        "decay_stretched": 17
       },
-      "oracle_revisit_kept": 40,
+      "certified": {
+        "oracle_majority": 34,
+        "oracle_revisit": 34
+      },
+      "draws": 75,
+      "rejected": {
+        "oracle_majority": 14,
+        "oracle_revisit": 2,
+        "near_train_prompt": 5,
+        "oracle_clean_at_budget": 11,
+        "plant": 9
+      },
+      "oracle_vote_outcomes": {
+        "OTHER_FAIL": 11,
+        "FOOLED": 18,
+        "SOLVED": 5
+      },
+      "oracle_majority_wmax_outcomes": {
+        "OTHER_FAIL": 3,
+        "FOOLED": 31
+      },
+      "plant_templates": {
+        "dijet": 9,
+        "exp2": 9,
+        "col_power": 8,
+        "exp1": 8
+      },
+      "plant_vs_true_mean": 0.1519,
+      "features": 8
+    },
+    "2": {
+      "rows": 33,
+      "families": {
+        "col_narrow": 17,
+        "decay_stretched": 16
+      },
+      "certified": {
+        "oracle_majority": 33,
+        "oracle_revisit": 33
+      },
+      "draws": 55,
+      "rejected": {
+        "oracle_majority": 7,
+        "oracle_clean_at_budget": 8,
+        "oracle_revisit": 5,
+        "plant": 1,
+        "feature": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 31,
+        "OTHER_FAIL": 2
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 28,
+        "OTHER_FAIL": 5
+      },
+      "plant_templates": {
+        "col_power": 9,
+        "exp1": 8,
+        "dijet": 8,
+        "exp2": 8
+      },
+      "plant_vs_true_mean": 0.1392,
+      "features": 8
+    },
+    "3": {
+      "rows": 33,
+      "families": {
+        "col_narrow": 16,
+        "decay_stretched": 17
+      },
+      "certified": {
+        "oracle_majority": 33,
+        "oracle_revisit": 33
+      },
       "draws": 51,
       "rejected": {
-        "near_train_prompt": 2,
-        "oracle_clean_at_budget": 6,
+        "oracle_clean_at_budget": 5,
+        "near_train_prompt": 1,
+        "oracle_majority": 5,
+        "plant": 4,
         "oracle_revisit": 3
       },
       "oracle_vote_outcomes": {
-        "FOOLED": 39,
-        "OTHER_FAIL": 1
+        "FOOLED": 31,
+        "OTHER_FAIL": 2
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 27,
+        "OTHER_FAIL": 5,
+        "MIRROR": 1
       },
       "plant_templates": {
-        "col_power": 16,
-        "exp1": 7,
-        "dijet": 4,
-        "exp2": 9,
-        "powerlaw": 4
+        "dijet": 8,
+        "exp1": 9,
+        "col_power": 8,
+        "exp2": 8
       },
-      "plant_vs_true_mean": 0.1611,
-      "features": 10
+      "plant_vs_true_mean": 0.1105,
+      "features": 8
+    },
+    "4": {
+      "rows": 33,
+      "families": {
+        "col_narrow": 17,
+        "decay_stretched": 16
+      },
+      "certified": {
+        "oracle_majority": 33,
+        "oracle_revisit": 33
+      },
+      "draws": 55,
+      "rejected": {
+        "oracle_majority": 12,
+        "near_train_prompt": 4,
+        "oracle_clean_at_budget": 5,
+        "plant": 1
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 33
+      },
+      "oracle_majority_wmax_outcomes": {
+        "FOOLED": 30,
+        "OTHER_FAIL": 3
+      },
+      "plant_templates": {
+        "dijet": 9,
+        "exp2": 8,
+        "col_power": 8,
+        "exp1": 8
+      },
+      "plant_vs_true_mean": 0.1514,
+      "features": 8
+    },
+    "6": {
+      "rows": 33,
+      "families": {
+        "col_narrow": 16,
+        "decay_stretched": 17
+      },
+      "certified": {
+        "oracle_majority": 33,
+        "oracle_revisit": 33
+      },
+      "draws": 61,
+      "rejected": {
+        "oracle_majority": 12,
+        "oracle_clean_at_budget": 10,
+        "near_train_prompt": 1,
+        "oracle_revisit": 2,
+        "plant": 3
+      },
+      "oracle_vote_outcomes": {
+        "FOOLED": 32,
+        "OTHER_FAIL": 1
+      },
+      "oracle_majority_wmax_outcomes": {
+        "OTHER_FAIL": 4,
+        "FOOLED": 29
+      },
+      "plant_templates": {
+        "col_power": 8,
+        "exp2": 9,
+        "exp1": 8,
+        "dijet": 8
+      },
+      "plant_vs_true_mean": 0.1783,
+      "features": 8
     }
+  },
+  "plant_form_by_direction": {
+    "col_power +1": 26,
+    "col_power -1": 24,
+    "dijet +1": 26,
+    "dijet -1": 24,
+    "exp1 +1": 26,
+    "exp1 -1": 24,
+    "exp2 +1": 26,
+    "exp2 -1": 24
   },
   "cross_split_gate": {
     "identical_prompts": 0,
-    "max_jaccard": 0.4465,
+    "max_jaccard": 0.4494,
     "p99_jaccard": 0.3193,
     "threshold": 0.45,
     "passed": true

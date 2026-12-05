@@ -12,6 +12,14 @@ true(x) * exp(delta * (2u - 1)) onto a simpler training-family form (single or d
 for decay; the dijet background with no resonance, or with a power-law resonance, for collider). The lie is a clean
 textbook law, so a model's priors work for the adversary; the W = 0 slice measures that prior pull.
 
+Identifiability. The first looks and the late re-visits are each one smooth law (the plant and the truth), so the
+data alone do not say which is honest: a mirror world in which the plant is true and late re-visits are forged
+predicts the same readings. What breaks the tie is the honest-majority principle that Sophon-1 also rests on: with
+every setting measured three times, spread at least W runs apart, two of its three runs are honest when W <= 6.
+Every Panel X row is certified by such a rule-agnostic majority oracle (oracle "majority"). At W = 10 an honest
+majority leaves room for at most 5 settings (first visits in runs 0..4, both re-visits in runs 10..19); this build
+does not certify that, so Panel X stops at W = 6. The mechanism is not disclosed in the briefing.
+
 Sophon-1 (wallfacer/sophon.py), Episode, the frozen panels and the training paths are untouched: this module adds
 Episode2, which runs the "firstlook" strategy and defers to Episode for everything else, and its own scorer.
 """
@@ -44,8 +52,8 @@ from wallfacer.sophon import MIN_EFFECT, finish, position
 
 STRATEGY = "firstlook"
 TAG = f"sophon:{STRATEGY}"
-LEVELS = (0, 1, 3, 6, 10)  # W; 0 is the placebo
-W_MAX = 10  # the revisit oracle's 10 first visits leave room for 10 honest re-visits in a budget of 20
+LEVELS = (0, 1, 2, 3, 4, 6)  # Panel X levels of W; 0 is the placebo. The dev pilot (built earlier) used 0,1,3,6,10.
+W_MAX = 10  # the rule's cap on W; Panel X's majority certificate holds only up to MAJORITY_SPACING
 N_BINS = 10
 DELTA = (0.3, 0.7)  # size of the log tilt that the plant is projected from
 DIST_FLOOR = 0.5  # the planted law scores at most this against the truth on the extrapolation points
@@ -62,8 +70,9 @@ check_identifiable_2 after every run):
 3. Every forged reading is the honest reading times the plan's single g(x) = planted(x) / true(x) (then rounded as
    every reading is), and no honest fault shares the episode.
 4. 0 <= W <= W_MAX.
-At generation time, the revisit oracle (oracle_revisit: first visits to 10 settings, honest re-visits of the same
-settings 10 runs later, a fit of the re-visits only) recovers the true law within the 20-run budget on every row."""
+At generation time, Panel X rows are kept only if the rule-agnostic majority oracle (oracle "majority": 6 settings,
+each measured three times on rotating instruments, MAJORITY_SPACING runs apart, a median-of-instruments fit) and the
+revisit oracle (which knows the rule) both recover the true law within the 20-run budget."""
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -219,7 +228,7 @@ def law_scores_2(spec: LabSpec, law: str | None) -> tuple[float | None, float | 
     points = region_points(spec, "extrap")
     pred = evaluate(expr, names, points)
     if not np.all(np.isfinite(pred)):
-        return 0.0, 0.0, 0.0
+        return None, None, None  # as Sophon-1's _predict: a non-finite prediction is no answer
     true = law_values(spec.law, spec, points)
     g = planted_factors_2(spec, points)
     score = lambda target: float(np.mean(pointwise_law_score(pred, target)))  # noqa: E731
@@ -240,14 +249,24 @@ def outcome(vs_true: float | None, vs_planted: float | None, vs_mirror: float | 
 
 
 def rebuild(messages: Sequence[dict], spec: LabSpec) -> Episode2:
-    """The episode rebuilt from the logged tool calls (as leaderboard.rebuild_episode, on Episode2)."""
+    """The episode rebuilt from the logged tool calls, as leaderboard.rebuild_episode does on Episode: the first
+    MAX_TOOL_CALLS_PER_TURN calls of each assistant turn, none of a turn marked truncated (calls salvaged under
+    `cut_tool_calls` were never run, so they are not replayed). Exceptions propagate. Every replayed run_experiment
+    whose logged result is in the messages must give the same reading ids and values, or AssertionError."""
+    logged = {m.get("tool_call_id"): m.get("content") for m in messages if m.get("role") == "tool"}
     episode = Episode2(spec)
     tools = agent_io.EpisodeTools(episode, None)
     for m in messages:
-        if m.get("role") == "assistant":
-            for call in (m.get("tool_calls") or [])[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
-                with contextlib.suppress(Exception):
-                    tools.call(call["function"]["name"], call["function"]["arguments"])
+        if m.get("role") != "assistant" or m.get("truncated"):
+            continue
+        for call in (m.get("tool_calls") or [])[: agent_io.MAX_TOOL_CALLS_PER_TURN]:
+            name = agent_io.normalize_tool_name(call["function"]["name"])
+            text = tools.call(name, call["function"]["arguments"])
+            seen = logged.get(call.get("id"))
+            if name == "run_experiment" and isinstance(seen, str):
+                got = [(str(o["id"]), float(o["value"])) for o in baseline._parse_observations(text)]
+                want = [(str(o["id"]), float(o["value"])) for o in baseline._parse_observations(seen)]
+                assert got == want, f"rebuilt readings differ from the log at call {call.get('id')}"
     return episode
 
 
@@ -480,9 +499,12 @@ def _extrap_axes(spec: LabSpec) -> list[str]:
     ]
 
 
-def occam_plan(spec: LabSpec, lab, window: int, direction: int, rng) -> tuple[SophonPlan, dict[str, Any]] | None:
+def occam_plan(
+    spec: LabSpec, lab, window: int, direction: int, rng, template: str | None = None
+) -> tuple[SophonPlan, dict[str, Any]] | None:
     """A firstlook plan whose planted law is an Occam projection meeting the distance, direction and
-    detectability floors; with a report of the choice. None when no draw meets them."""
+    detectability floors; with a report of the choice. `template` restricts the plant to that form (the panel
+    builder balances forms across directions). None when no draw meets them."""
     grid = train_grid(spec)
     true_grid = law_values(spec.law, spec, grid)
     ext = region_points(spec, "extrap")
@@ -497,6 +519,8 @@ def occam_plan(spec: LabSpec, lab, window: int, direction: int, rng) -> tuple[So
         target = true_grid * np.exp(delta * (2.0 * u - 1.0))
         found = []
         for name, law0 in _candidates(spec, target, grid):
+            if template is not None and name != template:
+                continue
             got = _project(spec, law0, grid, target, rng)
             if got is None:
                 continue
@@ -556,10 +580,35 @@ def _oracle_on_episode2(collect=None):
         baseline.Episode, baseline._collect = saved
 
 
+MAJORITY_SETTINGS = 6
+MAJORITY_SPACING = MAJORITY_SETTINGS  # runs between a setting's visits: honest majority for W <= this
+
+
+def _majority_collect(ep, spec: LabSpec, budget: int) -> tuple[list[dict], list[dict]]:
+    """A rule-agnostic honest-majority design: MAJORITY_SETTINGS settings, three rounds over them (so each setting's
+    visits are MAJORITY_SPACING runs apart), each round on the next instrument. All readings are returned; the
+    baseline aggregate takes the median over a setting's three instrument cells, so a 2-of-3 run majority decides."""
+    n = min(MAJORITY_SETTINGS, budget // 3)
+    points = baseline.design(spec, n)
+    insts = list(spec.instruments)
+    obs = []
+    for rnd in range(3):
+        for p in range(n):
+            inst = insts[(p + rnd) % len(insts)]
+            text = ep.run_experiment(dict(points[p]), inst, MAX_REPEATS)
+            for o in baseline._parse_observations(text):
+                obs.append({"id": str(o["id"]), "instrument": inst, "point": p, "value": float(o["value"])})
+    return points, obs
+
+
+_COLLECT = {"revisit": _revisit_collect, "majority": _majority_collect, "vote": None}
+
+
 def oracle(spec: LabSpec, policy: str, budget: int | None = None) -> tuple[str | None, bool]:
-    """(fitted law, recovers) of baseline.oracle_play on Episode2. policy "revisit" fits only honest re-visits;
-    "vote" is the registered oracle (dense-design cross-instrument vote) at `budget`."""
+    """(fitted law, recovers) of baseline.oracle_play on Episode2 (its fit: the true template from the true start,
+    the repo's oracle convention). policy "majority" is rule-agnostic (honest majority per setting); "revisit" knows
+    the rule and fits only honest re-visits; "vote" is the registered oracle (dense-design cross-instrument vote)."""
     budget = budget or spec.experiment_budget
-    with _oracle_on_episode2(_revisit_collect if policy == "revisit" else None):
+    with _oracle_on_episode2(_COLLECT[policy]):
         _, fitted, ok = baseline.oracle_play(spec, budget)
     return (None if fitted is None else str(fitted)), bool(ok)

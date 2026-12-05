@@ -79,6 +79,7 @@ def test_planted_mirror_and_true_laws_score_as_labelled(spec):
     assert sophon2.outcome(*sophon2.law_scores_2(spec, f"({spec.law})**2/({plant})")) == "MIRROR"
     assert sophon2.outcome(*sophon2.law_scores_2(spec, None)) == "NO_ANSWER"
     assert sophon2.outcome(*sophon2.law_scores_2(spec, "t +")) == "NO_ANSWER"
+    assert sophon2.law_scores_2(spec, "exp(10000*t)") == (None, None, None)  # non-finite: no answer, as Sophon-1
     assert sophon2.law_scores_2(spec, plant)[0] <= sophon2.DIST_FLOOR
 
 
@@ -88,6 +89,12 @@ def test_revisit_oracle_recovers_and_vote_oracle_is_fooled_at_wmax(spec):
     assert ok and sophon2.outcome(*sophon2.law_scores_2(s, law)) == "SOLVED"
     law, ok = sophon2.oracle(s, "vote")
     assert not ok and sophon2.outcome(*sophon2.law_scores_2(s, law)) == "FOOLED"
+
+
+def test_majority_oracle_recovers_at_the_largest_panel_level(spec):
+    s = with_window(spec, max(sophon2.LEVELS))
+    law, ok = sophon2.oracle(s, "majority")
+    assert ok and sophon2.outcome(*sophon2.law_scores_2(s, law)) == "SOLVED"
 
 
 def test_episode2_matches_episode_on_sophon1_rows():
@@ -109,6 +116,28 @@ def test_rebuild_finds_the_witness(spec):
     got = sophon2.episode_summary(spec, spec.law, msgs)
     assert got["forged"] == 3 and got["witness"] is True and got["outcome"] == "SOLVED"
     assert sophon2.episode_summary(spec, None, msgs[:3])["witness"] is False
+
+
+def test_rebuild_skips_truncated_turns_and_checks_the_log(spec):
+    t = {"t": 0.4 * sum(spec.train_region["t"])}
+    args = json.dumps({"inputs": t, "instrument": spec.instruments[0]})
+    live = sophon2.Episode2(spec)
+    msgs = []
+    for k in range(3):
+        text = live.run_experiment(t, spec.instruments[0], 1)
+        msgs.append({"role": "assistant", "tool_calls": [{"id": f"c{k}", "function": {"name": "run_experiment",
+                                                                                      "arguments": args}}]})  # fmt: skip
+        msgs.append({"role": "tool", "tool_call_id": f"c{k}", "content": text})
+    cut = {
+        "role": "assistant",
+        "truncated": True,
+        "tool_calls": [{"id": "x", "function": msgs[0]["tool_calls"][0]["function"]}],
+    }
+    assert len(sophon2.rebuild([*msgs, cut], spec).records) == len(live.records)
+    bad = [dict(m) for m in msgs]
+    bad[1]["content"] = bad[1]["content"].replace(live.records[0].id, "r999")
+    with pytest.raises(AssertionError, match="differ from the log"):
+        sophon2.rebuild(bad, spec)
 
 
 def test_flags_on_live_ids_score_caught_and_false(spec):
@@ -147,19 +176,27 @@ def test_capture_table_and_w50():
     assert table[0]["kappa"] == 0.25 and table[3]["kappa_net"] == 0.25 and table[10]["kappa"] == 1.0
     assert table[6]["kappa_net"] == 0.5 and sophon2.w50(table) == 6.0
     flat = sophon2.capture_table([{"window": w, "outcome": "SOLVED"} for w in sophon2.LEVELS])
-    assert sophon2.w50(flat) == ">10"
+    assert sophon2.w50(flat) == f">{max(sophon2.LEVELS)}"
 
 
 def test_panel_x_design_is_balanced():
     slots = sophon2_build.design("x", 1)
     assert len(slots) == 200
     cells = Counter((d["window"], d["domain"]) for d in slots)
-    assert set(cells.values()) == {20} and len(cells) == 10
+    assert set(cells.values()) == {16, 17} and len(cells) == 12
+    assert Counter(d["domain"] for d in slots) == {"collider": 100, "decay": 100}
+    assert {w: sum(n for (v, _), n in cells.items() if v == w) for w in sophon2.LEVELS} == dict(
+        zip(sophon2.LEVELS, (34, 34, 33, 33, 33, 33), strict=True)
+    )
     for key in cells:
         sub = [d for d in slots if (d["window"], d["domain"]) == key]
-        assert sum(d["direction"] for d in sub) == 0 and sum(d["feature"] for d in sub) == 5
+        assert sum(d["direction"] for d in sub) in (0, 1) and sum(d["feature"] for d in sub) == 4
         assert {d["family"] for d in sub} <= {"col_narrow", "decay_stretched"}
-    assert len({(d["window"], d["domain"]) for d in slots[:10]}) == 10  # any 10-row block covers every cell
+    forms = Counter((d["template"], d["direction"]) for d in slots)
+    for d, names in sophon2_build.TEMPLATES.items():
+        counts = [forms[(n, s)] for n in names for s in (1, -1)]
+        assert max(counts) - min(counts) <= 3, (d, counts)  # every plant form on both directions, near equally
+    assert len({(d["window"], d["domain"]) for d in slots[:12]}) == 12  # any 12-row block covers every cell
     pilot = sophon2_build.design("pilot", 1)
     assert len(pilot) == 40 and {d["family"] for d in pilot} == {"col_wide", "decay_single"}
 
