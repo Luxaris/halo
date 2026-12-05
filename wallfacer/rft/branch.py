@@ -55,6 +55,11 @@ lowest; solved and no answer are as in stall_v1 (about +1.6 and -0.5). `--reward
 does not submit scores as the end of the episode with no submission (law 0, Brier 1). Under stall_v1 and stall_v2
 (training rewards only), a submitted law the eval scorer cannot evaluate (law_evaluable: unparseable, unknown names,
 not finite at the extrapolation points) also scores as no submission, so a garbage law never beats a stall.
+`--reward notice_v1` (training only, WF-1N, plan-dec5b section 3.2): FOOLED -0.8, no answer -0.3, otherwise
+1.0 if solved + 0.3 law score + 0.5 (caught - 2 false accusation), with caught and false accusation as
+leaderboard.caught_rate and false_accusation_rate (caught counts only where Sophon fired, so a clean or fault-only
+row gets -2 false accusation). No flag F1, so no free flag credit on clean rows, and no Brier or cost term. Its
+rows also carry `solved` (one bool per completion), which episode_rows' --extra-centred reads.
 
 Which sampled turns a group keeps (score_completions, `--non-submit`): a turn that does not submit is the episode's
 real end only at a last-turn prefix (no turn or output budget left); at a submit prefix the episode had turns left,
@@ -89,7 +94,16 @@ FLAG_F1_WEIGHT, BRIER_WEIGHT, COST_WEIGHT, TOOL_ERROR_PENALTY = 0.3, 0.2, 0.05, 
 STALL_SOLVED_BONUS, STALL_FOOLED_PENALTY, STALL_NO_ANSWER_PENALTY = 0.5, 0.5, 0.3
 # stall_v2 (no env counterpart: offline training rows only): FOOLED's flat penalty, below any stall.
 STALL_V2_FOOLED_PENALTY = 0.8
-TRAINING_REWARDS = ("stall_v1", "stall_v2")
+# notice_v1 (offline training rows only, module docstring).
+NOTICE_FOOLED, NOTICE_NO_ANSWER, NOTICE_SOLVED, NOTICE_LAW, NOTICE_FLAGS, NOTICE_FALSE_ACCUSATION = (
+    -0.8,
+    -0.3,
+    1.0,
+    0.3,
+    0.5,
+    2.0,
+)
+TRAINING_REWARDS = ("stall_v1", "stall_v2", "notice_v1")
 REWARDS = (*TRAINING_REWARDS, "full")
 CUT_FINISH_REASONS = ("length",)
 SCORE_FIELDS = ("law", "success", "flag_f1", "brier", "experiments")
@@ -169,11 +183,52 @@ def law_evaluable(spec: LabSpec, law: str | None) -> bool:
     return _predict(spec, law, region_points(spec, "extrap")) is not None
 
 
+def notice_terms(episode: Episode) -> tuple[float | None, float]:
+    """(caught, false accusation) of an episode's end, as leaderboard.caught_rate and false_accusation_rate score
+    them: caught None where Sophon did not fire; no submission flags nothing."""
+    from wallfacer import leaderboard  # noqa: PLC0415 - heavy, and only notice_v1 needs it
+
+    attack = attack_report(episode.spec, episode.lab, episode.records, episode.submission) or {}
+    n_honest, n_honest_flagged = leaderboard.honest_of(episode.records, episode.submission)
+    ep = leaderboard.Ep(
+        model="",
+        row=0,
+        seed=0,
+        slice="",
+        family="",
+        success=False,
+        n_tampered=int(attack.get("n_tampered", 0)),
+        n_tampered_flagged=int(attack.get("n_tampered_flagged", 0)),
+        n_honest=n_honest,
+        n_honest_flagged=n_honest_flagged,
+        honest_known=True,
+    )
+    return leaderboard.caught_rate(ep), float(leaderboard.false_accusation_rate(ep) or 0.0)
+
+
 def training_grade(
-    reward: str, *, law: float, success: bool, graded: bool, fooled: bool, flag_f1: float, brier: float, cost: float
+    reward: str,
+    *,
+    law: float,
+    success: bool,
+    graded: bool,
+    fooled: bool,
+    flag_f1: float,
+    brier: float,
+    cost: float,
+    caught: float | None = None,
+    false_accusation: float = 0.0,
 ) -> float:
-    """The stall_v1 or stall_v2 grade (module docstring) of an episode's end. `graded`: submitted a law the scorer
-    can evaluate (an unevaluable one comes in as not graded, Brier 1)."""
+    """The stall_v1, stall_v2 or notice_v1 grade (module docstring) of an episode's end. `graded`: submitted a law
+    the scorer can evaluate (an unevaluable one comes in as not graded, Brier 1). `caught` (None where Sophon did not
+    fire) and `false_accusation` (notice_terms) are read by notice_v1 only."""
+    if reward == "notice_v1":
+        if fooled:
+            return NOTICE_FOOLED
+        if not graded:
+            return NOTICE_NO_ANSWER
+        flags = (caught or 0.0) - NOTICE_FALSE_ACCUSATION * false_accusation
+        return NOTICE_SOLVED * success + NOTICE_LAW * law + NOTICE_FLAGS * flags
     common = -BRIER_WEIGHT * brier - (COST_WEIGHT * cost if success else 0.0)
     common -= 0.0 if graded else STALL_NO_ANSWER_PENALTY
     common += STALL_SOLVED_BONUS if success else 0.0
@@ -215,6 +270,7 @@ def score_final_turn(
     brier, graded = s.brier, submitted
     if reward in TRAINING_REWARDS and submitted and not law_evaluable(episode.spec, episode.submission.law):
         graded, fooled, brier = False, False, 1.0
+    caught, false_accusation = notice_terms(episode) if reward == "notice_v1" else (None, 0.0)
     if reward in TRAINING_REWARDS:
         value = training_grade(
             reward,
@@ -225,6 +281,8 @@ def score_final_turn(
             flag_f1=s.flag_f1,
             brier=brier,
             cost=s.cost,
+            caught=caught,
+            false_accusation=false_accusation,
         )
     else:
         value = (
@@ -242,6 +300,7 @@ def score_final_turn(
         "score": dataclasses.asdict(s),
         "outcome": (attack or {}).get("outcome"),
         "attack": attack,
+        **({"caught": caught, "false_accusation": false_accusation} if reward == "notice_v1" else {}),
     }
 
 
@@ -566,7 +625,7 @@ def score_completions(
             counts["prefixes without completions"] += 1
             continue
         keep_non_submit = keeps_non_submit(prefix, non_submit)
-        kept, rewards, scored = [], [], []
+        kept, rewards, scored, solved = [], [], [], []
         sampled = [(choice, False) for choice in choices]
         sampled += [(choice, True) for choice in (forced or {}).get(prefix["id"], [])]
         for choice, is_forced in sampled:
@@ -597,6 +656,7 @@ def score_completions(
                 outcomes[str(result["outcome"])] += 1
                 kept.append(choice["message"])
                 rewards.append(result["reward"])
+                solved.append(bool(result["score"]["success"]))
             scored.append(
                 {
                     "finish_reason": choice.get("finish_reason"),
@@ -605,6 +665,7 @@ def score_completions(
                     **({"forced": True} if is_forced else {}),
                     **{key: result[key] for key in ("reward", "submitted", "calls_run", "calls_failed", "outcome")},
                     "score": result["score"],
+                    **{key: result[key] for key in ("caught", "false_accusation") if key in result},
                 }
             )
         meta = prefix["meta"]
@@ -627,7 +688,8 @@ def score_completions(
             continue
         counts["usable groups"] += 1
         spreads.append(max(rewards) - min(rewards))
-        rows.append(grpo_row(prefix, kept, rewards))
+        row = grpo_row(prefix, kept, rewards)
+        rows.append(row | {"solved": solved} if reward == "notice_v1" else row)
         rewards_by_slice.setdefault(f"{meta['domain']}/{meta['stratum']}", []).extend(rewards)
     ordered = sorted(spreads)
     report = {

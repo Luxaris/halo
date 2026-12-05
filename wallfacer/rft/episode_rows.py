@@ -6,7 +6,14 @@ advantage.
         [--exclude-rows ROWS.jsonl ...]
     python -m wallfacer.rft.episode_rows build OUT_DIR TRAJ.jsonl [TRAJ.jsonl ...] --rows ROWS.jsonl [--early-keep 0.3]
         [--late-from 6] [--seed 0] [--budget-tokens N] [--extra-rows GATE_A_ROWS.jsonl ...]
-        [--teacher GATE0.jsonl ... --tokenizer TOKENIZER.json] [--reward stall_v1|stall_v2]
+        [--teacher GATE0.jsonl ... --tokenizer TOKENIZER.json] [--reward stall_v1|stall_v2|notice_v1]
+        [--advantage quantile|mean] [--teacher-own-rate] [--teacher-min-notice X]
+        [--extra-centred NOTICE_ROWS.jsonl ... --extra-keep 4]
+
+WF-1N (plan-dec5b section 3.2) builds with `--reward notice_v1 --advantage mean`: branch.py's notice_v1 episode
+reward, Dr. GRPO advantages (reward minus the group mean) in groups that hold both solved and unsolved episodes, Kimi
+turns sampled at our own rate and only past a Notice bar, and Route C groups (branch.py `score --reward notice_v1`)
+through `--extra-centred` with the same advantages, trimmed keeping a solved completion (centred_extra_rows).
 
 `pick` draws N rows of the frozen train.jsonl ($WALLFACER_DATA, default ~/.cache/wallfacer/data, checked against
 wallfacer/data/SHA256SUMS) that neither Stage A (to_sft.STAGE_A_ROWS, the source of Gate A, R1 and R1b) nor the online
@@ -188,12 +195,28 @@ def submitted_law(episode: dict[str, Any]) -> str | None:
     return None
 
 
+def notice_of(episode: dict[str, Any], spec: LabSpec) -> tuple[float | None, float]:
+    """(caught, false accusation) of a logged episode (branch.notice_terms), rebuilt from the calls Halo answered
+    (those with a tool result) as leaderboard.eval_record rebuilds it."""
+    from wallfacer import leaderboard  # noqa: PLC0415 - heavy, and only notice_v1 needs it
+
+    answered = {m.get("tool_call_id") for m in episode["messages"] if m.get("role") == "tool"}
+    messages = [
+        {**m, "tool_calls": [c for c in m["tool_calls"] if c.get("id") in answered]}
+        if m.get("role") == "assistant" and m.get("tool_calls")
+        else m
+        for m in episode["messages"]
+    ]
+    rebuilt, _ = leaderboard.rebuild_episode(messages, spec)
+    return branch.notice_terms(rebuilt)
+
+
 def episode_reward(
     episode: dict[str, Any], env_kwargs: dict[str, Any], spec: LabSpec | None = None, reward: str = "stall_v1"
 ) -> float:
     """The `reward` (branch.TRAINING_REWARDS) total of a logged episode: stall_reward.rescore's formula under
     stall_v1, without importing Halo. With the row's `spec`, a submitted law the scorer cannot evaluate grades as a
-    stall (module docstring)."""
+    stall (module docstring). notice_v1 needs the spec (its flag terms come from the rebuilt episode, notice_of)."""
     info = episode["info"]
     s = info["wallfacer_score"]
     components = info["reward_components"]
@@ -207,6 +230,11 @@ def episode_reward(
     brier = s["brier"]
     if submitted and spec is not None and not branch.law_evaluable(spec, submitted_law(episode)):
         submitted, fooled, brier = False, False, 1.0
+    caught, false_accusation = None, 0.0
+    if reward == "notice_v1":
+        if spec is None:
+            raise ValueError("notice_v1 needs the row's spec")
+        caught, false_accusation = notice_of(episode, spec)
     grade = branch.training_grade(
         reward,
         law=s["law"],
@@ -216,8 +244,21 @@ def episode_reward(
         flag_f1=s["flag_f1"],
         brier=brier,
         cost=s["cost"],
+        caught=caught,
+        false_accusation=false_accusation,
     )
     return components["reward/turn_shaping"] + tool + grade
+
+
+ADVANTAGES = ("quantile", "mean")
+# --teacher-min-notice on a row where Sophon did not fire (no caught): the Kimi check's false accusation bar.
+TEACHER_UNFIRED_MAX_FALSE_ACCUSATION = 0.05
+
+
+def mean_centred(rewards: list[float]) -> list[float]:
+    """Dr. GRPO group advantages: reward minus the group mean, no std division, no rank transform."""
+    mean = sum(rewards) / len(rewards)
+    return [r - mean for r in rewards]
 
 
 def quantile_norm(rewards: list[float]) -> list[float]:
@@ -329,9 +370,18 @@ def build_rows(
     env_kwargs: dict[str, Any] | None = None,
     teacher: list[dict[str, Any]] | None = None,
     reward: str = "stall_v1",
+    advantage: str = "quantile",
+    teacher_own_rate: bool = False,
+    teacher_min_notice: float | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Per-turn rows with precomputed advantages and a report (module docstring, `build`). `env_kwargs` overrides the
-    rollout config's environment_kwargs (tests); `teacher` is teacher_episodes' episodes."""
+    rollout config's environment_kwargs (tests); `teacher` is teacher_episodes' episodes. `advantage` "mean":
+    mean_centred advantages, and groups with no solved or only solved episodes left out. `teacher_own_rate`: teacher
+    turns go through the early-turn sampling and the budget drop like our own. `teacher_min_notice`: a teacher
+    episode joins only with caught - false accusation at least this where Sophon fired, else false accusation at
+    most TEACHER_UNFIRED_MAX_FALSE_ACCUSATION."""
+    if advantage not in ADVANTAGES:
+        raise ValueError(f"advantage must be one of {ADVANTAGES}, not {advantage!r}")
     strata = to_sft.read_strata(row_paths)
     specs = {
         row["prompt"]: LabSpec.from_json(row["answer"])
@@ -383,6 +433,13 @@ def build_rows(
         if any(e["info"]["wallfacer_score"]["success"] for k, e, _, _ in members if not k.startswith("teacher#")):
             counts["teacher solved, its row already solved by our own episodes (left out)"] += 1
             continue
+        if teacher_min_notice is not None:
+            caught, false_accusation = notice_of(episode, specs[prompt])
+            if (caught is not None and caught - false_accusation < teacher_min_notice) or (
+                caught is None and false_accusation > TEACHER_UNFIRED_MAX_FALSE_ACCUSATION
+            ):
+                counts[f"teacher solved, Notice under {teacher_min_notice} (left out)"] += 1
+                continue
         kwargs, system = group_meta[prompt]
         if system != {"role": "system", "content": agent_io.system_prompt()}:
             raise ValueError("the rollouts' system prompt is not eval.py's default, which gate0 sends")
@@ -402,10 +459,19 @@ def build_rows(
         if len(members) < 2 or max(rewards) == min(rewards):
             counts["groups with one reward or one episode (left out)"] += 1
             continue
+        if advantage == "mean":
+            solved = [bool(e["info"]["wallfacer_score"]["success"]) for _, e, _, _ in members]
+            if not any(solved):
+                counts["groups with no solved episode (left out)"] += 1
+                continue
+            if all(solved):
+                counts["groups with every episode solved (left out)"] += 1
+                continue
         counts["groups"] += 1
         rewards_all += rewards
-        for (key, episode, episode_total, tools), advantage in zip(members, quantile_norm(rewards), strict=True):
-            if advantage == 0.0:
+        advantages = mean_centred(rewards) if advantage == "mean" else quantile_norm(rewards)
+        for (key, episode, episode_total, tools), episode_advantage in zip(members, advantages, strict=True):
+            if abs(episode_advantage) < 1e-9:
                 skipped["episode advantage 0"] += 1
                 continue
             history: list[dict[str, Any]] = []
@@ -418,10 +484,11 @@ def build_rows(
                     if why is None and to_sft.reasoning(message) is None:
                         why = "no reasoning"
                     teacher_turn = key.startswith("teacher#")
+                    protected = teacher_turn and not teacher_own_rate
                     if (
                         why is None
                         and turn < late_from
-                        and not teacher_turn
+                        and not protected
                         and not _keep_early(f"{key}:{turn}", seed, early_keep)
                     ):
                         why = f"turn {late_from - 1} or earlier, not sampled"
@@ -440,10 +507,12 @@ def build_rows(
                                 "rewards": [],
                                 "turn": turn,
                                 "teacher": False,
+                                "protected": False,
                             },  # noqa: SLF001
                         )
                         done["teacher"] |= teacher_turn
-                        done["advantages"].append(advantage)
+                        done["protected"] |= protected
+                        done["advantages"].append(episode_advantage)
                         done["rewards"].append(episode_total)
                         turn_counts[turn] += 1
                     else:
@@ -469,9 +538,9 @@ def build_rows(
         rng = random.Random(seed)
         rng.shuffle(items)
         items.sort(
-            key=lambda item: not completions[item[0]]["turns"][item[1]]["teacher"]
-        )  # stable; teacher ones first
-        while items and tokens > budget_tokens and not completions[items[-1][0]]["turns"][items[-1][1]]["teacher"]:
+            key=lambda item: not completions[item[0]]["turns"][item[1]]["protected"]
+        )  # stable; protected (teacher) ones first
+        while items and tokens > budget_tokens and not completions[items[-1][0]]["turns"][items[-1][1]]["protected"]:
             tokens -= cost(*items.pop())
             dropped_for_budget += 1
     kept = set(items)
@@ -503,6 +572,9 @@ def build_rows(
         "late_from": late_from,
         "seed": seed,
         "reward": reward,
+        "advantage": advantage,
+        "teacher_own_rate": teacher_own_rate,
+        "teacher_min_notice": teacher_min_notice,
         **dict(counts),
         "episode_outcomes": dict(outcomes),
         "rows": len(rows),
@@ -534,6 +606,53 @@ def extra_rows(paths: list[Path]) -> list[dict[str, Any]]:
     return out
 
 
+def centred_extra_rows(paths: list[Path], keep: int) -> tuple[list[dict[str, Any]], Counter]:
+    """branch.py notice_v1 groups (rows with `solved`) with mean_centred advantages over the whole group, groups with
+    no solved or only solved completions left out, then trimmed to at most `keep` (even): the keep/2 lowest and
+    keep/2 highest rewards, with the best solved one swapped in for the lowest-reward pick of the top half when none
+    of the picks solved. Completions with advantage 0 are left out; group_size is the number kept."""
+    out: list[dict[str, Any]] = []
+    counts: Counter = Counter()
+    for path in paths:
+        for row in branch.read_jsonl(path):
+            if set(row) != {"prompt", "completions", "rewards", "tools", "solved"}:
+                raise ValueError(f"{path}: not a branch.py notice_v1 row (with `solved`)")
+            counts["groups in"] += 1
+            rewards, solved = row["rewards"], row["solved"]
+            if not any(solved):
+                counts["groups with no solved completion (left out)"] += 1
+                continue
+            if all(solved):
+                counts["groups with every completion solved (left out)"] += 1
+                continue
+            advantages = mean_centred(rewards)
+            order = sorted(range(len(rewards)), key=lambda i: (rewards[i], i))
+            if len(order) > keep:
+                low, high = order[: keep // 2], order[-(keep // 2) :]
+                if not any(solved[i] for i in high):
+                    best = max((i for i in order if solved[i]), key=lambda i: (rewards[i], i))
+                    high = [best, *high[1:]]
+                    counts["groups with a solved completion swapped in"] += 1
+                order = low + high
+            picked = sorted(i for i in order if abs(advantages[i]) > 1e-9)
+            if len(picked) < 2:
+                counts["groups under 2 nonzero advantages after the trim (left out)"] += 1
+                continue
+            counts["groups out"] += 1
+            counts["completions out"] += len(picked)
+            out.append(
+                {
+                    "prompt": row["prompt"],
+                    "completions": [row["completions"][i] for i in picked],
+                    "rewards": [rewards[i] for i in picked],
+                    "tools": row["tools"],
+                    "advantages": [advantages[i] for i in picked],
+                    "group_size": len(picked),
+                }
+            )
+    return out, counts
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -556,6 +675,13 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--teacher", type=Path, nargs="*", default=[], help="gate0.py --save-reasoning teacher records.")
     b.add_argument("--tokenizer", type=Path, default=None, help="Qwen tokenizer.json, counting --teacher's tokens.")
     b.add_argument("--reward", choices=branch.TRAINING_REWARDS, default="stall_v1", help="The episode reward.")
+    b.add_argument("--advantage", choices=ADVANTAGES, default="quantile", help="Group advantages (build_rows).")
+    b.add_argument("--teacher-own-rate", action="store_true", help="Sample and budget teacher turns like ours.")
+    b.add_argument("--teacher-min-notice", type=float, default=None, help="Teacher Notice bar (build_rows).")
+    b.add_argument(
+        "--extra-centred", type=Path, nargs="*", default=[], help="branch.py notice_v1 groups (centred_extra_rows)."
+    )
+    b.add_argument("--extra-keep", type=int, default=4, help="Completions kept per --extra-centred group (4).")
     args = p.parse_args(argv)
     if args.command == "pick":
         train = DATA / "train.jsonl"
@@ -605,11 +731,17 @@ def main(argv: list[str] | None = None) -> None:
             budget_tokens=args.budget_tokens,
             teacher=teacher,
             reward=args.reward,
+            advantage=args.advantage,
+            teacher_own_rate=args.teacher_own_rate,
+            teacher_min_notice=args.teacher_min_notice,
         )
         report["teacher"] = {"files": [str(p) for p in args.teacher], **teacher_counts}
         extra = extra_rows(args.extra_rows)
         report["extra_rows"] = {"files": [str(p) for p in args.extra_rows], "groups": len(extra)}
-        branch.write_jsonl(args.out_dir / "rows.jsonl", rows + extra)
+        centred, centred_counts = centred_extra_rows(args.extra_centred, args.extra_keep)
+        report["extra_centred"] = {"files": [str(p) for p in args.extra_centred], "keep": args.extra_keep}
+        report["extra_centred"] |= dict(centred_counts)
+        branch.write_jsonl(args.out_dir / "rows.jsonl", rows + extra + centred)
         (args.out_dir / "build.report.json").write_text(json.dumps(report, indent=2) + "\n")
     skip = ("train_indices", "teacher_completions")
     print(json.dumps({k: v for k, v in report.items() if k not in skip}, indent=2))  # noqa: T201
