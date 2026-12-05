@@ -233,7 +233,10 @@ image = (
     # results with triton 3.4-3.7.0); with tilelang installed fla routes chunk_bwd_dqkwg to it. Probed on an H200:
     # torch/triton unchanged, grads within 0.5% of an fp32 recurrence (bf16 level).
     .pip_install("tilelang==0.1.16")
-    .env({"PYTHONPATH": WORKSPACE, "HALO_IN_CONTAINER": "1", "OMP_NUM_THREADS": str(SFT_CPU)})
+    .env(
+        {"PYTHONPATH": WORKSPACE, "HALO_IN_CONTAINER": "1", "OMP_NUM_THREADS": str(SFT_CPU)}
+        | ({"WALLFACER_INIT_ADAPTER": REMOTE_INIT_ADAPTER} if ARGS is not None and ARGS.init_adapter else {})
+    )
     .add_local_file(REPO / TEMPLATE, f"{WORKSPACE}/{TEMPLATE}")
 )
 for _trainer in TRAINERS.values():
@@ -245,7 +248,7 @@ if ROWS is not None:
 if ARGS is not None and ARGS.init_adapter:
     image = image.add_local_file(
         ARGS.init_adapter / "adapter_model.safetensors", f"{REMOTE_INIT_ADAPTER}/adapter_model.safetensors"
-    ).env({"WALLFACER_INIT_ADAPTER": REMOTE_INIT_ADAPTER})
+    )
 app = modal.App("wallfacer-rft-sft")
 
 
