@@ -1,0 +1,14 @@
+{
+  "sft_wall_s": 31.5,
+  "checkpoint": null,
+  "usd_bound_for_wall": 0.056,
+  "rev": "961be3860982",
+  "trainer": "sft",
+  "learning_rate_override": 5e-05,
+  "warmup_ratio_override": 0.05,
+  "kl_beta_override": null,
+  "init_adapter": null,
+  "local_wall_s": 45.7,
+  "usd_upper_bound": 0.081,
+  "plan_tokens_per_epoch": 20918538
+}

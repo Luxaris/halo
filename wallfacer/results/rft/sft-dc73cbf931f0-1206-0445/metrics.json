@@ -1,0 +1,14 @@
+{
+  "sft_wall_s": 1880.6,
+  "checkpoint": "checkpoint-151",
+  "usd_bound_for_wall": 3.338,
+  "rev": "dc73cbf931f0",
+  "trainer": "sft",
+  "learning_rate_override": 5e-05,
+  "warmup_ratio_override": 0.05,
+  "kl_beta_override": null,
+  "init_adapter": "/home/user/.cache/wallfacer/rft-sft/wgrpo-f678a15eb057-1204-2017/adapter",
+  "local_wall_s": 1897.3,
+  "usd_upper_bound": 3.368,
+  "plan_tokens_per_epoch": 20894124
+}

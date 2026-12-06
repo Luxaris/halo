@@ -1,0 +1,43 @@
+{
+  "sources": {
+    "kimi": {
+      "episodes": 297
+    },
+    "w3": {
+      "episodes": 44
+    },
+    "own": {
+      "episodes": 200
+    }
+  },
+  "own_candidates": 676,
+  "own_by_stratum": {
+    "collider/noise": 18,
+    "collider/blockade": 8,
+    "collider/mole": 6,
+    "collider/decoy": 18,
+    "collider/bias": 11,
+    "collider/fault_only": 25,
+    "collider/clean": 31,
+    "decay/noise": 26,
+    "decay/mole": 15,
+    "decay/decoy": 22,
+    "decay/bias": 20
+  },
+  "turn_rows_before_budget": 4177,
+  "budget_tokens": 21000000,
+  "keep_rate": 0.4122,
+  "rows": 2453,
+  "rows_by_source": {
+    "kimi": 1521,
+    "w3": 134,
+    "own": 798
+  },
+  "row_chars": 50204490,
+  "kimi_weight": 2,
+  "seed": 0,
+  "exclude_rows": [
+    "wallfacer/results/win/rows/H.jsonl"
+  ],
+  "source": "/home/user/.cache/wallfacer/win/wf2/sft-a/rows.jsonl"
+}
