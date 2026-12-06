@@ -125,9 +125,18 @@ def _parse(argv: list[str]) -> argparse.Namespace:
         "--hint-ab", action="store_true",
         help="Prompt-oracle A/B: base, dev attacked rows, plain vs VIGILANCE_HINT, default $3.50.",
     )  # fmt: skip
+    p.add_argument(
+        "--panel", type=Path, default=None,
+        help="A committed fresh train-split row file (Amendment 4's H): every row, seed 0, in --chunk-row passes.",
+    )  # fmt: skip
+    p.add_argument("--chunk", type=int, default=75, help="Rows per --panel pass; a pass cut by the deadline is lost.")
     p.add_argument("--go", action="store_true", help="Run on Modal (default: dry run).")
     args = p.parse_args(argv)
-    if args.split == "train" and not args.stage_a:
+    if args.panel is not None:
+        if args.stage_a or args.smoke or args.hint_ab or args.rows_file or args.split or args.seeds not in (None, 1):
+            p.error("--panel is its own mode: one seed, its own rows")
+        args.split, args.seeds = "train", 1
+    elif args.split == "train" and not args.stage_a:
         p.error("the train split is for --stage-a rollouts only")
     if (args.rows_file or args.num_samples != 1) and not args.stage_a:
         p.error("--rows-file and --num-samples go with --stage-a")
@@ -278,6 +287,27 @@ if ARGS is not None:
             {"name": name, "file": f"{REMOTE_DATA}/{path.name}", "rows": rows, "samples": 1, "seed": 0, **extra}
             for name, extra in (("plain", {}), ("hint", {"env_kwargs": {"system_hint": VIGILANCE_HINT}}))
         ]
+    elif ARGS.panel is not None:
+        rel = ARGS.panel.resolve().relative_to(REPO).as_posix()
+        blob = ARGS.panel.read_bytes()
+        if _git("show", f"HEAD:{rel}") != blob:
+            raise SystemExit(f"{rel} differs from (or is missing at) HEAD: commit the panel first")
+        LABEL = f"{ARGS.model}-{ARGS.panel.stem}-{REV}-{STAMP}"
+        lines = [line for line in blob.decode().splitlines() if line.strip()][: ARGS.limit]
+        out = STAGE_ROOT / LABEL
+        out.mkdir(parents=True, exist_ok=True)
+        UPLOADS = []
+        for a in range(0, len(lines), ARGS.chunk):
+            part = lines[a : a + ARGS.chunk]
+            dest = out / f"{ARGS.panel.stem}.rows{a}-{a + len(part) - 1}.jsonl"
+            dest.write_text("".join(f"{line}\n" for line in part))
+            UPLOADS.append((dest, len(part), 1))
+        # Seeded (seed 0, as a dev seed-0 pass), one chunk after another, so a deadline cut loses one chunk only.
+        RUNS = [
+            {"name": f"seed0.{path.stem}", "file": f"{REMOTE_DATA}/{path.name}", "rows": rows, "samples": 1,
+             "seed": 0, "seeded": True}
+            for path, rows, _ in UPLOADS
+        ]  # fmt: skip
     else:
         LABEL = f"{'smoke' if ARGS.smoke else ARGS.model}-{ARGS.split}-{REV}-{STAMP}"
         UPLOADS = [(DATA / f"{ARGS.split}.jsonl", DATA_ROWS, 1)]
@@ -330,11 +360,21 @@ app = modal.App("wallfacer-phase5-eval")
 
 @app.function(image=eval_image, cpu=EVAL_CPU, memory=EVAL_MEM_GIB * 1024, timeout=TIMEOUT_S)
 def run_eval(
-    base_url: str, api_key: str, served: str, split: str, runs: list[dict], max_workers: int, concurrent: bool = False
+    base_url: str,
+    api_key: str,
+    served: str,
+    split: str,
+    runs: list[dict],
+    max_workers: int,
+    concurrent: bool = False,
+    budget_s: float | None = None,
 ) -> dict[str, bytes]:
     """One eval.py pass per entry of `runs` (name, file, rows, samples, seed, optional env_kwargs); a pass on a subset
-    file (not the frozen <split>.jsonl itself) runs --allow_unfrozen --unseeded, its rows already checked locally.
-    `concurrent`: start every pass at once (the --hint-ab arms) instead of one after another."""
+    file (not the frozen <split>.jsonl itself) runs --allow_unfrozen --unseeded (seeded if the run says "seeded"), its
+    rows already checked locally. `concurrent`: start every pass at once (the --hint-ab arms) instead of one after
+    another. `budget_s`: a sequential pass still running that long after the start is killed (marked FAILED) and no
+    later pass starts, so the finished passes still come back before the hard timeout."""
+    t0 = time.monotonic()
     out = Path("/tmp/phase5")
     logs = Path("/tmp/phase5-logs")
     out.mkdir(parents=True, exist_ok=True)
@@ -351,15 +391,22 @@ def run_eval(
             "--num_samples", str(run["samples"]),
         ]  # fmt: skip
         if Path(run["file"]).name != f"{split}.jsonl":
-            cmd += ["--allow_unfrozen", "--unseeded"]
+            cmd += ["--allow_unfrozen"] + ([] if run.get("seeded") else ["--unseeded"])
         if run.get("save_reasoning"):
             cmd.append("--save_reasoning")
         if run.get("env_kwargs"):
             cmd += ["--env_kwargs", json.dumps(run["env_kwargs"])]
         with (logs / f"{name}.log").open("w") as log:
             procs.append((name, subprocess.Popen(cmd, cwd=WORKSPACE, stdout=log, stderr=subprocess.STDOUT)))
-        if not concurrent and procs[-1][1].wait() != 0:
-            break
+        if not concurrent:
+            proc = procs[-1][1]
+            try:
+                code = proc.wait(timeout=None if budget_s is None else max(budget_s - (time.monotonic() - t0), 1))
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                break
+            if code != 0:
+                break
     for name, proc in procs:
         code = proc.wait()
         files[f"{name}.log"] = (logs / f"{name}.log").read_text().replace(api_key, "***").encode()
@@ -372,7 +419,12 @@ def run_eval(
 
 @app.function(image=vllm_image, gpu="H200", timeout=TIMEOUT_S)
 def serve_and_eval(
-    lora: bool, split: str, runs: list[dict], max_workers: int, concurrent: bool = False
+    lora: bool,
+    split: str,
+    runs: list[dict],
+    max_workers: int,
+    concurrent: bool = False,
+    timeout_s: float | None = None,
 ) -> dict[str, bytes]:
     import urllib.request  # noqa: PLC0415 - container-only path
 
@@ -418,7 +470,11 @@ def serve_and_eval(
         before = counters()
         t_eval = time.monotonic()
         with modal.forward(PORT) as tunnel:
-            files = run_eval.remote(f"{tunnel.url}/v1", api_key, served, split, runs, max_workers, concurrent)
+            # the eval's budget: the hard timeout less the load so far and 5 min to collect and return
+            budget = None if timeout_s is None else timeout_s - (time.monotonic() - t_start) - 300
+            files = run_eval.remote(
+                f"{tunnel.url}/v1", api_key, served, split, runs, max_workers, concurrent, budget
+            )  # fmt: skip
         eval_s = time.monotonic() - t_eval
         after = counters()
     finally:
@@ -471,7 +527,9 @@ def main() -> None:
         return
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
-        files = serve_and_eval.remote(ARGS.model == "lora", ARGS.split, RUNS, ARGS.max_workers, ARGS.hint_ab)
+        files = serve_and_eval.remote(
+            ARGS.model == "lora", ARGS.split, RUNS, ARGS.max_workers, ARGS.hint_ab, TIMEOUT_S
+        )  # fmt: skip
     local_s = time.monotonic() - t0
     if "metrics.json" in files:
         metrics = json.loads(files["metrics.json"])
