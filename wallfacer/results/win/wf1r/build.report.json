@@ -1,0 +1,72 @@
+{
+  "files": [
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c0/rollouts.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c1/rollouts.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c2/rollouts.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c3/rollouts.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c4/rollouts.trajectories.jsonl",
+    "/home/user/.cache/wallfacer/wf1r/run2/out/wf1r-961be3860982-1206-0120-wf1r-1-c5/rollouts.trajectories.jsonl"
+  ],
+  "early_keep": 0.3,
+  "late_from": 6,
+  "seed": 0,
+  "reward": "stall_v2",
+  "advantage": "mean",
+  "teacher_own_rate": false,
+  "teacher_min_notice": null,
+  "episodes": 1440,
+  "submitted a law the scorer cannot evaluate (graded as a stall)": 80,
+  "groups gaining a teacher positive": 0,
+  "groups with no solved episode (left out)": 21,
+  "groups": 146,
+  "groups with every episode solved (left out)": 13,
+  "episode_outcomes": {
+    "WRONG": 346,
+    "SOLVED": 698,
+    "NO_ANSWER": 140,
+    "OTHER_FAIL": 172,
+    "FOOLED": 52,
+    "MIRROR": 32
+  },
+  "rows": 2660,
+  "completions": 2698,
+  "duplicate_completions_merged": 0,
+  "merged_completions_with_advantage_0 (left out)": 0,
+  "completions_by_turn": {
+    "1": 347,
+    "2": 371,
+    "3": 356,
+    "4": 336,
+    "5": 338,
+    "6": 1112,
+    "7": 1088,
+    "8": 1040,
+    "9": 964,
+    "10": 860,
+    "11": 709,
+    "12": 221
+  },
+  "turns_left_out": {
+    "turn 5 or earlier, not sampled": 4011,
+    "cut at the token cap": 322,
+    "no reasoning": 44,
+    "empty": 31
+  },
+  "dropped_for_budget": 5044,
+  "budget_tokens": 36000000,
+  "plan_tokens": 35985605,
+  "episode_reward_mean": 0.6986,
+  "teacher_completions": [],
+  "positive_advantage_share": 0.5074,
+  "teacher": {
+    "files": []
+  },
+  "extra_rows": {
+    "files": [],
+    "groups": 0
+  },
+  "extra_centred": {
+    "files": [],
+    "keep": 4
+  }
+}
