@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -387,8 +388,10 @@ def main() -> None:
         overrides.append(f"--learning_rate={ARGS.lr}")
     if ARGS.kl_beta is not None:
         overrides.append(f"--kl_beta={ARGS.kl_beta}")
-    if ARGS.warmup_ratio is not None:
-        overrides += [f"--warmup_ratio={ARGS.warmup_ratio}", "--warmup_steps=0"]
+    if ARGS.warmup_ratio is not None:  # Halo has no warmup_ratio: steps from packed 32k rows x 4 accumulation
+        warmup_steps = math.ceil(ARGS.warmup_ratio * tokens * epochs / (32768 * 4))
+        overrides.append(f"--warmup_steps={warmup_steps}")
+        print(f"  warmup: {warmup_steps} steps")  # noqa: T201
     t0 = time.monotonic()
     with modal.enable_output(), app.run():
         files = train.remote(ARGS.trainer, overrides, TIMEOUT_S - LOG_GRACE_S)
