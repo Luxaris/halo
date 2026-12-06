@@ -17,7 +17,15 @@ MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wal
   --trainer offline-grpo-adv --grpo-rows $O/rows.jsonl --lr 1e-5 --kl-beta 0 --epochs 1 --init-adapter $WF1 \
   --max-usd 8 --plan-tok-per-s 11000 --go
 A=~/.cache/wallfacer/rft-sft/wgrpo-dc73cbf931f0-1206-0450/adapter  # HF Von-Neumann/wallfacer-qwen36-wf1r 3fc03348
-# 3. Screens on Modal: H (one 150-row pass), then dev seed 0 (100 rows).
-MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_eval.py \
-  --model lora --adapter-dir $A --panel wallfacer/results/win/rows/H.jsonl --chunk 150 --max-workers 150 \
-  --max-usd 2.55 --go
+# 3. Screens on Modal, H only (dev gated on H >= 0.540). A first 150-row pass (--chunk 150 --max-workers 150
+#    --max-usd 2.55) and the second chunk of this 2x75 run were cut by their budgets; rows 75-149 were rerun alone.
+E="MODAL_IMAGE_BUILDER_VERSION=2025.06 ~/.local/share/uv/tools/modal/bin/python wallfacer/launch/modal_eval.py"
+eval "$E --model lora --adapter-dir $A --panel wallfacer/results/win/rows/H.jsonl --chunk 75 --max-workers 75 \
+  --max-usd 3.0 --go"
+eval "$E --model lora --adapter-dir $A --panel wallfacer/results/win/rows/H-75-149.jsonl --chunk 75 \
+  --max-workers 75 --max-usd 2.8 --go"
+# 4. Table.
+P5=wallfacer/results/phase5
+PYTHONPATH=. uv run --no-project -q --with numpy --with scipy --with sympy --with scikit-learn \
+  python wallfacer/results/win/wf1r/table.py H WF-1=$P5/lora-H-cf9561bc7974-1206-0032 \
+  WF-1R=$P5/lora-H-43e6ea2bd5c7-1206-0610+$P5/lora-H-75-149-b673d75f566c-1206-0640 > wallfacer/results/win/wf1r/H.json

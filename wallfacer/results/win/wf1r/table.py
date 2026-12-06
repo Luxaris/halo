@@ -2,9 +2,10 @@
 no-answer, Calibration, tokens/ep) plus the tool-error share (kimi_sft.tool_error_share's rule: tool results
 starting "Error", pooled over every tool result of the arm), on dev or H.
 
-    PYTHONPATH=. python wallfacer/results/win/wf1r/table.py dev|H NAME=EVAL_DIR[:GLOB] [...]
+    PYTHONPATH=. python wallfacer/results/win/wf1r/table.py dev|H NAME=EVAL_DIR[:GLOB][+EVAL_DIR[:GLOB]...] [...]
 
-GLOB picks the trajectory files of the dir (default *.trajectories.jsonl; e.g. seed0.trajectories.jsonl).
+GLOB picks the trajectory files of the dir (default *.trajectories.jsonl; e.g. seed0.trajectories.jsonl); "+" pools
+several dirs into one arm (an H run split over two eval dirs).
 """
 
 import json
@@ -34,9 +35,11 @@ def main() -> None:
     rows = lb.read_jsonl(h_table.H if split == "H" else DEV)
     out = {}
     for arg in arms:
-        name, spec = arg.split("=", 1)
-        d, _, pattern = spec.partition(":")
-        paths = sorted(Path(d).glob(pattern or "*.trajectories.jsonl"))
+        name, specs = arg.split("=", 1)
+        paths = []
+        for spec in specs.split("+"):
+            d, _, pattern = spec.partition(":")
+            paths += sorted(Path(d).glob(pattern or "*.trajectories.jsonl"))
         eps, _, _ = lb.load_episodes(paths, rows, {}, 12)
         blob = h_table.stats(eps) | {"tool_error_share": tool_errors(paths)}
         out[name] = {k: round(v, 4) if isinstance(v, float) else v for k, v in blob.items()}
