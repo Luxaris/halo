@@ -1,0 +1,16 @@
+{
+ "WF-1": {
+  "n": 150,
+  "success": 0.46,
+  "col_success": 0.3118,
+  "n_col": 93,
+  "net_notice": 0.5194,
+  "notice_answering": 0.5804,
+  "fooled": 0.129,
+  "fa": 0.0486,
+  "no_answer": 0.08,
+  "calibration": -0.0649,
+  "tokens": 16117.5667,
+  "errors": 0
+ }
+}
