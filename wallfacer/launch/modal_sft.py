@@ -86,7 +86,12 @@ GRPO_TRAINERS = ("offline-grpo", "offline-grpo-adv")
 GRPO_KEYS = {"prompt", "completions", "rewards", "tools"}
 GIVEN_KEYS = {"advantages", "group_size"}  # offline-grpo-adv rows (wallfacer/rft/offline_grpo_adv.py)
 # The runtime patch and the package files that make it importable under PYTHONPATH=/workspace.
-PATCH_FILES = ("wallfacer/__init__.py", "wallfacer/rft/__init__.py", "wallfacer/rft/offline_grpo_adv.py")
+PATCH_FILES = (
+    "wallfacer/__init__.py",
+    "wallfacer/rft/__init__.py",
+    "wallfacer/rft/offline_grpo_adv.py",
+    "wallfacer/rft/sft_warm.py",
+)
 TEMPLATE = "jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja"
 SHIPPED = ("wallfacer/rft", *PATCH_FILES, *(t["config"] for t in TRAINERS.values()), TEMPLATE)
 BASE_MODEL = "Qwen/Qwen3.6-35B-A3B"
@@ -155,9 +160,12 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     if args.trainer in GRPO_TRAINERS and (not args.grpo_rows or args.trajectories):
         p.error(f"--trainer {args.trainer} takes --grpo-rows, not --trajectories")
     if args.init_adapter and (
-        args.trainer != "offline-grpo-adv" or not (args.init_adapter / "adapter_model.safetensors").is_file()
+        args.trainer not in ("offline-grpo-adv", "sft")
+        or not (args.init_adapter / "adapter_model.safetensors").is_file()
     ):
-        p.error("--init-adapter takes an adapter dir with adapter_model.safetensors, for --trainer offline-grpo-adv")
+        p.error(
+            "--init-adapter takes an adapter dir with adapter_model.safetensors, for --trainer offline-grpo-adv or sft"
+        )
     return args
 
 
@@ -296,7 +304,10 @@ def train(trainer: str, overrides: list[str], deadline_s: int) -> dict[str, byte
     trainer_state.json, the log tail and metrics.json (FAILED on a non-zero exit or the deadline)."""
     spec = TRAINERS[trainer]
     t0 = time.monotonic()
-    cmd = [*spec["command"], f"{WORKSPACE}/{spec['config']}", *overrides]
+    command = spec["command"]
+    if trainer == "sft" and os.environ.get("WALLFACER_INIT_ADAPTER"):  # warm start (wallfacer/rft/sft_warm.py)
+        command = ["python", "wallfacer/rft/sft_warm.py"]
+    cmd = [*command, f"{WORKSPACE}/{spec['config']}", *overrides]
     log_name = f"{trainer}.log"
     log_path = Path("/tmp") / log_name
     files: dict[str, bytes] = {}
