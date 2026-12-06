@@ -38,9 +38,9 @@ case $role in
       rollout) docker pull -q "$VLLM_IMAGE" && docker pull -q "$TRAIN_IMAGE" ;;
       *) echo "setup takes serve, train or rollout" >&2; exit 2 ;;
     esac
-    # Each VM loads the weights from its own cache (the two downloads run in parallel).
-    python3 -m pip install --user -q "huggingface_hub>=1.0"
-    HF_HOME=$scratch/hf "$HOME/.local/bin/hf" download "$MODEL" --quiet
+    # Each VM loads the weights from its own cache; the VM has no pip, the vLLM image carries the hf CLI.
+    [[ $3 == train ]] && docker pull -q "$VLLM_IMAGE"
+    docker run --rm -v "$scratch/hf:/root/.cache/huggingface" --entrypoint hf "$VLLM_IMAGE" download "$MODEL" --quiet
     echo "setup done"
     ;;
   serve)
@@ -109,8 +109,11 @@ case $role in
     echo "+ ${client[*]}"
     ((go)) || exit 0
     mkdir -p "$out"
-    docker rm -f wf-vllm-lora >/dev/null 2>&1 || true
-    "${serve[@]}"
+    # Chunks reuse a healthy server from the previous chunk.
+    if ! curl -sf http://127.0.0.1:8000/health >/dev/null; then
+      docker rm -f wf-vllm-lora >/dev/null 2>&1 || true
+      "${serve[@]}"
+    fi
     until curl -sf http://127.0.0.1:8000/health >/dev/null; do
       docker ps -q -f name=wf-vllm-lora | grep -q . || { docker logs --tail 50 wf-vllm-lora; exit 1; }
       sleep 15
