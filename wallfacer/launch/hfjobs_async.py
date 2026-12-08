@@ -98,8 +98,9 @@ def launch(args: argparse.Namespace) -> None:
             subprocess.run([HF, "buckets", "sync", str(stage), f"{dest}/inputs", "--quiet"], check=True)
     remote = (REPO / "wallfacer/launch/hfjobs_async_remote.sh").read_text()
     env["WF_STOP_AT"] = str(int(time.time()) + timeout_s - WRAPUP_S)
+    # Billed to Von-Neumann (its token submits); HF_TOKEN (Brownian) goes in as the job's secret for the bucket.
     cmd = [HF, "jobs", "run", "--flavor", FLAVOR, "--timeout", f"{timeout_s}s", "--detach", "--name", label,
-           "--secrets", "HF_TOKEN"]  # fmt: skip
+           "--namespace", "Von-Neumann", "--secrets", "HF_TOKEN"]  # fmt: skip
     for k, v in env.items():
         cmd += ["--env", f"{k}={v}"]
     cmd += [IMAGE, "bash", "-c", remote]
@@ -107,7 +108,11 @@ def launch(args: argparse.Namespace) -> None:
     print("  " + " ".join(shown))  # noqa: T201
     if not args.go:
         return
-    out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+    vn = Path("~/.cache/wallfacer/secrets/hf-von-neumann.token").expanduser().read_text().strip()
+    proc = subprocess.run([*cmd[:3], "--token", vn, *cmd[3:]], capture_output=True, text=True)
+    if proc.returncode:
+        raise SystemExit(f"hf jobs run failed: {proc.stderr.strip()[-800:]}")
+    out = proc.stdout.strip()
     RESULTS.joinpath(label).mkdir(parents=True, exist_ok=True)
     (RESULTS / label / "launch.json").write_text(
         json.dumps({"job": out.splitlines()[-1] if out else "", **env, "max_usd": args.max_usd,
