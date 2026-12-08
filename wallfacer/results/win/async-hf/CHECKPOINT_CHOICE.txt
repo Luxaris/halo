@@ -1,0 +1,1 @@
+2026-12-08T07:22:11Z  Earlier checkpoint for 15.10 screens: checkpoint-12 (end of slice 1, wfasync-hf-dc0b115417cd-1208-0510), chosen on training metrics only, recorded before any eval of any checkpoint (Main, on the owner-approved plan).
