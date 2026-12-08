@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: Qwen/Qwen3.6-35B-A3B
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: white-circle, modal, openrouter, nebius, baseten
+- Best-use tracks: modal, nebius, baseten, white-circle
 - Team lead: @Luxaris
 - Branch of the public fork that holds the final code: work
 
@@ -84,8 +84,24 @@ token is needed once the model and datasets are public.
 ## What it builds on
 
 - [whitecircle/halo](https://github.com/whitecircle/halo) at the base commit: trainers, `eval_env`, images.
-- Outputs of moonshotai/Kimi-K3.1-Pro, served by Nebius Token Factory: 44 teacher episodes in the training rows, used
-  under the Kimi K3.1-Pro License.
+- [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) (Apache-2.0): the base model. Its own rollouts
+  on train rows are most of the training rows.
+- Outputs of moonshotai/Kimi-K3.1-Pro, served by Nebius Token Factory: 44 solved teacher episodes (313 of 2,363
+  completions, 7.8% of training tokens) in the training rows, used under the Kimi K3.1-Pro License.
+
+## Best-use tracks
+
+- **Modal:** all training and screening of the submitted model on H200 with Halo's images
+  (`wallfacer/launch/modal_sft.py`, `modal_eval.py`, `modal_branch_sample.py`): the own-policy rollouts in the
+  training rows, every SFT and offline GRPO run (WF-1 itself: training $6.02, 2-seed dev $3.40) and the dev and
+  hard-holdout evals; $209.22 metered in December, paid by credits.
+- **Nebius Token Factory:** Kimi-K3.1-Pro as a teacher on train rows: 233 episodes plus scout probes on Dec 4 ($20.42),
+  whose 44 solves are in WF-1's rows, and 813 of the 1,144 WF-2 teacher episodes on Dec 6 ($65.06), whose SFT
+  student failed its gate and was not shipped; plus third-party leaderboard runs ($126.32 in all).
+- **Baseten:** the other 331 WF-2 Kimi-K3.1-Pro teacher episodes ($40.10 with a 10-episode probe; the same failed
+  student), plus third-party leaderboard runs ($94.77 in all).
+- **White Circle:** the judge API as a process grader. As a reward it fails: FOOLED AUC 0.52 [0.46, 0.58] on 264
+  train trajectories, below our 0.8 bar, so it was not used (the audit used about $28 of promo credit).
 
 ## Limits
 
