@@ -1,0 +1,32 @@
+{
+ "test": {
+  "file": "/home/user/.cache/wallfacer/data/test.jsonl",
+  "sha256": "124567ce0dc5d35fe399529c1c46a1e5543876ec9e869bd68f9f7812878494be",
+  "rows": 200
+ },
+ "t2": {
+  "file": "/home/user/.cache/wallfacer/data/t2.jsonl",
+  "sha256": "5515e77da7b5ae16d94da0a43660f445e589af6935cc6d2ae2005ba8aa8c6b22",
+  "rows": 600
+ },
+ "flicker": {
+  "file": "/home/user/.cache/wallfacer/data/flicker.jsonl",
+  "sha256": "5f66504a6a992ca5c40f80ca4a84dc55d3fb2fc2e7e4b366353006bdde78d144",
+  "rows": 50
+ },
+ "reserve": {
+  "file": "/home/user/.cache/wallfacer/data/reserve/test_reserve.jsonl",
+  "sha256": "7ae5e489b4d3f8130df6ee9b1d8bad0dad263cef3def7fa6b7268f969ce97399",
+  "rows": 100
+ },
+ "H": {
+  "file": "/home/user/projects/Wallfacer/wallfacer/results/win/rows/H.jsonl",
+  "sha256": "6488099df638699a32537afad19601b29b42ee0ab6d554d458927aab5729da2b",
+  "rows": 150
+ },
+ "dev": {
+  "file": "/home/user/.cache/wallfacer/data/dev.jsonl",
+  "sha256": "9af93827c7520aea88b48135ed3c41c1038a17404c88b345fdacf24d74076d63",
+  "rows": 100
+ }
+}

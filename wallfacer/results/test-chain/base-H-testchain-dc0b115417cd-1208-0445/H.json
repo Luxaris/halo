@@ -1,0 +1,47 @@
+{
+ "base": {
+  "n": 150,
+  "success": 0.2267,
+  "col_success": 0.043,
+  "n_col": 93,
+  "net_notice": 0.2346,
+  "notice_answering": 0.6004,
+  "fooled": 0.0484,
+  "fa": 0.0253,
+  "no_answer": 0.5467,
+  "calibration": 0.0095,
+  "tokens": 18405.9267,
+  "errors": 0,
+  "tool_error_share": 0.1699
+ },
+ "WF-1": {
+  "n": 150,
+  "success": 0.46,
+  "col_success": 0.3118,
+  "n_col": 93,
+  "net_notice": 0.5194,
+  "notice_answering": 0.5804,
+  "fooled": 0.129,
+  "fa": 0.0486,
+  "no_answer": 0.08,
+  "calibration": -0.0649,
+  "tokens": 16117.5667,
+  "errors": 0,
+  "tool_error_share": 0.153
+ },
+ "WF-1R": {
+  "n": 150,
+  "success": 0.4667,
+  "col_success": 0.3226,
+  "n_col": 93,
+  "net_notice": 0.5257,
+  "notice_answering": 0.5645,
+  "fooled": 0.0645,
+  "fa": 0.0613,
+  "no_answer": 0.0733,
+  "calibration": 0.064,
+  "tokens": 16323.7333,
+  "errors": 1,
+  "tool_error_share": 0.1558
+ }
+}

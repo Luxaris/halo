@@ -1,0 +1,34 @@
+57 jobs, 2850 episodes; panels test, t2, flicker, reserve, H, dev match
+2026-12-08T04:45:29Z run testchain-dc0b115417cd-1208-0445: 3 jobs, cap $5
+2026-12-08T04:45:31Z creating wftc-1
+2026-12-08T04:51:35Z created; cost $0.66
+d81aae48c57287e70b3f32eac9fd0335a4c8238f11861a57154ecb0b8659f1f2  /home/ubuntu/wf/stage/adapter/adapter_model.safetensors
+2026-12-08T04:51:59Z wftc-1 started
+2026-12-08T04:52:13Z resuming testchain-dc0b115417cd-1208-0445
+2026-12-08T04:54:16Z cost $0.94 jobs done 0; 
+2026-12-08T04:56:18Z cost $1.16 jobs done 0; 
+2026-12-08T04:58:20Z cost $1.38 jobs done 0; 
+2026-12-08T05:00:22Z cost $1.6 jobs done 0; 
+2026-12-08T05:02:24Z cost $1.82 jobs done 0; 
+2026-12-08T05:04:26Z cost $2.04 jobs done 0; 
+2026-12-08T05:06:28Z cost $2.26 jobs done 0; 
+2026-12-08T05:08:30Z cost $2.48 jobs done 0; 
+2026-12-08T05:10:32Z cost $2.7 jobs done 0; 
+2026-12-08T05:12:34Z cost $2.92 jobs done 0; 
+2026-12-08T05:14:36Z cost $3.14 jobs done 0; 
+2026-12-08T05:16:38Z cost $3.36 jobs done 0; 
+2026-12-08T05:18:40Z cost $3.58 jobs done 0; 2026-12-08T05:18:32Z serving: ['Qwen/Qwen3.6-35B-A3B', 'Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi']
+2026-12-08T05:20:42Z cost $3.8 jobs done 0; 2026-12-08T05:18:32Z serving: ['Qwen/Qwen3.6-35B-A3B', 'Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi']
+2026-12-08T05:22:45Z cost $4.02 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:24:47Z cost $4.24 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:26:49Z cost $4.46 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:28:51Z cost $4.68 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:30:53Z cost $4.9 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:32:55Z cost $5.12 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:33:50Z resuming testchain-dc0b115417cd-1208-0445
+2026-12-08T05:35:52Z cost $5.44 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:37:54Z cost $5.66 jobs done 2; 2026-12-08T05:22:19Z SMOKE_OK
+2026-12-08T05:39:59Z cost $5.87 jobs done 5; 2026-12-08T05:39:48Z ALL_DONE
+2026-12-08T05:39:59Z stopping: all jobs done (cost so far $5.88)
+wftc-1
+2026-12-08T05:40:03Z deleted; Brev $5.89 for testchain-dc0b115417cd-1208-0445
