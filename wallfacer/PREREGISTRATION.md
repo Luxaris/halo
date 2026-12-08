@@ -697,3 +697,25 @@ model is trained or chosen after it.
   excludes 0 is reported as a flag. It is never in the headline.
 - Look rule (section 11): no score of either model on a panel is looked at until both have finished that panel; every
   look is logged in `wallfacer/results/test-chain/LOOKS.md`.
+
+### 15.10 One more candidate, WF-Async-HF; the freeze returns to Dec 11 12:00 (Dec 7 2026)
+
+Filed Dec 7 2026 (Dec 8 about 03:55 UTC), after the owner approved one more training attempt,
+and **before any episode of the new candidate**. It supersedes only the early freeze of 15.9. 15.9 (f25a5c6f) moved
+the freeze to its own filing time because no candidate remained. **At this filing no Panel T, Panel F, T2 or reserve
+episode of any trained model exists** (apart from the floor's Stage C Panel T seed 0, 13.1), **no test VM was
+started and $0 was spent on the test chain, so nothing was looked at.** The freeze returns to **Dec 11 12:00 UTC**
+(15.1). Everything else in 15.9 (the resolution of the 15.2 candidates and the test chain plan) stands; until a
+candidate replaces it under 15.5, the trained model is WF-1 as named in 15.9.
+
+- **New candidate WF-Async-HF:** Halo live (async) GRPO from WF-1 on one HF Jobs h200x2 node (vLLM server and trainer
+  on one host, weight sync over localhost), lr 5e-6, kl_beta 0, reward stall_v2, fresh train rows from the 15.4
+  WF-Async stream (run seeds 4200 to 4299, hard mix). **Why this platform:** the 15.2 WF-Async smoke failed only on
+  Brev VM-to-VM networking (0 optimizer updates, no weight sync), so the method itself was never tested.
+- **Smoke pass rule:** unchanged from 15.6 (at least 4 optimizer updates with verified weight sync, at least 4 updates
+  per hour, no format collapse, non-zero mixed-group advantages). A failed smoke ends the candidate and WF-1 ships.
+- **Checkpoints screened:** the final checkpoint, plus at most one earlier checkpoint picked from training metrics
+  only, before any eval of either. H seed 0 first; dev only for a checkpoint with H >= 0.540 and no H kill.
+- **Unchanged:** adoption rule 15.5, kill rules 15.6 and 15.8, data rules 15.3. Otherwise WF-1 (15.9).
+- **Caps (approved by the owner):** HF $110 (smoke $15, full run up to $95), Modal $18 for screens, Brev $45 for the test
+  chain. The HF $60 test reserve of the win plan is released for training, because the test chain moves to Brev.
