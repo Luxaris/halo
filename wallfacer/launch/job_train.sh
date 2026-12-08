@@ -57,5 +57,7 @@ while True:
         time.sleep(15)
 print("server healthy")' "$server_url"
 
+# WF_TRAIN_ARGS: extra overrides (e.g. --max_steps=48 --resume_from_checkpoint=true), split on spaces.
+# shellcheck disable=SC2086
 torchrun --nproc_per_node=1 wallfacer/train.py "$config" \
-  --rollout_server_url="$server_url" --output_dir="$output_dir"
+  --rollout_server_url="$server_url" --output_dir="$output_dir" ${WF_TRAIN_ARGS:-}
