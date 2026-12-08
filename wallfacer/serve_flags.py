@@ -89,10 +89,10 @@ def endpoint_key(argv: list[str]) -> str | None:
     return os.environ.get("VLLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or None
 
 
-def wait_served(base_url: str, model: str, api_key: str | None, timeout_s: float) -> None:
+def wait_served(base_url: str, model: str, api_key: str | None, timeout_s: float, hint: str = "") -> None:
     """Poll `base_url`/models until the server answers, then require `model` among the names it serves (for a LoRA,
     the name its --lora-modules gives the adapter). Exits on a refused key, on a server that never answers within
-    `timeout_s`, or on a model it does not serve, naming the ones it does."""
+    `timeout_s`, or on a model it does not serve, naming the ones it does. `hint` ends the no-answer message."""
     request = urllib.request.Request(f"{base_url}/models")
     if api_key:
         request.add_header("Authorization", f"Bearer {api_key}")
@@ -111,7 +111,9 @@ def wait_served(base_url: str, model: str, api_key: str | None, timeout_s: float
         except OSError as e:  # connection refused or reset while the server loads
             error = e
         if time.monotonic() >= deadline:
-            raise SystemExit(f"no server answered {base_url}/models within {timeout_s:.0f} s (last error: {error})")
+            raise SystemExit(
+                f"no server answered {base_url}/models within {timeout_s:.0f} s (last error: {error}){hint}"
+            )
         time.sleep(SERVED_POLL_S)
     if model not in served:
         raise SystemExit(
@@ -149,3 +151,21 @@ def probe_local(model: str) -> str | None:
             )
         return base_url
     return None
+
+
+def vllm_server_running(proc: Path = Path("/proc")) -> bool:
+    """Whether a vLLM server runs on this host, from /proc cmdlines: `vllm serve`, vLLM's OpenAI api_server module,
+    or a process vLLM renamed with setproctitle (VLLM::EngineCore, VLLM::APIServer)."""
+    for cmdline in proc.glob("[0-9]*/cmdline"):
+        try:
+            argv = [arg.decode(errors="replace") for arg in cmdline.read_bytes().split(b"\0") if arg]
+        except OSError:  # the process exited, or is not ours to read
+            continue
+        for i, arg in enumerate(argv):
+            if (
+                (Path(arg).name == "vllm" and argv[i + 1 : i + 2] == ["serve"])
+                or arg.startswith("vllm.entrypoints.openai.api_server")
+                or arg.startswith("VLLM::")
+            ):
+                return True
+    return False

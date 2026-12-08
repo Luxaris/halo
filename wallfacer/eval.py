@@ -19,10 +19,13 @@ trajectory files are Halo's.
   the root of a vLLM server someone else runs (http://host:8000; /v1 is added); else a server already running at
   http://localhost:8000, the port of the submission's vLLM launch line (serve_flags.probe_local: /v1, then the root,
   used if it lists --model; a server there that refuses VLLM_API_KEY or lists only other names stops the eval), which
-  is how the judges' rerun serves the model; else the model is served locally with `vllm serve` (needs vLLM, which
-  the Halo vLLM image has and the training image does not; the server gets the same seed and is stopped at exit). On
-  $VLLM_SERVER_URL the eval first waits up to SERVE_READY_TIMEOUT_S for the server to list --model in /v1/models and
-  stops if it serves only other names, so a loading server or a wrong name costs no episodes. --model is the name the
+  is how the judges' rerun serves the model. If nothing answers there yet and this image has no `vllm`, or a vLLM
+  server process already runs on this host (serve_flags.vllm_server_running, /proc), the eval waits for
+  localhost:8000 as for $VLLM_SERVER_URL below rather than start a second server. Only with `vllm` here and no vLLM
+  server process is the model served locally with `vllm serve` (the Halo vLLM image has vLLM, the training image
+  does not; the server gets the same seed and is stopped at exit). On $VLLM_SERVER_URL (and localhost:8000) the eval
+  first waits up to SERVE_READY_TIMEOUT_S (30 min) for the server to list --model in /v1/models and stops if it
+  serves only other names, so a loading server or a wrong name costs no episodes. --model is the name the
   server serves: the Hub id for a base model, the --lora-modules NAME for an adapter. VLLM_API_KEY is sent if the
   server has a key.
   OPENROUTER_API_KEY is read from the environment or the repo's .env for an openrouter.ai URL and is never printed.
@@ -61,6 +64,7 @@ from wallfacer.serve_flags import (
     env_base_url,
     probe_local,
     serve_flags,
+    vllm_server_running,
     wait_served,
 )
 
@@ -112,11 +116,8 @@ def _frozen_file(split: str, dataset: str | None, allow_unfrozen: bool) -> str:
 
 def _serve(model: str, name: str, seed: int, extra: str, log_path: Path) -> subprocess.Popen:
     vllm = shutil.which("vllm")
-    if vllm is None:
-        raise SystemExit(
-            "No --base_url and no `vllm` in this image: pass --base_url to an OpenAI-compatible server serving "
-            f"{model!r}, or run this in Halo's vLLM image."
-        )
+    if vllm is None:  # main() never gets here without vllm; a direct caller gets a clear stop
+        raise SystemExit(f"no `vllm` in this image to serve {model!r}: run this in Halo's vLLM image.")
     flags = serve_flags(model)
     cmd = [vllm, "serve", model, "--served-model-name", name, "--port", str(SERVE_PORT), "--seed", str(seed)]
     cmd += ["--enable-auto-tool-choice", *flags, *extra.split()]
@@ -168,6 +169,12 @@ def main() -> None:
             wait_served(base_url, model, endpoint_key(passthrough), SERVE_READY_TIMEOUT_S)
         if base_url is None and (base_url := probe_local(model)) is not None:
             print(f"endpoint: {base_url} (found at {LOCAL_SERVER}), model {model!r}")  # noqa: T201
+        if base_url is None and (shutil.which("vllm") is None or vllm_server_running()):
+            # No vLLM here, or a vLLM server on this host that is still loading: wait for it, never start a second.
+            base_url = f"{LOCAL_SERVER}/v1"
+            print(f"endpoint: waiting for {base_url} (no server answered yet), model {model!r}")  # noqa: T201
+            hint = f"; set ${SERVER_URL_ENV} to the server serving {model!r}"
+            wait_served(base_url, model, endpoint_key(passthrough), SERVE_READY_TIMEOUT_S, hint)
         if base_url is None:
             model = args.served_model_name or args.model
             server = _serve(args.model, model, args.seed, args.serve_args, tmp / "vllm.log")

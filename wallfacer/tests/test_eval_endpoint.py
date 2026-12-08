@@ -167,6 +167,37 @@ def test_probe_local_stops_at_a_server_it_cannot_use(
         serve_flags.probe_local("m")
 
 
+def test_wait_served_hint_ends_the_timeout_message(monkeypatch: pytest.MonkeyPatch, clock: list[float]) -> None:
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", FakeServer(REFUSED, REFUSED))
+    with pytest.raises(SystemExit, match=r"within 5 s \(last error: .*\); set \$VLLM_SERVER_URL"):
+        wait_served("http://localhost:8000/v1", "m", None, timeout_s=5, hint="; set $VLLM_SERVER_URL")
+
+
+def _proc(tmp_path, *cmdlines: bytes):  # noqa: ANN001, ANN202
+    for pid, cmdline in enumerate(cmdlines, start=100):
+        (tmp_path / str(pid)).mkdir()
+        (tmp_path / str(pid) / "cmdline").write_bytes(cmdline)
+    (tmp_path / "self").mkdir()  # not a pid directory: never read
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "cmdline",
+    [
+        b"/usr/bin/python3\0/usr/local/bin/vllm\0serve\0Qwen/Qwen3.6-35B-A3B\0--port\x008000\0",
+        b"python\0-m\0vllm.entrypoints.openai.api_server\0--model\0m\0",
+        b"VLLM::EngineCore\0\0\0\0",
+    ],
+)
+def test_vllm_server_running_finds_a_server(tmp_path, cmdline: bytes) -> None:  # noqa: ANN001
+    assert serve_flags.vllm_server_running(_proc(tmp_path, b"bash\0", cmdline))
+
+
+def test_vllm_server_running_ignores_other_processes(tmp_path) -> None:  # noqa: ANN001
+    proc = _proc(tmp_path, b"bash\0-c\0echo vllm serve\0", b"python\0-m\0wallfacer.eval\0", b"vllm\0--version\0", b"")
+    assert not serve_flags.vllm_server_running(proc)
+
+
 # --- eval.py main() ------------------------------------------------------------------------------------------------
 
 
@@ -192,6 +223,11 @@ def eval_mod(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     monkeypatch.setattr(module, "_frozen_file", lambda split, dataset, allow: f"/data/{split}.jsonl")
     monkeypatch.setattr(module, "wait_served", lambda *a: calls["waited"].append(a))
     monkeypatch.setattr(module, "probe_local", lambda model: calls["probed"].append(model) or calls.get("local"))
+    # The host: `vllm` on PATH (calls["vllm"], None for an image without it) and no vLLM server process unless
+    # calls["running"] says so.
+    calls.update(vllm="/usr/bin/vllm", running=False)
+    monkeypatch.setattr(module.shutil, "which", lambda name: calls["vllm"] if name == "vllm" else None)
+    monkeypatch.setattr(module, "vllm_server_running", lambda: calls["running"])
 
     def serve(model: str, name: str, seed: int, extra: str, log_path) -> types.SimpleNamespace:  # noqa: ANN001
         calls["served"].append((model, name, seed))
@@ -249,3 +285,15 @@ def test_main_uses_a_server_on_localhost_8000(eval_mod, monkeypatch: pytest.Monk
     _run(module, monkeypatch, "--model", lora, "--seed", "0", "--max_workers", "96")
     assert _flag(calls["argv"], "--base_url") == "http://localhost:8000/v1" and _flag(calls["argv"], "--model") == lora
     assert calls["probed"] == [lora] and calls["served"] == [] and calls["waited"] == []
+
+
+@pytest.mark.parametrize(("vllm", "running"), [(None, False), (None, True), ("/usr/bin/vllm", True)])
+def test_main_waits_for_localhost_instead_of_a_second_server(
+    eval_mod, monkeypatch: pytest.MonkeyPatch, vllm: str | None, running: bool
+) -> None:  # noqa: ANN001
+    module, calls = eval_mod
+    calls.update(vllm=vllm, running=running)
+    _run(module, monkeypatch, "--model", "m", "--seed", "0")
+    assert calls["served"] == [] and _flag(calls["argv"], "--base_url") == "http://localhost:8000/v1"
+    hint = "; set $VLLM_SERVER_URL to the server serving 'm'"
+    assert calls["waited"] == [("http://localhost:8000/v1", "m", None, module.SERVE_READY_TIMEOUT_S, hint)]

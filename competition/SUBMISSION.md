@@ -77,8 +77,8 @@ token is needed once the model and datasets are public.
   `VLLM_SERVER_URL`, it uses a server already running at `http://localhost:8000` (`/v1`) that lists `--model`. A
   server elsewhere, for example in another container without a shared network, is set with
   `VLLM_SERVER_URL=http://<server>:8000`. `VLLM_API_KEY` is sent if set; otherwise no key.
-- The eval waits for a `VLLM_SERVER_URL` server to list `--model`, and stops if a server it finds serves only other
-  names or refuses the key.
+- The eval waits up to 30 minutes for the server to come up and list `--model`, and stops if a server it finds serves
+  only other names or refuses the key. It never starts a second vLLM next to one already running on the host.
 - Wall time per seed, grading included: <!-- TODO-TIME: measured minutes per seed, base and ours --> (the limit is
   2 h per seed).
 - It scores Panel T (`test.jsonl`, 200 rows) and refuses a file whose sha256 differs from `wallfacer/data/SHA256SUMS`.
@@ -87,8 +87,8 @@ token is needed once the model and datasets are public.
 - The environment runs the model's Python (numpy and scipy, 15 s per call) through Halo's sandbox. We measured with
   `HALO_SANDBOX_BACKEND` unset (`local`); `bubblewrap` runs the same interpreter in a jail. `modal` works too: the
   environment asks Modal for an image with the Halo image's numpy and scipy (`wallfacer/env.py`, `sandbox_kwargs`).
-- If nothing answers on port 8000 and neither `VLLM_SERVER_URL` nor `--base_url` is set, the eval starts `vllm serve`
-  itself, which needs vLLM in the same image.
+- If nothing answers on port 8000, neither `VLLM_SERVER_URL` nor `--base_url` is set, `vllm` is installed and no vLLM
+  server process runs on the host, the eval starts `vllm serve` itself.
 
 ## What it builds on
 
