@@ -1,0 +1,15 @@
+{
+ "job": "id=6b17915fd4e4160c76208fc3 name=wfasync-hf-dc0b115417cd-1208-0510 url=https://huggingface.co/jobs/Von-Neumann/6b17915fd4e4160c76208fc3",
+ "WF_LABEL": "wfasync-hf-dc0b115417cd-1208-0510",
+ "WF_BUCKET": "hf://buckets/Brownian/wallfacer-runs/runs/wfasync-hf-dc0b115417cd-1208-0510",
+ "WF_TRAIN_SHA256": "26ce547d160c7329b47ecf416a0ab898a0c7d4f3747643436c01e48e77e4169d",
+ "WF_SYNC_S": "300",
+ "WF_TRAIN_ARGS": "--max_steps=60",
+ "WF_RESUME": "hf://buckets/Brownian/wallfacer-runs/runs/wfasync-hf-dc0b115417cd-1208-0349/out/ckpt",
+ "WF_STOP_AT": "1796713975",
+ "max_usd": 22.0,
+ "timeout_s": 7920,
+ "flavor": "h200x2",
+ "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+ "rows": "/home/user/projects/Wallfacer/wallfacer/results/win/rows/async-stream-4200-4202.jsonl"
+}
