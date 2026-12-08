@@ -20,6 +20,9 @@ An endpoint someone else serves (the judges' rerun, finetune.eval_command): $VLL
 vLLM server (docker-compose.vllm.yml, the Makefile), the server root such as http://vllm:8000. env_base_url turns it
 into the OpenAI base URL eval_env takes, and wait_served holds the eval until that server lists the model, so an
 eval started next to a server that is still loading waits for it instead of scoring connection errors as failures.
+Without $VLLM_SERVER_URL, probe_local looks for a server already running on this machine at the port of the
+submission's vLLM launch line (LOCAL_SERVER, http://localhost:8000), so a rerun that starts that line and then the
+eval command without setting the variable scores against the judges' server instead of starting a second one.
 """
 
 import json
@@ -63,6 +66,8 @@ def serve_flags(model: str) -> list[str]:
 
 SERVER_URL_ENV = "VLLM_SERVER_URL"
 SERVED_POLL_S = 5.0
+LOCAL_SERVER = "http://localhost:8000"
+LOCAL_PROBE_TIMEOUT_S = 5.0
 
 
 def env_base_url() -> str | None:
@@ -113,3 +118,34 @@ def wait_served(base_url: str, model: str, api_key: str | None, timeout_s: float
             f"{base_url} serves {served}, not {model!r}: pass --model one of them (for a LoRA adapter, the name its "
             "--lora-modules NAME=PATH gives it)"
         )
+
+
+def probe_local(model: str) -> str | None:
+    """The OpenAI base URL of a server already running at LOCAL_SERVER that lists `model`: LOCAL_SERVER/v1 (vLLM),
+    else LOCAL_SERVER itself (a server with its OpenAI routes at the root). Sends VLLM_API_KEY if set. None when
+    neither form answers (nothing listening, or 404), so the caller may start its own server. Exits when a server
+    answers but refuses the key or lists only other names: starting a second server next to it would be wrong."""
+    api_key = os.environ.get("VLLM_API_KEY") or None
+    for base_url in (f"{LOCAL_SERVER}/v1", LOCAL_SERVER):
+        request = urllib.request.Request(f"{base_url}/models")
+        if api_key:
+            request.add_header("Authorization", f"Bearer {api_key}")
+        try:
+            with urllib.request.urlopen(request, timeout=LOCAL_PROBE_TIMEOUT_S) as response:
+                served = [entry["id"] for entry in json.load(response)["data"]]
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise SystemExit(
+                    f"{base_url} refused the API key (HTTP {e.code}): set VLLM_API_KEY to the server's --api-key, "
+                    f"or ${SERVER_URL_ENV} to the server to use"
+                ) from None
+            continue  # 404 and the like: not an OpenAI route here
+        except (OSError, ValueError, KeyError, TypeError):  # nothing listening, or not an OpenAI model list
+            continue
+        if model not in served:
+            raise SystemExit(
+                f"{base_url} serves {served}, not {model!r}: pass --model one of them (for a LoRA adapter, the name "
+                f"its --lora-modules NAME=PATH gives it), or ${SERVER_URL_ENV} to the server to use"
+            )
+        return base_url
+    return None

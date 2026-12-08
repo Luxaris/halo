@@ -65,21 +65,30 @@ token is needed once the model and datasets are public.
    ```
 
 2. Score, once per seed (0, 1, 2). `--model` is the name the server serves: the base model's Hub id or the adapter's.
+   Between the base model and ours, only `--model` changes (and `--seed` between runs).
 
    ```bash
-   VLLM_SERVER_URL=http://<server>:8000 python -m wallfacer.eval --model <served name> --seed <seed> \
+   python -m wallfacer.eval --model <served name> --seed <seed> \
      --dataset Von-Neumann/wallfacer-sophon --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml \
      --max_workers 96
    ```
 
-- The eval waits for the server to list `--model` and stops if it serves only other names.
+- The port in the serve line, 8000, is the one the eval expects by default: with no `--base_url` and no
+  `VLLM_SERVER_URL`, it uses a server already running at `http://localhost:8000` (`/v1`) that lists `--model`. A
+  server elsewhere, for example in another container without a shared network, is set with
+  `VLLM_SERVER_URL=http://<server>:8000`. `VLLM_API_KEY` is sent if set; otherwise no key.
+- The eval waits for a `VLLM_SERVER_URL` server to list `--model`, and stops if a server it finds serves only other
+  names or refuses the key.
+- Wall time per seed, grading included: <!-- TODO-TIME: measured minutes per seed, base and ours --> (the limit is
+  2 h per seed).
 - It scores Panel T (`test.jsonl`, 200 rows) and refuses a file whose sha256 differs from `wallfacer/data/SHA256SUMS`.
   The score is success@k (k = 1 here) in the report Halo's `eval_env.py` prints.
 - `--seed` goes in every request body; temperature and the other sampling settings come from the training config.
 - The environment runs the model's Python (numpy and scipy, 15 s per call) through Halo's sandbox. We measured with
   `HALO_SANDBOX_BACKEND` unset (`local`); `bubblewrap` runs the same interpreter in a jail. `modal` works too: the
   environment asks Modal for an image with the Halo image's numpy and scipy (`wallfacer/env.py`, `sandbox_kwargs`).
-- Without `VLLM_SERVER_URL` (or `--base_url`), the eval starts `vllm serve` itself, which needs vLLM in the same image.
+- If nothing answers on port 8000 and neither `VLLM_SERVER_URL` nor `--base_url` is set, the eval starts `vllm serve`
+  itself, which needs vLLM in the same image.
 
 ## What it builds on
 

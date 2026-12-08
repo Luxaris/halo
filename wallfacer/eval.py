@@ -16,12 +16,15 @@ trajectory files are Halo's.
   the --num_samples copies of a row identical (same prompt, same seed), so --unseeded leaves it out of the body and
   each request samples freshly (RFT rollouts with --num_samples K > 1).
 - Endpoint, first found: --base_url (any OpenAI-compatible server: OpenRouter, a vLLM server); else $VLLM_SERVER_URL,
-  the root of a vLLM server someone else runs (http://host:8000; /v1 is added), which is how the judges' rerun
-  serves the model; else the model is served locally with `vllm serve` (needs vLLM, which the Halo vLLM image has
-  and the training image does not; the server gets the same seed and is stopped at exit). On $VLLM_SERVER_URL the
-  eval first waits up to SERVE_READY_TIMEOUT_S for the server to list --model in /v1/models and stops if it serves
-  only other names, so a loading server or a wrong name costs no episodes. --model is the name the server serves:
-  the Hub id for a base model, the --lora-modules NAME for an adapter. VLLM_API_KEY is sent if the server has a key.
+  the root of a vLLM server someone else runs (http://host:8000; /v1 is added); else a server already running at
+  http://localhost:8000, the port of the submission's vLLM launch line (serve_flags.probe_local: /v1, then the root,
+  used if it lists --model; a server there that refuses VLLM_API_KEY or lists only other names stops the eval), which
+  is how the judges' rerun serves the model; else the model is served locally with `vllm serve` (needs vLLM, which
+  the Halo vLLM image has and the training image does not; the server gets the same seed and is stopped at exit). On
+  $VLLM_SERVER_URL the eval first waits up to SERVE_READY_TIMEOUT_S for the server to list --model in /v1/models and
+  stops if it serves only other names, so a loading server or a wrong name costs no episodes. --model is the name the
+  server serves: the Hub id for a base model, the --lora-modules NAME for an adapter. VLLM_API_KEY is sent if the
+  server has a key.
   OPENROUTER_API_KEY is read from the environment or the repo's .env for an openrouter.ai URL and is never printed.
 
 Every flag this wrapper does not know is passed on to eval_env.py unchanged (for example --num_samples 8,
@@ -50,7 +53,16 @@ import wallfacer.env  # noqa: F401  registers "wallfacer" before eval_env resolv
 from scripts.environments.inference.eval_env import main as eval_env_main
 from wallfacer import generate
 from wallfacer.gate0 import read_env_key
-from wallfacer.serve_flags import SERVE_ENV, SERVER_URL_ENV, endpoint_key, env_base_url, serve_flags, wait_served
+from wallfacer.serve_flags import (
+    LOCAL_SERVER,
+    SERVE_ENV,
+    SERVER_URL_ENV,
+    endpoint_key,
+    env_base_url,
+    probe_local,
+    serve_flags,
+    wait_served,
+)
 
 REPO = Path(__file__).resolve().parents[1]
 SERVE_PORT = 8765
@@ -154,6 +166,8 @@ def main() -> None:
         if base_url is None and (base_url := env_base_url()) is not None:
             print(f"endpoint: {base_url} (${SERVER_URL_ENV}), model {model!r}")  # noqa: T201
             wait_served(base_url, model, endpoint_key(passthrough), SERVE_READY_TIMEOUT_S)
+        if base_url is None and (base_url := probe_local(model)) is not None:
+            print(f"endpoint: {base_url} (found at {LOCAL_SERVER}), model {model!r}")  # noqa: T201
         if base_url is None:
             model = args.served_model_name or args.model
             server = _serve(args.model, model, args.seed, args.serve_args, tmp / "vllm.log")

@@ -126,13 +126,54 @@ def test_wait_served_gives_up_at_the_deadline(monkeypatch: pytest.MonkeyPatch, c
     assert len(server.requests) == 4  # t = 0, 5, 10, 15
 
 
+# --- probe_local: the judges' server on localhost:8000 without $VLLM_SERVER_URL ------------------------------------
+
+REFUSED = urllib.error.URLError(ConnectionRefusedError(111, "refused"))
+
+
+def test_probe_local_finds_the_v1_server_with_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = FakeServer(["wallfacer", "Qwen/Qwen3.6-35B-A3B"])
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    monkeypatch.setenv("VLLM_API_KEY", "k")
+    assert serve_flags.probe_local("wallfacer") == "http://localhost:8000/v1"
+    assert server.requests[0].full_url == "http://localhost:8000/v1/models"
+    assert server.requests[0].get_header("Authorization") == "Bearer k"
+
+
+def test_probe_local_falls_back_to_the_root_form(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = FakeServer(_http_error(404), ["m"])
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    assert serve_flags.probe_local("m") == "http://localhost:8000"
+    assert [r.full_url for r in server.requests] == ["http://localhost:8000/v1/models", "http://localhost:8000/models"]
+    assert server.requests[1].get_header("Authorization") is None
+
+
+def test_probe_local_none_when_nothing_listens(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = FakeServer(REFUSED, REFUSED)
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", server)
+    assert serve_flags.probe_local("m") is None
+    assert len(server.requests) == 2
+
+
+@pytest.mark.parametrize(
+    ("outcome", "message"),
+    [(_http_error(401), "refused the API key .*VLLM_API_KEY"), (["other"], r"serves \['other'\], not 'm'")],
+)
+def test_probe_local_stops_at_a_server_it_cannot_use(
+    monkeypatch: pytest.MonkeyPatch, outcome: object, message: str
+) -> None:
+    monkeypatch.setattr(serve_flags.urllib.request, "urlopen", FakeServer(outcome))
+    with pytest.raises(SystemExit, match=message):
+        serve_flags.probe_local("m")
+
+
 # --- eval.py main() ------------------------------------------------------------------------------------------------
 
 
 @pytest.fixture
 def eval_mod(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     """wallfacer.eval imported against stubs of Halo's eval CLI and wallfacer.env; `calls` records what main() did."""
-    calls: dict = {"argv": None, "served": [], "waited": []}
+    calls: dict = {"argv": None, "served": [], "waited": [], "probed": []}
     stubs = {name: types.ModuleType(name) for name in ("wallfacer.env", "scripts", "scripts.environments")}
     stubs["scripts.environments.inference"] = types.ModuleType("scripts.environments.inference")
     cli = types.ModuleType("scripts.environments.inference.eval_env")
@@ -150,6 +191,7 @@ def eval_mod(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     module = importlib.import_module("wallfacer.eval")
     monkeypatch.setattr(module, "_frozen_file", lambda split, dataset, allow: f"/data/{split}.jsonl")
     monkeypatch.setattr(module, "wait_served", lambda *a: calls["waited"].append(a))
+    monkeypatch.setattr(module, "probe_local", lambda model: calls["probed"].append(model) or calls.get("local"))
 
     def serve(model: str, name: str, seed: int, extra: str, log_path) -> types.SimpleNamespace:  # noqa: ANN001
         calls["served"].append((model, name, seed))
@@ -180,7 +222,7 @@ def test_main_uses_vllm_server_url(eval_mod, monkeypatch: pytest.MonkeyPatch) ->
     assert _flag(argv, "--base_url") == "http://vllm:8000/v1" and _flag(argv, "--model") == lora
     assert _flag(argv, "--max_workers") == "96" and _flag(argv, "--dataset") == "/data/test.jsonl"
     assert calls["waited"] == [("http://vllm:8000/v1", lora, "k", module.SERVE_READY_TIMEOUT_S)]
-    assert calls["served"] == []
+    assert calls["served"] == [] and calls["probed"] == []
     assert json.loads(module.os.environ["HALO_EVAL_EXTRA_BODY"]) == {"seed": 2}
 
 
@@ -189,7 +231,7 @@ def test_main_base_url_beats_vllm_server_url(eval_mod, monkeypatch: pytest.Monke
     monkeypatch.setenv("VLLM_SERVER_URL", "http://vllm:8000")
     _run(module, monkeypatch, "--model", "m", "--base_url", "http://other:9000/v1")
     assert _flag(calls["argv"], "--base_url") == "http://other:9000/v1"
-    assert calls["waited"] == [] and calls["served"] == []
+    assert calls["waited"] == [] and calls["served"] == [] and calls["probed"] == []
 
 
 def test_main_serves_locally_without_an_endpoint(eval_mod, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
@@ -197,4 +239,13 @@ def test_main_serves_locally_without_an_endpoint(eval_mod, monkeypatch: pytest.M
     _run(module, monkeypatch, "--model", "Qwen/Qwen3.6-35B-A3B", "--seed", "1")
     assert calls["served"] == [("Qwen/Qwen3.6-35B-A3B", "Qwen/Qwen3.6-35B-A3B", 1)]
     assert _flag(calls["argv"], "--base_url") == f"http://127.0.0.1:{module.SERVE_PORT}/v1"
-    assert calls["waited"] == []
+    assert calls["waited"] == [] and calls["probed"] == ["Qwen/Qwen3.6-35B-A3B"]
+
+
+def test_main_uses_a_server_on_localhost_8000(eval_mod, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    module, calls = eval_mod
+    lora = "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi"
+    calls["local"] = "http://localhost:8000/v1"
+    _run(module, monkeypatch, "--model", lora, "--seed", "0", "--max_workers", "96")
+    assert _flag(calls["argv"], "--base_url") == "http://localhost:8000/v1" and _flag(calls["argv"], "--model") == lora
+    assert calls["probed"] == [lora] and calls["served"] == [] and calls["waited"] == []
