@@ -1,0 +1,32 @@
+{
+ "WF-1": {
+  "n": 150,
+  "success": 0.46,
+  "col_success": 0.3118,
+  "n_col": 93,
+  "net_notice": 0.5194,
+  "notice_answering": 0.5804,
+  "fooled": 0.129,
+  "fa": 0.0486,
+  "no_answer": 0.08,
+  "calibration": -0.0649,
+  "tokens": 16117.5667,
+  "errors": 0,
+  "tool_error_share": 0.153
+ },
+ "WF-Async": {
+  "n": 150,
+  "success": 0.5,
+  "col_success": 0.3978,
+  "n_col": 93,
+  "net_notice": 0.5543,
+  "notice_answering": 0.6289,
+  "fooled": 0.0968,
+  "fa": 0.0529,
+  "no_answer": 0.0933,
+  "calibration": -0.0075,
+  "tokens": 15515.5533,
+  "errors": 1,
+  "tool_error_share": 0.1613
+ }
+}
