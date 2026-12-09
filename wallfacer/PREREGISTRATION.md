@@ -719,3 +719,24 @@ candidate replaces it under 15.5, the trained model is WF-1 as named in 15.9.
 - **Unchanged:** adoption rule 15.5, kill rules 15.6 and 15.8, data rules 15.3. Otherwise WF-1 (15.9).
 - **Caps (approved by the owner):** HF $110 (smoke $15, full run up to $95), Modal $18 for screens, Brev $45 for the test
   chain. The HF $60 test reserve of the win plan is released for training, because the test chain moves to Brev.
+
+### 15.11 WF-Async-HF continues for one more slice after an H look (Dec 9 2026)
+
+Filed Dec 9 2026 (about 17:25 UTC), **before any episode of the extra slice**. This is a disclosed deviation from
+15.10's "final checkpoint plus at most one earlier checkpoint picked before any eval of either".
+
+- **What was seen.** The run stopped at update 22 (smoke plus two slices, HF about $58). Checkpoint 22 was screened on
+  H seed 0 as the final checkpoint: success 0.500 against WF-1's 0.460 (paired +0.040, 95% CI [-0.047, +0.127],
+  bootstrap B=10000 seed 20261201), collider success 0.398 against 0.312, FOOLED 0.097, FA 0.053, no kill line hit
+  (991d02cc). 0.500 is below the 0.540 bar, so under 15.5 checkpoint 22 is not adopted. Checkpoint 12 (75a9ebb0) was
+  never screened and will not be.
+- **What changes.** After seeing that H number, we resume the same run from checkpoint 22 for one more slice with the
+  same settings (lr 5e-6, kl_beta 0, stall_v2, the same 15.4 stream rows), HF cap $25 (the owner approved). The
+  checkpoint at the end of that slice becomes the final checkpoint and is screened on H seed 0 (Modal cap $6). It is
+  the second and last checkpoint of this candidate to be screened; no further slice follows whatever it shows.
+- **Why it is a deviation.** The decision to continue was made after an H look, so H is used twice on one candidate
+  and the second look is conditional on the first. This raises the chance of passing the H bar by luck. The writeup
+  will state both H numbers. The test panels stay unseen, and the registered test claims compare the trained model
+  with base, so they are not affected by which checkpoint is chosen on H.
+- **Unchanged:** adoption rule 15.5 (H >= 0.540, then the dev lines on 3 seeds, the hacking screen), kill rules 15.6
+  and 15.8, data rules 15.3, the freeze at Dec 11 12:00 UTC. If the new final checkpoint does not pass, WF-1 ships.
