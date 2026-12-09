@@ -740,3 +740,34 @@ Filed Dec 9 2026 (about 17:25 UTC), **before any episode of the extra slice**. T
   with base, so they are not affected by which checkpoint is chosen on H.
 - **Unchanged:** adoption rule 15.5 (H >= 0.540, then the dev lines on 3 seeds, the hacking screen), kill rules 15.6
   and 15.8, data rules 15.3, the freeze at Dec 11 12:00 UTC. If the new final checkpoint does not pass, WF-1 ships.
+
+### 15.12 WF-Async-HF resolved; the trained model is WF-1; freeze at this filing (Dec 9 2026)
+
+Filed Dec 9 2026 (about 20:10 UTC). **At filing no Panel T, Panel F, T2 or reserve episode of WF-1, WF-1R, WF-2a,
+WF-Async-HF or base under the 15.9 test chain exists**; the only trained-model test episodes that exist are the
+floor's Stage C Panel T seed 0 (13.1). No test VM for those panels was started. The only test-chain run so far is
+the exploratory base run on H (150 rows, seed 0, a7af396e), which 15.9 lists as "not a test".
+
+**WF-Async-HF (15.10, 15.11) is resolved:**
+
+| checkpoint | H success (seed 0) | paired vs WF-1, 95% CI | H FOOLED | H FA | result | record |
+|---|---|---|---|---|---|---|
+| 22 (smoke + slices 1, 2) | 0.500 | +0.040 [-0.047, +0.127] | 0.097 | 0.053 | below the 0.540 bar, not adopted | 991d02cc |
+| 32 (slice 3, after the H look, 15.11) | 0.420 | -0.040 [-0.133, +0.053] | 0.145 | 0.058 | below the bar and over the 15.8 FOOLED kill line (0.129) | 3cc7f98a |
+
+Checkpoint 12 was never screened. Dev was not run for either checkpoint. Spend: HF about $80 (upper bounds), Modal
+$5.50. No further slice is run.
+
+**Adoption rule (15.5), applied:** no candidate of 15.2 or 15.10 reaches H >= 0.540, so none replaces the incumbent.
+**The trained model is WF-1**, exactly as named in 15.9: `Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi`, HF
+revision e2f6f0fe, `adapter_model.safetensors` sha256
+`d81aae48c57287e70b3f32eac9fd0335a4c8238f11861a57154ecb0b8659f1f2`.
+
+**Freeze:** moved from Dec 11 12:00 UTC (15.10) to the time of this filing, because no candidate remains and no
+training money remains. No model is trained or chosen after it. Reason for not waiting: the extra time is used as a
+buffer for the test chain and the submission checks.
+
+**Test chain:** as fixed in 15.9 (runs, harness, retry policy, contamination check, look rule), with these notes:
+the base-on-H exploratory run is already done and is not repeated; primary platform Brev (cap $45, about $42.80
+left), fallback HF Jobs with what is left there (about $32); if money runs short the order of what is dropped or
+moved to the fallback is the reserve first, then Panel F; Panel T (3 seeds) and T2 are never dropped.
