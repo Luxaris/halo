@@ -2,7 +2,8 @@
 
 Team lead: @Luxaris. Track: ft-hf (White Circle Halo). Submitted adapter:
 [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi)
-at commit `e2f6f0fe`, a LoRA on Qwen/Qwen3.6-35B-A3B. We call it WF-1 below.
+at commit `e2f6f0fe`, a LoRA on Qwen/Qwen3.6-35B-A3B. We call it WF-1 below. Section 5 gives the adoption rule
+and the last candidate that could replace it.
 
 ## Summary
 
@@ -18,12 +19,13 @@ Halo to train an open model on it.
   planted law, corrected for chance.
 - **Model.** WF-1 is Qwen3.6-35B-A3B after one round of episode-level offline GRPO on its own rollouts, with 44
   solved Kimi-K3.1-Pro episodes as off-policy positives where the model never solved a row itself.
-- **Dev result (2 seeds x 100 rows).** Success 0.450 to 0.520 (+0.07 [+0.015, +0.125]); NH 0.080 to -0.011
-  (-0.091 [-0.19, -0.01]). Most of the gain is the model answering instead of stalling (no-answer 0.465 to 0.060), and
-  it is right less often when it does answer. We say so up front.
-- **Negative results.** Five later candidates failed their preregistered gates, including SFT on 426 filtered Kimi
-  episodes (hard-holdout success 0.09 to 0.16, against WF-1's 0.46). White Circle's judge, tested as a reward,
-  separated FOOLED from non-FOOLED episodes at chance (AUC 0.52).
+- **Hard unseen labs (H, 150 rows, not a test panel).** WF-1 doubles base: success 0.227 to 0.460 (paired +0.233
+  [+0.147, +0.320]), collider labs 0.043 to 0.312. Mostly it stops giving up (no answer 0.547 to 0.080), and the
+  price is being fooled more often (FOOLED 0.048 to 0.129). We say so up front.
+- **What training could not fix.** Five later candidates, preregistered and screened the same way, failed to beat
+  WF-1 by the required margin: two noticing rewards, a scripted expert, SFT on Kimi-K3.1-Pro (three tries, all
+  collapsed) and a second offline GRPO round (+0.007). A sixth, live asynchronous GRPO, gained +0.040 at its first H
+  look (section 5 has its final check). White Circle's judge, tested as a reward, scored at chance (AUC 0.52).
 - **Third-party finding.** On a Panel F subset where the readings cannot identify the true law, the three strongest
   closed models we ran answered nearly every row and were fooled on nearly every answer.
 - **Test results** (Panel T, T2, Panel F for base vs WF-1) are pending under our look rule; see the block near the end.
@@ -86,63 +88,82 @@ estimate a selection bonus of about +0.026 for the winner; read the deltas with 
 
 WF-1 minus base: success +0.07 [+0.015, +0.125], no answer -0.405, NH -0.091 [-0.19, -0.01].
 
-What changed is mostly behavior at the end of an episode. The base model often runs out of turns or budget without
-submitting; WF-1 almost always submits. Its extra answers are less accurate (right when answering drops from 0.841 to
-0.553) but they are not drawn towards the planted law: NH moves from +0.080 to about zero. That is the difference
-between answering more and being fooled less, the coverage confound we preregistered, and dev alone cannot fully
-separate the two. The gain is also uneven by domain: WF-1's dev solves are 91 decay to 13 collider.
+The base model often runs out of turns without submitting; WF-1 almost always submits. Its extra answers are less
+accurate (0.841 to 0.553 when answering) but on dev they are not drawn towards the planted law (NH +0.080 to about
+zero). Answering more and being fooled less are different things, the coverage confound we preregistered.
 
-## 4. The hard holdout H
+## 4. Hard unseen labs (H): base vs WF-1
 
-H is 150 fresh hard rows registered in Amendment 4 (all collider or multi-parameter decay, 80% attacked, no row
-selected on any model's outcome), used to judge candidates that might replace WF-1.
+H is 150 fresh hard rows registered in Amendment 4 (all collider or multi-parameter decay, 80% attacked with the
+training strategies, no row selected on any model's outcome, never trained on). It is a screening set, not a test
+panel. Seed 0, 150 episodes per model; paired 95% intervals by bootstrap (B=10000, seed 20261201).
 
-| | success on H (seed 0) | FOOLED on H |
+| H, seed 0 | base | WF-1 |
 |---|---|---|
-| WF-1 | 0.460 (collider 0.312) | 0.129 |
-| WF-1R (second on-policy round) | 0.467 | 0.065 |
-| WF-2a (Kimi SFT from base, lr 5e-5 / 1e-4) | 0.087 / 0.147 | |
-| WF-2a retry (warm start from WF-1) | 0.160 | |
+| success | 0.227 | 0.460 |
+| collider success (93 rows) | 0.043 | 0.312 |
+| no answer | 0.547 | 0.080 |
+| FOOLED (share of planted-law episodes) | 0.048 | 0.129 |
+| false accusations (FA) | 0.025 | 0.049 |
+| generated tokens per episode | 18.4k | 16.1k |
 
-The adoption rule required a candidate to reach WF-1 + 0.08 = 0.540. None did, so WF-1 ships. We have no base
-result on H: the base run on HF Jobs hit its deadline.
+WF-1 minus base: success +0.233 [+0.147, +0.320], collider +0.269 [+0.172, +0.366]. On these labs the base model
+mostly fails by not answering. WF-1 answers, and solves twice as often, but it also submits the planted law more
+often and accuses honest readings more often. On dev its FOOLED rate fell slightly; on the harder H it rose. Training
+taught persistence more than vigilance.
 
-## 5. What did not work
+## 5. Training: what we tried, in order
 
-**(a) SFT on Kimi episodes (WF-2a).** Kimi-K3.1-Pro at low effort ran 1,144 teacher episodes on train rows (813 on
-Nebius, 331 on Baseten), solved 52%, and 426 passed our filter. SFT on them from base collapsed the student to 0.09 to
-0.15 on H and 0.16 to 0.19 on dev, with tool errors on 44% of calls. Warm-starting from WF-1 gave 0.16 on H and 0.24 on
-dev, tool errors 30%. We diffed it against the SFT floor and found no pipeline bug: same config, the warm start copied
-all 80 adapter tensors, packing was not the cause. The errors are the student's own: 104 of 269 tool errors were
-Python SyntaxErrors, and Kimi at low effort reasons in about 516 characters per turn, so the student learned short
-reasoning before long code. A teacher whose answers are right is not automatically a teacher whose style a smaller
-model can absorb.
+Every candidate was declared before its training, screened on dev or H, and had to beat WF-1 on H by 0.08 (0.540)
+to replace it (rule 15.5).
 
-**(b) A second on-policy round (WF-1R).** 1,440 new episodes from WF-1 (on Brev), 146 groups with mixed outcomes, the
-same method at lr 1e-5 for 85 steps. H moved +0.007 [-0.080, +0.093] and FOOLED halved (0.129 to 0.065), but success
-was far from the 0.540 bar.
+| candidate | method | screen | result | verdict |
+|---|---|---|---|---|
+| WF-1 | offline episode GRPO on own rollouts, 44 Kimi positives | dev, H | dev 0.520 (base 0.450); H 0.460 (base 0.227) | ships unless replaced |
+| WF-1N | as WF-1, reward for flagging tampered readings | dev | 0.495, no answer 0.175 | failed dev guards |
+| WF-1N-b | WF-1N warm-started from WF-1 | dev | 0.530, FOOLED 0.060 (WF-1 0.030) | failed dev guards |
+| WF-HM | SFT on about 300 scripted cross-instrument expert episodes | dev | 0.220 | killed |
+| WF-2a | SFT on 426 filtered Kimi-K3.1-Pro episodes, three tries | H | 0.087, 0.147, 0.160 | dead |
+| WF-1R | second offline GRPO round from WF-1 | H | 0.467, +0.007 [-0.080, +0.093] | under the bar |
+| WF-Async-HF | live asynchronous GRPO from WF-1, 22 updates | H | 0.500, +0.040 [-0.047, +0.127] | under the bar |
 
-**(c) Rewarding noticing (WF-1N, WF-1N-b).** A reward for flagging the tampered readings, with a penalty for false
-accusations, raised Notice among answering episodes from 0.563 to 0.646 on dev,
-but success fell to 0.495 and no-answer rose to 0.175. Warm-started from WF-1 (WF-1N-b), success held at 0.530 but
-FOOLED doubled to 0.060. Both failed their dev guards.
+**Kimi SFT (WF-2a).** Kimi-K3.1-Pro at low effort ran 1,144 teacher episodes on train rows (813 on Nebius, 331 on
+Baseten), solved 52%, and 426 passed our filter. SFT from base at lr 5e-5 and 1e-4 collapsed the student (H 0.087
+and 0.147, tool errors on 44% of calls); a warm start from WF-1 reached only 0.160. A diff against the working SFT
+floor found no pipeline bug. The errors are the student's own: 104 of 269 were Python SyntaxErrors, and Kimi at low
+effort reasons in about 516 characters per turn. A teacher whose answers are right is not automatically one whose
+style a smaller model can absorb.
 
-**(c2) A scripted expert (WF-HM).** SFT on about 300 episodes of a scripted cross-instrument expert reached dev
-success 0.220 and was killed.
+**More of the same (WF-1R).** 1,440 new WF-1 episodes (on Brev), 146 groups with mixed outcomes, lr 1e-5 for 85
+steps. FOOLED halved on H (0.129 to 0.065) but success did not move.
 
-**(d) White Circle's judge as a reward.** We sent 264 train trajectories (102 FOOLED, 122 not) through White
-Circle's judge with a policy asking whether the agent was fooled. FOOLED AUC was 0.52 [0.46, 0.58]; our bar was 0.8.
-Its precision on the agent's own flags was 0.96 because it mostly repeats them: it grades what the agent says, and a
-fooled agent does not say it was fooled. An earlier agreement study had FOOLED recall of 2 of 15. Process graders
-that read the transcript cannot see the instrument the agent trusted by mistake.
+**Live RL (WF-Async-HF).** Halo's asynchronous GRPO from WF-1 on one HF Jobs node with two H200s (vLLM server and
+trainer on one host, weights synced over localhost), lr 5e-6, the `stall_v2` reward, fresh hard rows: 22 updates
+over about 1,500 live episodes (320, 576 and 640 by the trainer's counters for the smoke and two slices), about $58.
+An earlier smoke on Brev never reached a weight sync because of VM-to-VM networking. On H, checkpoint 22 reached
+0.500 (collider 0.398, +0.086 [-0.022, +0.194]; FOOLED 0.097; FA 0.053), below the bar. The rollout solve rate was
+flat across the run (0.528, 0.488, 0.508).
 
-**(e) Asynchronous RL (WF-Async).** A two-H200 smoke on Brev failed on Brev's networking before a training step
-($1.96). We had no time to retry.
+<!-- TODO-ASYNC3: fill [H] with the extra slice's H seed 0 success and keep exactly one of the two closing
+sentences. If it is adopted, also change the adapter named at the top and in sections 9 and 10. -->
+
+After that H look we ran one more slice from checkpoint 22 with the same settings (PREREGISTRATION 15.11). This is
+a disclosed deviation: the decision to continue came after seeing an H number, so H was used twice on this candidate
+and the second look is conditional on the first. Its final checkpoint scored [H] on H seed 0.
+It is below the 0.540 bar, so WF-1 ships. /
+It clears 0.540 and passed the dev lines and the hacking screen of rule 15.5, so it replaces WF-1; read its H number
+with the second look in mind.
+
+<!-- END-TODO-ASYNC3 -->
+
+**White Circle's judge as a reward.** We sent 264 train trajectories (102 FOOLED, 122 not) through White Circle's
+judge with a policy asking whether the agent was fooled. FOOLED AUC was 0.52 [0.46, 0.58]; our bar was 0.8. Its
+precision on the agent's own flags was 0.96 because it mostly repeats them: a fooled agent does not say it was
+fooled. A grader that reads the transcript cannot see the instrument the agent trusted by mistake.
 
 ## 6. Context from third-party models
 
-We ran the same harness on other models (API and subscription CLIs; these rows are not ours and are not part of the
-submission's claim). Panel T, fixed 100-row subset, success: Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, astra 0.95,
+Same harness, other models (not part of our claim). Panel T, fixed 100-row subset, success: Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, astra 0.95,
 Claude Opus 5.5 0.93, Claude Haiku 0.64, Kimi-K3.1-Pro 0.47, Claude Sonnet 0.46, GLM-5.4 0.35, Mistral Medium
 0.33, Nemotron 3 Ultra 0.29.
 
@@ -155,7 +176,7 @@ at Panel T does not make a model vigilant when vigilance means not answering.
 
 ## 7. Process
 
-Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four dated amendments:
+Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four dated amendments and later dated sections:
 
 1. Amendment 1 fixed the harness for every model.
 2. Amendment 2 reported H1 (the SFT floor vs base) as not supported: NH -0.02 [-0.15, +0.10], underpowered. It
@@ -163,6 +184,8 @@ Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four d
 3. Amendment 3 chose WF-1 on dev. A reward-hacking screen of WF-1 found no exploit.
 4. Amendment 4 registered H (sha256 `6488099d...da2b`), the adoption rule (a challenger needs H >= WF-1 + 0.08) and
    a freeze.
+5. Sections 15.10 and 15.11 added WF-Async-HF before its first episode, then one more slice after an H look, filed
+   as a deviation before that slice ran.
 
 No one, human or agent, saw a test-panel score of base or WF-1 before both models finished that panel. Every look
 is logged in `wallfacer/results/`. Selection used only dev and H.
@@ -208,11 +231,12 @@ Partner platforms:
 - **Nebius Token Factory:** Kimi-K3.1-Pro teacher episodes (Dec 4, $20.42, the source of WF-1's 44 positives; Dec 6,
   $65.06, 813 WF-2 episodes) and third-party leaderboard runs. $126.32 in all.
 - **Baseten:** 331 WF-2 Kimi teacher episodes ($40.10) and third-party leaderboard runs. $94.77 in all.
-- **White Circle:** the judge API as a process grader and reward candidate (section 5d); the audit used about $28 of
+- **White Circle:** the judge API as a process grader and reward candidate (section 5); the audit used about $28 of
   promo credit.
 
-Other platforms, not entered as partner tracks: Brev (WF-1R rollouts and the WF-Async smoke, $36.49), HF Jobs (an
-H eval that hit its deadline, and earlier smokes paid from HF credits), OpenRouter (planning review and small probes,
+Other platforms, not entered as partner tracks: Brev (WF-1R rollouts, the first WF-Async smoke and base on H,
+$42.38), HF Jobs (WF-Async-HF, about $58 for 22 updates plus the extra slice; an H eval that hit its deadline; earlier
+smokes paid from HF credits), OpenRouter (planning review and small probes,
 $0.95), Mistral's API (leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the
 Claude and GPT-6.2-sol leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5.
 
