@@ -3,7 +3,7 @@
 Team lead: @Luxaris. Track: ft-hf (White Circle Halo). Submitted adapter:
 [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi)
 at commit `e2f6f0fe`, a LoRA on Qwen/Qwen3.6-35B-A3B. We call it WF-1 below. Section 5 gives the adoption rule
-and the last candidate that could replace it.
+and every candidate that tried to replace it.
 
 ## Summary
 
@@ -22,10 +22,10 @@ Halo to train an open model on it.
 - **Hard unseen labs (H, 150 rows, not a test panel).** WF-1 doubles base: success 0.227 to 0.460 (paired +0.233
   [+0.147, +0.320]), collider labs 0.043 to 0.312. Mostly it stops giving up (no answer 0.547 to 0.080), and the
   price is being fooled more often (FOOLED 0.048 to 0.129). We say so up front.
-- **What training could not fix.** Five later candidates, preregistered and screened the same way, failed to beat
+- **What training could not fix.** Six later candidates, preregistered and screened the same way, failed to beat
   WF-1 by the required margin: two noticing rewards, a scripted expert, SFT on Kimi-K3.1-Pro (three tries, all
-  collapsed) and a second offline GRPO round (+0.007). A sixth, live asynchronous GRPO, gained +0.040 at its first H
-  look (section 5 has its final check). White Circle's judge, tested as a reward, scored at chance (AUC 0.52).
+  collapsed), a second offline GRPO round (+0.007) and live asynchronous GRPO (+0.040, then -0.040 after ten more
+  updates). White Circle's judge, tested as a reward, scored at chance (AUC 0.52).
 - **Third-party finding.** On a Panel F subset where the readings cannot identify the true law, the three strongest
   closed models we ran answered nearly every row and were fooled on nearly every answer.
 - **Test results** (Panel T, T2, Panel F for base vs WF-1) are pending under our look rule; see the block near the end.
@@ -125,7 +125,7 @@ to replace it (rule 15.5).
 | WF-HM | SFT on about 300 scripted cross-instrument expert episodes | dev | 0.220 | killed |
 | WF-2a | SFT on 426 filtered Kimi-K3.1-Pro episodes, three tries | H | 0.087, 0.147, 0.160 | dead |
 | WF-1R | second offline GRPO round from WF-1 | H | 0.467, +0.007 [-0.080, +0.093] | under the bar |
-| WF-Async-HF | live asynchronous GRPO from WF-1, 22 updates | H | 0.500, +0.040 [-0.047, +0.127] | under the bar |
+| WF-Async-HF | live asynchronous GRPO from WF-1, checkpoints 22 and 32 | H | 22: 0.500, +0.040 [-0.047, +0.127]; 32: 0.420, -0.040 [-0.133, +0.053], FOOLED 0.145 | under the bar; 32 over the FOOLED kill line |
 
 **Kimi SFT (WF-2a).** Kimi-K3.1-Pro at low effort ran 1,144 teacher episodes on train rows (813 on Nebius, 331 on
 Baseten), solved 52%, and 426 passed our filter. SFT from base at lr 5e-5 and 1e-4 collapsed the student (H 0.087
@@ -138,23 +138,20 @@ style a smaller model can absorb.
 steps. FOOLED halved on H (0.129 to 0.065) but success did not move.
 
 **Live RL (WF-Async-HF).** Halo's asynchronous GRPO from WF-1 on one HF Jobs node with two H200s (vLLM server and
-trainer on one host, weights synced over localhost), lr 5e-6, the `stall_v2` reward, fresh hard rows: 22 updates
-over about 1,500 live episodes (320, 576 and 640 by the trainer's counters for the smoke and two slices), about $58.
-An earlier smoke on Brev never reached a weight sync because of VM-to-VM networking. On H, checkpoint 22 reached
-0.500 (collider 0.398, +0.086 [-0.022, +0.194]; FOOLED 0.097; FA 0.053), below the bar. The rollout solve rate was
-flat across the run (0.528, 0.488, 0.508).
-
-<!-- TODO-ASYNC3: fill [H] with the extra slice's H seed 0 success and keep exactly one of the two closing
-sentences. If it is adopted, also change the adapter named at the top and in sections 9 and 10. -->
+trainer on one host, weights synced over localhost), lr 5e-6, the `stall_v2` reward, fresh hard rows: 32 updates
+over about 2,200 live episodes (320, 576, 640 and 640 by the trainer's counters for the smoke and three slices),
+HF about $80 (upper bound) plus $5.50 of Modal for the H screens. An earlier smoke on Brev never reached a weight
+sync because of VM-to-VM networking. On H, checkpoint 22 reached 0.500 (collider 0.398, +0.086 [-0.022, +0.194];
+FOOLED 0.097; FA 0.053), below the bar. The rollout solve rate was flat across the first 22 updates (0.528, 0.488,
+0.508).
 
 After that H look we ran one more slice from checkpoint 22 with the same settings (PREREGISTRATION 15.11). This is
 a disclosed deviation: the decision to continue came after seeing an H number, so H was used twice on this candidate
-and the second look is conditional on the first. Its final checkpoint scored [H] on H seed 0.
-It is below the 0.540 bar, so WF-1 ships. /
-It clears 0.540 and passed the dev lines and the hacking screen of rule 15.5, so it replaces WF-1; read its H number
-with the second look in mind.
-
-<!-- END-TODO-ASYNC3 -->
+and the second look is conditional on the first. Its final checkpoint, 32, scored 0.420 on H seed 0 (paired vs WF-1
+-0.040 [-0.133, +0.053]; collider 0.247; FOOLED 0.145, over the 0.129 kill line; FA 0.058). Neither checkpoint
+reaches the 0.540 bar, so WF-1 ships. The first 22 small live updates nudged success, collider success and FOOLED
+the right way within noise, and the next 10 pushed them back: at 64 episodes per update, the signal is too weak for a
+budget this size.
 
 **White Circle's judge as a reward.** We sent 264 train trajectories (102 FOOLED, 122 not) through White Circle's
 judge with a policy asking whether the agent was fooled. FOOLED AUC was 0.52 [0.46, 0.58]; our bar was 0.8. Its
@@ -186,6 +183,8 @@ Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four d
    a freeze.
 5. Sections 15.10 and 15.11 added WF-Async-HF before its first episode, then one more slice after an H look, filed
    as a deviation before that slice ran.
+6. Section 15.12 (filed Dec 9, about 20:10 UTC, before any test-panel episode) resolved WF-Async-HF, named WF-1 the
+   trained model and moved the freeze to that filing.
 
 No one, human or agent, saw a test-panel score of base or WF-1 before both models finished that panel. Every look
 is logged in `wallfacer/results/`. Selection used only dev and H.
@@ -235,7 +234,7 @@ Partner platforms:
   promo credit.
 
 Other platforms, not entered as partner tracks: Brev (WF-1R rollouts, the first WF-Async smoke and base on H,
-$42.38), HF Jobs (WF-Async-HF, about $58 for 22 updates plus the extra slice; an H eval that hit its deadline; earlier
+$42.38), HF Jobs (WF-Async-HF, about $80 for 32 updates, an upper bound; an H eval that hit its deadline; earlier
 smokes paid from HF credits), OpenRouter (planning review and small probes,
 $0.95), Mistral's API (leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the
 Claude and GPT-6.2-sol leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5.
