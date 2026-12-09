@@ -14,7 +14,7 @@
   "errors": 0,
   "tool_error_share": 0.153
  },
- "WF-Async": {
+ "ckpt22": {
   "n": 150,
   "success": 0.5,
   "col_success": 0.3978,
@@ -28,5 +28,20 @@
   "tokens": 15515.5533,
   "errors": 1,
   "tool_error_share": 0.1613
+ },
+ "ckpt32": {
+  "n": 150,
+  "success": 0.42,
+  "col_success": 0.2473,
+  "n_col": 93,
+  "net_notice": 0.502,
+  "notice_answering": 0.5668,
+  "fooled": 0.1452,
+  "fa": 0.0581,
+  "no_answer": 0.0933,
+  "calibration": -0.0676,
+  "tokens": 15199.5733,
+  "errors": 0,
+  "tool_error_share": 0.1512
  }
 }

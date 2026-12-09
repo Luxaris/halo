@@ -1,1 +1,2 @@
 checkpoint-22 (end of slice 2, wfasync-hf-42a86b51d160-1208-0722): Von-Neumann/wallfacer-qwen36-wf-async-hf (private) commit cc033ded, adapter_model.safetensors sha256 547987726d09b50ceb30bafde2cb0605979cefa1cafd369d2674daef973cb768 (verified on re-download)
+checkpoint-32 (end of slice 3, wfasync-hf-0a0b5c4ba48a-1209-1722): same repo, commit a9cf4884, adapter_model.safetensors sha256 1868687367f7cc56d71ef2cff67fa7e69880125c3262d35f78453079c0d4964b (verified on re-download)
