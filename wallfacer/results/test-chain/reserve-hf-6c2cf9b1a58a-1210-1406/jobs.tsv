@@ -1,0 +1,8 @@
+seed0.reserve.r000-049	Qwen/Qwen3.6-35B-A3B	test	reserve.r000-049.jsonl	50	0	base-reserve
+seed0.reserve.r000-049	Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi	test	reserve.r000-049.jsonl	50	0	wf1-reserve
+seed0.reserve.r050-099	Qwen/Qwen3.6-35B-A3B	test	reserve.r050-099.jsonl	50	0	base-reserve
+seed0.reserve.r050-099	Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi	test	reserve.r050-099.jsonl	50	0	wf1-reserve
+seed0.t2.r450-499.hfretry1	Qwen/Qwen3.6-35B-A3B	test	base-t2.seed0.t2.r450-499.hfretry1.jsonl	1	0	base-t2
+seed0.t2.r500-549.hfretry1	Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi	test	wf1-t2.seed0.t2.r500-549.hfretry1.jsonl	1	0	wf1-t2
+seed0.flicker.r000-049.hfretry1	Qwen/Qwen3.6-35B-A3B	flicker	base-flicker.seed0.flicker.r000-049.hfretry1.jsonl	2	0	base-flicker
+seed0.reserve.r000-049.retry1	Qwen/Qwen3.6-35B-A3B	test	base-reserve.seed0.reserve.r000-049.retry1.jsonl	1	0	base-reserve

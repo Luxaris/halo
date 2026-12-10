@@ -1,0 +1,13 @@
+2026-12-10T14:27:49Z serving at http://vllm:8000: Qwen/Qwen3.6-35B-A3B, Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi
+2026-12-10T14:27:49Z JOBS: 7 jobs, 204 episodes
+2026-12-10T14:47:04Z JOB_DONE wf1-reserve/seed0.reserve.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T14:47:05Z JOB_DONE base-reserve/seed0.reserve.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T14:47:09Z JOB_DONE base-reserve/seed0.reserve.r000-049 exit 0 50 episodes, 1 errors
+2026-12-10T14:52:33Z JOB_DONE base-t2/seed0.t2.r450-499.hfretry1 exit 0 1 episodes, 0 errors
+2026-12-10T14:54:22Z JOB_DONE wf1-t2/seed0.t2.r500-549.hfretry1 exit 0 1 episodes, 0 errors
+2026-12-10T14:55:36Z JOB_DONE wf1-reserve/seed0.reserve.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T14:56:23Z JOB_DONE base-flicker/seed0.flicker.r000-049.hfretry1 exit 0 2 episodes, 0 errors
+2026-12-10T14:56:23Z RETRY_ROUND 1: 1 jobs
+2026-12-10T14:58:21Z JOB_DONE base-reserve/seed0.reserve.r000-049.retry1 exit 0 1 episodes, 0 errors
+2026-12-10T14:58:21Z ALL_DONE
+2026-12-10T14:58:21Z client: done
