@@ -138,7 +138,7 @@ def plan(args: argparse.Namespace) -> hf.Plan:
         labels=hf._labels(label, "reserve", rev, "serve"), network_group=label, network_alias="vllm", command=cmd("serve"),
     )  # fmt: skip
     client = hf.JobSpec(
-        "client", hf.HALO_IMAGE, hf.GPU_FLAVOR, timeout_s,
+        "eval-client", hf.HALO_IMAGE, hf.GPU_FLAVOR, timeout_s,  # hf.go cancels the server unless "eval-client" starts
         hf._env(label, hf.deadline_for(timeout_s, hf.HALO_IMAGE), hf.HALO_IMAGE,
                 {"WF_SERVER_JOB": hf.SERVER_JOB_PLACEHOLDER, "SLOTS": str(SLOTS)}),
         labels=hf._labels(label, "reserve", rev, "client"), network_group=label, network_alias="client",
