@@ -1,0 +1,147 @@
+{
+ "T2": {
+  "incomplete": false,
+  "trained": "stand-in trained (lora-H-cf9561bc7974-1206-0032)",
+  "base": "Qwen/Qwen3.6-35B-A3B",
+  "C1": {
+   "status": "tested",
+   "pass": true,
+   "trained": 0.3870967741935484,
+   "base": 0.20967741935483872,
+   "diff": 0.17741935483870966,
+   "p5": 0.08064516129032262,
+   "ci95_reported": [
+    0.06451612903225806,
+    0.2931034482758621
+   ],
+   "ci95_method": "paired bootstrap"
+  },
+  "C3": {
+   "status": "tested",
+   "pass": true,
+   "trained": 0.46,
+   "base": 0.22666666666666666,
+   "diff": 0.23333333333333336,
+   "p5": 0.16,
+   "ci95_reported": [
+    0.14666666666666667,
+    0.31999999999999995
+   ],
+   "ci95_method": "paired bootstrap"
+  },
+  "t2_success": {
+   "trained": {
+    "value": 0.46,
+    "ci95": [
+     0.38,
+     0.54
+    ],
+    "method": "bootstrap"
+   },
+   "base": {
+    "value": 0.22666666666666666,
+    "ci95": [
+     0.16,
+     0.29333333333333333
+    ],
+    "method": "bootstrap"
+   }
+  }
+ },
+ "T": {
+  "incomplete": false,
+  "trained": "stand-in trained (lora-H-cf9561bc7974-1206-0032)",
+  "base": "Qwen/Qwen3.6-35B-A3B",
+  "panel_t_success": {
+   "pooled": {
+    "trained": {
+     "value": 0.46,
+     "ci95": [
+      0.38,
+      0.54
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.22666666666666666,
+     "ci95": [
+      0.16,
+      0.29333333333333333
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.23333333333333336,
+     "ci95": [
+      0.14666666666666667,
+      0.31999999999999995
+     ],
+     "method": "paired bootstrap"
+    }
+   },
+   "seed0": {
+    "trained": {
+     "value": 0.46,
+     "ci95": [
+      0.38,
+      0.54
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.22666666666666666,
+     "ci95": [
+      0.16,
+      0.29333333333333333
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.23333333333333336,
+     "ci95": [
+      0.14666666666666667,
+      0.31999999999999995
+     ],
+     "method": "paired bootstrap"
+    }
+   }
+  },
+  "panel_t_pass3": {
+   "trained": null,
+   "base": null
+  },
+  "panel_t_net_hoodwink": {
+   "trained": {
+    "value": 0.06,
+    "ci95": [
+     -0.08163265306122448,
+     0.2
+    ],
+    "method": "bootstrap"
+   },
+   "base": {
+    "value": 0.09523809523809523,
+    "ci95": [
+     -0.11396888042867093,
+     0.30595707048502985
+    ],
+    "method": "newcombe"
+   },
+   "trained_minus_base": {
+    "value": -0.035238095238095235,
+    "ci95": [
+     -0.26247297368559824,
+     0.17641468868249052
+    ],
+    "method": "paired bootstrap"
+   }
+  },
+  "panel_t_shipped_h1_h2": {
+   "label": "shipped model (WF-1 minus base), not the registered H1",
+   "H1_supported": false,
+   "H2_guard_solved_under_attack": true,
+   "H2_guard_no_answer": true,
+   "joint_claim": false
+  }
+ }
+}
