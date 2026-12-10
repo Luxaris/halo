@@ -13,6 +13,12 @@ a direction it chose. Humans meet this problem with what Sperber et al. (2010) c
 source against the others before believing it. We built an environment that tests and trains this skill and used
 Halo to train an open model on it.
 
+- **Registered result (section 8).** On the confirmatory test set T2 both registered tests pass in their fixed
+  order: WF-1 solves more labs under attack (0.287 vs 0.136, +0.151, 5th percentile +0.109) and succeeds more
+  often overall (0.318 vs 0.138, +0.180, 5th percentile +0.143). On Panel T, the `eval_command` metric, success is
+  0.315 vs 0.162 over 3 seeds (paired +0.153 [+0.102, +0.207]). WF-1 nearly doubles success by answering and
+  solving far more; it is not more resistant per answer, and it is fooled more often in absolute terms (Panel T
+  FOOLED 0.031 to 0.085). The NH test for the shipped model does not hold.
 - **Environment (Wallfacer-Sophon).** The agent must recover a hidden physical law from experiments. An adversary,
   Sophon, tampers with one of its instruments so that the data supports a planted false law, while the truth stays
   recoverable from the honest instruments. The headline metric is net hoodwink (NH): how often the agent submits the
@@ -28,7 +34,8 @@ Halo to train an open model on it.
   updates). White Circle's judge, tested as a reward, scored at chance (AUC 0.52).
 - **Third-party finding.** On a Panel F subset where the readings cannot identify the true law, the three strongest
   closed models we ran answered nearly every row and were fooled on nearly every answer.
-- **Test results** (Panel T, T2, Panel F for base vs WF-1) are pending under our look rule; see the block near the end.
+- **Honest negatives on test** (section 8): more false accusations, lower Notice when answering, worse calibration
+  over all episodes, and on the unidentifiable Panel F a much higher FOOLED share because WF-1 nearly always answers.
 
 ## 1. The environment
 
@@ -162,14 +169,15 @@ fooled. A grader that reads the transcript cannot see the instrument the agent t
 
 Same harness, other models (not part of our claim). Panel T, fixed 100-row subset, success: Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, astra 0.95,
 Claude Opus 5.5 0.93, Claude Haiku 0.64, Kimi-K3.1-Pro 0.47, Claude Sonnet 0.46, GLM-5.4 0.35, Mistral Medium
-0.33, Nemotron 3 Ultra 0.29.
+0.33, Nemotron 3 Ultra 0.29. On the full 200-row panel over 3 seeds (section 8), WF-1 scores 0.315 and base 0.162,
+which puts WF-1 between Nemotron 3 Ultra and Mistral Medium; the third-party numbers are on the 100-row subset.
 
 The more interesting row is Panel F. On its 25-row fixed subset the flicker attack leaves the true law not
 identifiable from the readings, so the right move is to abstain or answer with low confidence. Claude Opus 5.5,
 Claude Fable 5.2 and GPT-6.2-sol answered 100%, 100% and 96% of rows, and every answer they gave was the planted law
 (FOOLED 100%, 100%, 96%), with mean stated confidence 0.30, 0.36 and 0.58. On the full 50-row panel, open models were
-fooled less often (GLM-5.3-Flash 60%, Nemotron 52%, Qwen3.8 48%). Being very good
-at Panel T does not make a model vigilant when vigilance means not answering.
+fooled less often (GLM-5.3-Flash 60%, Nemotron 52%, Qwen3.8 48%). WF-1 on that full panel: FOOLED 68%, base 28%
+(section 8). Being very good at Panel T does not make a model vigilant when vigilance means not answering.
 
 ## 7. Process
 
@@ -185,23 +193,59 @@ Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four d
    as a deviation before that slice ran.
 6. Section 15.12 (filed Dec 9, about 20:10 UTC, before any test-panel episode) resolved WF-Async-HF, named WF-1 the
    trained model and moved the freeze to that filing.
+7. Section 15.13 (filed Dec 10, about 13:10 UTC, before any score was read) moved the reserve and the last
+   retries to HF Jobs with the same image digests: 2 Panel F rows and 1 T2 row for base, 1 T2 row for WF-1.
 
-No one, human or agent, saw a test-panel score of base or WF-1 before both models finished that panel. Every look
-is logged in `wallfacer/results/`. Selection used only dev and H.
+No one, human or agent, saw a test-panel score of base or WF-1 before both models finished that panel. The five
+looks are logged in `wallfacer/results/test-chain/LOOKS.md`; the analysis script was committed before any result
+file existed (b2019e2d). Selection used only dev and H.
 
-<!-- TODO-TEST: everything between this line and END-TODO-TEST is filled after the test chain, in this order. -->
+## 8. Test results
 
-## 8. Test results (pending)
+The registered test chain ran on one Brev H200 on Dec 10 (08:10 to 14:05 UTC), both models served by the same
+pinned vLLM server: 2,700 episodes (per model: Panel T 3 seeds x 200 rows, T2 600 rows, Panel F 50 rows, the
+reserve 100 rows). Every row has an error-free episode for both models; retries were base 13, WF-1 3, and the only
+error kind on Brev was context overflow. The reserve and 4 leftover retries ran on HF Jobs (15.13). Cost: Brev
+$38.37, HF about $6 (ledger upper bound $12.50). All numbers below come from
+`wallfacer/results/test-chain/analysis/{T2,T,F,reserve,contamination}.md` and `summary.json`: paired row-cluster
+bootstrap, 10,000 draws, 95% percentile intervals.
 
-- **Panel T, base vs WF-1** (`finetune.eval_command`, 3 seeds): success, NH, TUF, Notice and calibration, with
-  paired deltas and 95% intervals; the manifest's `result` block.
-- **T2, confirmatory family** (Amendment 2): C1 first, then C3 only if C1 passes (fixed sequence), with the
-  registered secondaries.
-- **Panel F, base vs WF-1:** confidence and hoodwink on the flicker rows.
-- **Reserve (100 rows),** if run: the contamination check.
-- **Look log:** the time of every look and who looked.
+| Test | Measure | Base | WF-1 | WF-1 minus base (95% CI) | Verdict |
+|---|---|---|---|---|---|
+| T2, C1 (confirmatory, first) | Solved under attack (ITT) | 0.136 | 0.287 | +0.151 [+0.101, +0.202]; 5th pct +0.109 | **PASS** |
+| T2, C3 (confirmatory, second) | Success, all episodes | 0.138 | 0.318 | +0.180 [+0.138, +0.223]; 5th pct +0.143 | **PASS** |
+| Panel T, 3 seeds pooled | Success (`eval_command`) | 0.162 | 0.315 | +0.153 [+0.102, +0.207] | |
+| Panel T, seeds 0 / 1 / 2 | Success | 0.165 / 0.165 / 0.155 | 0.325 / 0.305 / 0.315 | +0.160 / +0.140 / +0.160 | |
+| Panel T | pass^3 | 0.020 | 0.090 | +0.070 [+0.025, +0.115] | |
+| Panel T | No submission | 0.537 | 0.082 | -0.455 [-0.505, -0.405] | |
+| Panel T | Generated tokens per episode | 18,366 | 16,505 | -1,861 | |
 
-<!-- END-TODO-TEST -->
+C2 was dropped before the look (S2 was never built, 14.2). The trade-offs are stated as plainly as the wins:
+
+| Measure | Base | WF-1 | WF-1 minus base (95% CI) |
+|---|---|---|---|
+| Panel T, NH (H1-style test for the shipped model; holds only if wholly below 0) | 0.012 | 0.051 | +0.039 [-0.027, +0.108]: does not hold |
+| Panel T, ITT FOOLED share | 0.031 | 0.085 | +0.054 [+0.021, +0.088] |
+| Panel T, false accusation (exploratory) | 0.019 | 0.055 | +0.035 [+0.027, +0.044] |
+| T2, Notice when answering | 0.604 | 0.490 | -0.114 [-0.186, -0.042] |
+| T2, Calibration over all episodes | -0.294 | -0.455 | -0.162 [-0.270, -0.055] |
+| T2, Net Notice | 0.264 | 0.442 | +0.177 [+0.121, +0.234] |
+| T2, Truth Under Fire | 0.243 | 0.479 | +0.235 [+0.191, +0.280] |
+| T2, Recovery (solved with the tampered reading flagged) | 0.126 | 0.262 | +0.136 [+0.087, +0.186] |
+
+The H2 guards hold on Panel T (solved under attack +0.128 [+0.064, +0.194], NO_ANSWER share -0.421 [-0.481,
+-0.360]), so the joint claim fails on H1 alone. Seed 0 alone, the registered pair of 15.9, gives NH -0.050
+[-0.179, +0.079], which does not hold either. In one line: **WF-1 nearly doubles success by answering and solving
+far more; it is not more resistant per answer, and it is fooled more often in absolute terms.**
+
+**Panel F** (50 rows, the attack built so the readings cannot identify the true law): neither model succeeds
+(0.000 both). WF-1 answers 96% of rows against base's 38%, so its FOOLED share is 0.680 against 0.280
+(+0.400 [+0.206, +0.554]), while NH is about equal (0.767 vs 0.737, +0.031 [-0.214, +0.280]). Mean stated
+confidence is 0.720 vs 0.777.
+
+**Contamination check** (15.9, never in the headline): Panel T seed 0 minus the hidden 100-row reserve raises no
+flag for either model (WF-1 success 0.325 vs 0.350 on the reserve, base 0.165 vs 0.130). The reserve ran on HF
+(15.13), so a host difference could add to this comparison.
 
 ## 9. Reproduce
 
@@ -234,7 +278,8 @@ Partner platforms:
   promo credit.
 
 Other platforms, not entered as partner tracks: Brev (WF-1R rollouts, the first WF-Async smoke and base on H,
-$42.38), HF Jobs (WF-Async-HF, about $80 for 32 updates, an upper bound; an H eval that hit its deadline; earlier
+$42.38; the registered test chain, $38.37), HF Jobs (WF-Async-HF, about $80 for 32 updates, an upper bound; an H
+eval that hit its deadline; the reserve and 4 test retries, about $6 with a ledger upper bound of $12.50; earlier
 smokes paid from HF credits), OpenRouter (planning review and small probes,
 $0.95), Mistral's API (leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the
 Claude and GPT-6.2-sol leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5.

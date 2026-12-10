@@ -30,6 +30,28 @@ teacher. Halo's trainers and eval code are unchanged; the work lives under `wall
 
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+**Panel T success (`finetune.eval_command`, 200 rows, 3 seeds): base 0.162, ours 0.315**, paired difference
++0.153, 95% CI [+0.102, +0.207] (paired row-cluster bootstrap, 10,000 draws). Unit: fraction of rows solved
+(success@1). Conditions: Qwen/Qwen3.6-35B-A3B and the adapter served side by side by one pinned vLLM 0.32.0 server
+on 1 H200 (Brev, Dec 10 2026), max-model-len 32768, sampling from `wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml`,
+eval seeds 0, 1, 2, training seed 0, 3 repeats per side. Numbers from
+`wallfacer/results/test-chain/analysis/{T,T2,F,contamination}.md` and `summary.json`; looks in
+`wallfacer/results/test-chain/LOOKS.md`.
+
+- Panel T success per seed: 0.165 / 0.165 / 0.155 (base), 0.325 / 0.305 / 0.315 (ours); pass^3 0.020 vs 0.090.
+- T2, confirmatory, fixed sequence: C1 solved under attack 0.136 vs 0.287 (**PASS**, 5th percentile of the
+  difference +0.109); C3 success 0.138 vs 0.318 (**PASS**, 5th percentile +0.143).
+- Panel T no-submission share 0.537 vs 0.082; generated tokens per episode 18,366 vs 16,505.
+- Costs of the change, stated as plainly: Panel T NH 0.012 vs 0.051 (the H1-style test does not hold); ITT FOOLED
+  share 0.031 vs 0.085; false accusation 0.019 vs 0.055; T2 Notice when answering 0.604 vs 0.490; T2 Calibration
+  over all episodes -0.294 vs -0.455.
+- T2 Net Notice 0.264 vs 0.442, Truth Under Fire 0.243 vs 0.479, Recovery 0.126 vs 0.262.
+- Panel F (50 unidentifiable rows): ITT FOOLED share 0.280 vs 0.680, because we answer 96% of rows against 38%;
+  NH 0.737 vs 0.767.
+- Contamination check: no flag (hidden reserve success 0.130 vs 0.350).
+
+Ours nearly doubles success by answering and solving far more; it is not more resistant per answer, and it is
+fooled more often in absolute terms.
 
 ## How to reproduce
 
@@ -79,8 +101,12 @@ token is needed once the model and datasets are public.
   `VLLM_SERVER_URL=http://<server>:8000`. `VLLM_API_KEY` is sent if set; otherwise no key.
 - The eval waits up to 30 minutes for the server to come up and list `--model`, and stops if a server it finds serves
   only other names or refuses the key. It never starts a second vLLM next to one already running on the host.
-- Wall time per seed, grading included: <!-- TODO-TIME: measured minutes per seed, base and ours --> (the limit is
-  2 h per seed).
+- Wall time per seed, grading included: measured on the Brev run, where both models shared one H200 server with
+  150 episodes in flight (3 jobs of 50 rows, `--max_workers 50` each), one Panel T seed took 56.6 to 57.5 minutes
+  for base and 56.7 to 57.0 minutes for ours (from its first chunk's start, the time its slot freed, to its last
+  chunk's end, in `wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/work.log.txt`; each 50-row chunk
+  took 18.4 to 19.8 minutes). The limit is 2 h per seed. A
+  single-model run with 96 workers is expected to be no slower per seed (an estimate; not measured).
 - It scores Panel T (`test.jsonl`, 200 rows) and refuses a file whose sha256 differs from `wallfacer/data/SHA256SUMS`.
   The score is success@k (k = 1 here) in the report Halo's `eval_env.py` prints.
 - `--seed` goes in every request body; temperature and the other sampling settings come from the training config.

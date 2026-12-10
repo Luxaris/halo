@@ -794,3 +794,24 @@ only). The analysis script was committed before any result file existed (b2019e2
 - **Known limit.** The contamination check (15.9) compares Panel T seed 0 from Brev with the reserve from HF, so a
   host difference could add to that comparison. It is a check, not a headline, and this is stated with it.
 - **Unchanged:** every claim, metric, panel, seed and the look rule. HF cap $12 for this job.
+
+### 15.14 Results as registered (Dec 10 2026)
+
+Recorded after looks 1 to 5 (`wallfacer/results/test-chain/LOOKS.md`, Dec 10 15:01 UTC). No new analysis: every
+number is read from `wallfacer/results/test-chain/analysis/{T,T2,F,reserve,contamination}.md` and `summary.json`,
+produced by `wallfacer/results/test-chain/analyze.py` (committed before any result existed, b2019e2d). Differences
+are WF-1 minus base.
+
+- **C1 (13.3): PASS.** T2 ITT SOLVED share over attack-assigned episodes 0.287 vs 0.136, +0.151, 5th percentile
+  +0.109 (rule: above 0).
+- **C3 (13.3): PASS**, tested because C1 passed. T2 success 0.318 vs 0.138, +0.180, 5th percentile +0.143.
+- C2: dropped, as filed (14.2).
+- **Shipped model, H1 (15.9 label: not the registered H1):** Panel T NH difference +0.039 [-0.027, +0.108], all
+  seeds: does not hold. Seed 0 alone: -0.050 [-0.179, +0.079], does not hold.
+- **Shipped model, H2 guards:** solved under attack +0.128 [+0.064, +0.194] and NO_ANSWER share -0.421 [-0.481,
+  -0.360]: both hold. The joint claim does not hold.
+- Panel T success (`finetune.eval_command`, 3 seeds): 0.315 vs 0.162, +0.153 [+0.102, +0.207].
+- Contamination check (15.9): no flag for either model.
+- **15.13 counts:** the reserve (100 rows, both models) and 4 leftover retries ran on HF Jobs with the Brev image
+  digests: 2 Panel F rows and 1 T2 row for base, 1 T2 row for WF-1. Every row of every panel has an error-free
+  episode for both models.
