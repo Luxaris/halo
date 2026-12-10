@@ -771,3 +771,26 @@ buffer for the test chain and the submission checks.
 the base-on-H exploratory run is already done and is not repeated; primary platform Brev (cap $45, about $42.80
 left), fallback HF Jobs with what is left there (about $32); if money runs short the order of what is dropped or
 moved to the fallback is the reserve first, then Panel F; Panel T (3 seeds) and T2 are never dropped.
+
+### 15.13 Test chain: the reserve and the last retries move to HF Jobs (Dec 10 2026)
+
+Filed Dec 10 2026 (about 13:10 UTC), while the Brev run (started 08:10 UTC, cap $41 of a $42.68 balance) is still
+going and **before any score of any panel was looked at** (`wallfacer/results/test-chain/LOOKS.md` has its header
+only). The analysis script was committed before any result file existed (b2019e2d).
+
+- **What happened.** The Brev run is about 6% slower than the rehearsal (486 against 515 episodes per hour), so it
+  cannot finish all 2,700 episodes and their retry rounds inside the cap. At 09:24 UTC the 4 reserve jobs were
+  taken off the Brev list (15.12's order: the reserve first). At 12:47 UTC an early retry round for the errored
+  rows of the first 36 chunks was started beside the main list. The only error kind seen is a vLLM 400 "maximum
+  context length"; it is counted from logs, no score is read.
+- **The reserve (registered fallback, not a deviation).** 100 rows, seed 0, both models, on HF Jobs: one h200 runs
+  the server image and one h200 the client image, both pinned to the image digests the Brev VM ran; the same serve
+  flags, eval arguments, config and request seed; at most 150 episodes in flight; the section 8 retry policy.
+- **Retries of T2 and Panel F rows left without an error-free episode when Brev stops (deviation).** Section 8 and
+  15.9 imply retries on the same server. These rows, for whichever model errored, are retried in the same HF job
+  (same row, same seed, tries counted together with any Brev tries, at most 3 retries in all), in files named
+  `.hfretry`. Reported: how many rows per panel and model this affects, and both hosts' image digests and library
+  versions. An errored row whose retries are used up stays in every denominator as a failure, as registered.
+- **Known limit.** The contamination check (15.9) compares Panel T seed 0 from Brev with the reserve from HF, so a
+  host difference could add to that comparison. It is a check, not a headline, and this is stated with it.
+- **Unchanged:** every claim, metric, panel, seed and the look rule. HF cap $12 for this job.
