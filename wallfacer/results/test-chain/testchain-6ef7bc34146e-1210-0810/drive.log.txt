@@ -1,0 +1,186 @@
+54 jobs, 2700 episodes; panels test, t2, flicker, reserve, H, dev match
+2026-12-09T20:06:23Z run testchain-afa3b3914e66-1209-2006: 54 jobs, cap $41.5
+2026-12-09T20:06:23Z DRY: no VM
+54 jobs, 2700 episodes; panels test, t2, flicker, reserve, H, dev match
+2026-12-10T08:10:29Z run testchain-6ef7bc34146e-1210-0810: 54 jobs, cap $41
+2026-12-10T08:10:30Z creating wftc-1
+2026-12-10T08:16:39Z created; cost $0.67
+d81aae48c57287e70b3f32eac9fd0335a4c8238f11861a57154ecb0b8659f1f2  /home/ubuntu/wf/stage/adapter/adapter_model.safetensors
+2026-12-10T08:17:24Z wftc-1 started
+2026-12-10T08:19:26Z cost $0.96 jobs done 0; 
+2026-12-10T08:21:28Z cost $1.18 jobs done 0; 
+2026-12-10T08:23:30Z cost $1.4 jobs done 0; 
+2026-12-10T08:25:32Z cost $1.62 jobs done 0; 
+2026-12-10T08:27:34Z cost $1.84 jobs done 0; 
+2026-12-10T08:29:36Z cost $2.06 jobs done 0; 
+2026-12-10T08:31:38Z cost $2.28 jobs done 0; 
+2026-12-10T08:33:40Z cost $2.5 jobs done 0; 
+2026-12-10T08:35:41Z cost $2.72 jobs done 0; 
+2026-12-10T08:37:43Z cost $2.94 jobs done 0; 
+2026-12-10T08:39:45Z cost $3.16 jobs done 0; 
+2026-12-10T08:41:47Z cost $3.38 jobs done 0; 
+2026-12-10T08:43:49Z cost $3.6 jobs done 0; 2026-12-10T08:43:21Z serving: ['Qwen/Qwen3.6-35B-A3B', 'Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi']
+2026-12-10T08:45:51Z cost $3.82 jobs done 0; 2026-12-10T08:43:21Z serving: ['Qwen/Qwen3.6-35B-A3B', 'Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi']
+2026-12-10T08:47:54Z cost $4.04 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T08:49:56Z cost $4.26 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T08:51:58Z cost $4.48 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T08:54:00Z cost $4.69 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T08:56:01Z cost $4.91 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T08:58:03Z cost $5.13 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T09:00:05Z cost $5.35 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T09:02:07Z cost $5.57 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T09:04:09Z cost $5.79 jobs done 2; 2026-12-10T08:46:52Z SMOKE_OK
+2026-12-10T09:06:14Z cost $6.01 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:08:15Z cost $6.24 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:10:17Z cost $6.45 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:12:19Z cost $6.67 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:14:21Z cost $6.89 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:16:23Z cost $7.11 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:18:25Z cost $7.33 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:20:27Z cost $7.55 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:22:29Z cost $7.77 jobs done 5; 2026-12-10T09:05:37Z JOB_DONE base-test/seed0.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T09:24:33Z cost $7.99 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:24:53Z RESERVE_SKIPPED on the VM: 4 reserve jobs marked done (not run) and removed from the VM retry list (Main, option A, 15.12 order: reserve first); reserve goes to HF Jobs
+2026-12-10T09:26:35Z cost $8.21 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:28:37Z cost $8.43 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:30:39Z cost $8.65 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:32:41Z cost $8.87 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:34:43Z cost $9.09 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:36:45Z cost $9.31 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:38:47Z cost $9.53 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:40:49Z cost $9.75 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:42:51Z cost $9.97 jobs done 8; 2026-12-10T09:24:04Z JOB_DONE wf1-test/seed0.test.r050-099 exit 0 50 episodes, 1 errors
+2026-12-10T09:44:55Z cost $10.19 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:46:57Z cost $10.41 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:48:59Z cost $10.63 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:51:01Z cost $10.85 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:53:03Z cost $11.07 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:55:05Z cost $11.29 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:57:07Z cost $11.51 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T09:59:09Z cost $11.73 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T10:01:10Z cost $11.95 jobs done 11; 2026-12-10T09:43:51Z JOB_DONE base-test/seed1.test.r000-049 exit 0 50 episodes, 2 errors
+2026-12-10T10:03:15Z cost $12.17 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:05:17Z cost $12.39 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:07:19Z cost $12.61 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:09:20Z cost $12.83 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:11:22Z cost $13.05 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:13:24Z cost $13.27 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:15:26Z cost $13.49 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:17:28Z cost $13.71 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:19:30Z cost $13.93 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:21:34Z cost $14.15 jobs done 14; 2026-12-10T10:02:16Z JOB_DONE base-test/seed1.test.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T10:23:37Z cost $14.37 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:25:39Z cost $14.59 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:27:41Z cost $14.81 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:29:43Z cost $15.03 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:31:45Z cost $15.25 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:33:47Z cost $15.47 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:35:49Z cost $15.69 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:37:50Z cost $15.91 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:39:52Z cost $16.13 jobs done 17; 2026-12-10T10:21:36Z JOB_DONE base-test/seed1.test.r150-199 exit 0 50 episodes, 0 errors
+2026-12-10T10:41:57Z cost $16.35 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:43:59Z cost $16.57 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:46:00Z cost $16.79 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:48:02Z cost $17.01 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:50:04Z cost $17.23 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:52:06Z cost $17.45 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:54:08Z cost $17.67 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:56:10Z cost $17.89 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T10:58:12Z cost $18.11 jobs done 20; 2026-12-10T10:40:32Z JOB_DONE base-test/seed2.test.r000-049 exit 0 50 episodes, 0 errors
+2026-12-10T11:00:16Z cost $18.33 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:02:18Z cost $18.55 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:04:20Z cost $18.77 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:06:22Z cost $18.99 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:08:24Z cost $19.21 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:10:26Z cost $19.43 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:12:28Z cost $19.65 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:14:30Z cost $19.87 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:16:32Z cost $20.09 jobs done 23; 2026-12-10T10:59:37Z JOB_DONE base-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:18:36Z cost $20.31 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:20:38Z cost $20.53 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:22:40Z cost $20.75 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:24:42Z cost $20.97 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:26:44Z cost $21.19 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:28:46Z cost $21.41 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:30:47Z cost $21.63 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:32:49Z cost $21.85 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:34:51Z cost $22.07 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:36:53Z cost $22.29 jobs done 26; 2026-12-10T11:18:19Z JOB_DONE wf1-test/seed2.test.r100-149 exit 0 50 episodes, 1 errors
+2026-12-10T11:38:57Z cost $22.51 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:40:59Z cost $22.73 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:43:01Z cost $22.95 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:45:03Z cost $23.17 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:47:05Z cost $23.39 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:49:07Z cost $23.61 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:51:09Z cost $23.83 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:53:11Z cost $24.05 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:55:13Z cost $24.27 jobs done 29; 2026-12-10T11:37:08Z JOB_DONE base-t2/seed0.t2.r050-099 exit 0 50 episodes, 0 errors
+2026-12-10T11:57:17Z cost $24.49 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T11:59:19Z cost $24.71 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:01:21Z cost $24.93 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:03:23Z cost $25.15 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:05:25Z cost $25.37 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:07:27Z cost $25.59 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:09:28Z cost $25.81 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:11:30Z cost $26.03 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:13:33Z cost $26.25 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:15:36Z cost $26.47 jobs done 32; 2026-12-10T11:55:36Z JOB_DONE base-t2/seed0.t2.r100-149 exit 0 50 episodes, 0 errors
+2026-12-10T12:17:40Z cost $26.69 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:19:42Z cost $26.91 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:21:44Z cost $27.13 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:23:46Z cost $27.35 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:25:48Z cost $27.57 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:27:49Z cost $27.79 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:29:51Z cost $28.01 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:31:53Z cost $28.23 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:33:55Z cost $28.45 jobs done 35; 2026-12-10T12:15:45Z JOB_DONE base-t2/seed0.t2.r150-199 exit 0 50 episodes, 3 errors
+2026-12-10T12:36:00Z cost $28.67 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:38:01Z cost $28.89 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:40:03Z cost $29.11 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:42:05Z cost $29.33 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:44:07Z cost $29.55 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:46:09Z cost $29.77 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:47:40Z RETRY_ROUND 0 started on the VM beside the main list: 8 jobs, 11 errored rows of the 36 finished chunks (VM changes.log, retry0.log)
+2026-12-10T12:48:11Z cost $29.99 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:50:13Z cost $30.21 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:52:15Z cost $30.43 jobs done 38; 2026-12-10T12:34:21Z JOB_DONE base-t2/seed0.t2.r250-299 exit 0 50 episodes, 0 errors
+2026-12-10T12:54:19Z cost $30.65 jobs done 40; 2026-12-10T12:54:12Z JOB_DONE wf1-t2/seed0.t2.r300-349 exit 0 50 episodes, 0 errors
+2026-12-10T12:56:23Z cost $30.87 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T12:58:25Z cost $31.09 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:00:27Z cost $31.31 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:02:30Z cost $31.53 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:04:32Z cost $31.75 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:06:35Z cost $31.97 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:08:37Z cost $32.19 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:10:39Z cost $32.41 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:12:41Z cost $32.63 jobs done 41; 2026-12-10T12:54:19Z JOB_DONE base-t2/seed0.t2.r350-399 exit 0 50 episodes, 0 errors
+2026-12-10T13:14:45Z cost $32.85 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:16:47Z cost $33.08 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:18:49Z cost $33.3 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:20:51Z cost $33.52 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:22:53Z cost $33.73 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:24:55Z cost $33.95 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:26:57Z cost $34.17 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:28:59Z cost $34.39 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:31:01Z cost $34.61 jobs done 44; 2026-12-10T13:13:31Z JOB_DONE base-t2/seed0.t2.r400-449 exit 0 50 episodes, 0 errors
+2026-12-10T13:33:05Z cost $34.83 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:35:07Z cost $35.06 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:37:09Z cost $35.27 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:39:11Z cost $35.49 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:41:13Z cost $35.71 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:43:15Z cost $35.93 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:45:17Z cost $36.15 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:47:19Z cost $36.37 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:49:21Z cost $36.59 jobs done 47; 2026-12-10T13:32:22Z JOB_DONE base-t2/seed0.t2.r500-549 exit 0 50 episodes, 0 errors
+2026-12-10T13:51:25Z cost $36.81 jobs done 49; 2026-12-10T13:51:03Z JOB_DONE wf1-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T13:53:28Z cost $37.04 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T13:55:30Z cost $37.26 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T13:57:32Z cost $37.48 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T13:59:34Z cost $37.7 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T14:01:36Z cost $37.92 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T14:01:36Z drain: no new job starts (cost $37.92)
+2026-12-10T14:03:38Z cost $38.14 jobs done 50; 2026-12-10T13:51:22Z JOB_DONE base-t2/seed0.t2.r550-599 exit 0 50 episodes, 0 errors
+2026-12-10T14:05:42Z cost $38.36 jobs done 52; 2026-12-10T14:04:50Z ALL_DONE
+2026-12-10T14:05:42Z stopping: all jobs done (cost so far $38.36)
+wftc-1
+2026-12-10T14:05:48Z deleted; Brev $38.37 for testchain-6ef7bc34146e-1210-0810
