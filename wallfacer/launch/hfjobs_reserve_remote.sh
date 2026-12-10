@@ -1,118 +1,161 @@
 #!/usr/bin/env bash
-# The test chain's reserve panel (PREREGISTRATION 15.12) on ONE Hugging Face Jobs h200, launched by
-# wallfacer/launch/hfjobs_reserve.py, which sets the env. Same plumbing as the Brev runner (tc_vm.sh): one vLLM server
-# for both models (the base under its own name, WF-1 under its Hub id), eval.py per 50-row chunk, SLOTS chunks at a
-# time, then up to 3 retry rounds for rows with no error-free episode (section 8). Prints only job names, exit codes,
-# episode and error counts: never a score (section 11).
+# In-job half of wallfacer/launch/hfjobs_reserve.py: the test chain's reserve panel and the Brev run's unretried rows
+# on Hugging Face Jobs, as two jobs in one network group. Role `serve` (Halo's vLLM image, the Brev run's digest) runs
+# tc_vm.sh's serve line; role `client` (Halo's hopper image, the Brev eval client's digest) runs the jobs the way
+# tc_vm.sh does: eval.py per job, SLOTS (3, so 150 episodes) at a time, a hang watchdog (a job older than 45 min, or
+# 20 min without a generated token, is killed and restarted, at most 3 attempts), then retry rounds for rows with no
+# error-free episode (section 8; 15.13: Brev and HF retries of a row count together, at most 3; s/allow.tsv gives the
+# HF tries left for each .hfretry group), uploading every few minutes, then cancels the server.
+# Prints only job names, exit codes, episode and error counts: never a score (section 11).
 #
-# The job runs Halo's hopper image, the Brev eval client's image. vLLM is not in it, so the engine is built in a venv
-# the way Dockerfile.vllm does (hfjobs_async_remote.sh step 2) and serves with tc_vm.sh's flags.
-#
-# Env: WF_LABEL, WF_BUCKET (hf://buckets/<ns>/<bucket>/runs/<label>), WF_STOP_AT (epoch s: start no job after
-# WF_STOP_AT - 25 min, stop everything at WF_STOP_AT), SLOTS (default 4), HF_TOKEN (secret; bucket read/write).
-# Inputs under $WF_BUCKET/inputs: code.tar, adapter/, s/{jobs.tsv,tc_retry.py,data/*.jsonl}.
-# Outputs under $WF_BUCKET/out: runs/<dir>/<job>.{json,trajectories.jsonl,log,done}, work.log, vllm.log,
-# vllm-setup.log, STATUS (running | done | failed <step>). Uploaded after every job.
+# Env (hfjobs_routec._env): WF_REPO, WF_PREFIX, WF_DEADLINE_S, HF_TOKEN (secret); client: WF_SERVER_JOB, SLOTS.
+# Inputs (fetched by the bootstrap into $IN): repo.tar (the Brev run's code), adapter/,
+# s/{jobs.tsv,allow.tsv,tc_retry.py,data/}.
+# Outputs (client) to $WF_REPO $WF_PREFIX/outputs/: runs/<dir>/<job>.{json,trajectories.jsonl,log,done}, work.log,
+# client-versions.txt, STATUS; the server uploads serve-versions.txt itself.
 set -uo pipefail
-: "${WF_LABEL:?}" "${WF_BUCKET:?}" "${WF_STOP_AT:?}"
-SLOTS=${SLOTS:-4} WORKERS=50
-D=/data/wf
-[[ -d /data && -w /data ]] || D=/tmp/wf
-IN=$D/inputs OUT=$D/out VENV=$D/vllm-venv PATCHES=$D/vllm-patches
-S=$OUT  # tc_retry.py layout: $S/data, $S/runs, $S/jobs.tsv
-mkdir -p "$OUT/runs" "$IN" "$D/hf" "$D/tmp"
-export HF_HOME=$D/hf
-python3 -m pip install -q --no-cache-dir --target "$D/uv" uv==0.9.5 || exit 1
-uv() { PYTHONPATH="$D/uv" python3 -m uv "$@"; }
-uv venv -q --python 3.12 "$D/hfcli" && uv pip install -q --python "$D/hfcli/bin/python" "huggingface_hub==2.5.0" || exit 1
-hf() { "$D/hfcli/bin/hf" "$@"; }
+role=$1 IN=$2
+T0=$(date +%s)
+STOP_AT=$(( T0 + WF_DEADLINE_S ))
 MODEL=Qwen/Qwen3.6-35B-A3B
 WF1=Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi
-log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/work.log"; }
-status() { echo "$*" > "$OUT/STATUS"; }
-upload() { hf buckets sync "$OUT" "$WF_BUCKET/out" --quiet --exclude "data/*" >/dev/null 2>&1 || echo "upload failed $(date -u +%T)" >&2; }
-fail() { status "failed $1"; log "FAILED: $1"; upload; exit 1; }
-status running
-
-# 1. Inputs and code.
-hf buckets sync "$WF_BUCKET/inputs" "$IN" --quiet || fail "inputs"
-mkdir -p /workspace && tar -xf "$IN/code.tar" -C /workspace || fail "code"
-cp -r "$IN/s/." "$S/"
+versions() {
+  python3 - "$1" <<'EOF'
+import importlib, sys
+lines = [f"host role {sys.argv[1]}"]
+for m in ("vllm", "torch", "transformers", "openai", "huggingface_hub"):
+    try:
+        lines.append(f"{m} {importlib.import_module(m).__version__}")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"{m} absent ({type(e).__name__})")
+print("\n".join(lines))
+EOF
+}
+put() {  # local path, path under outputs/
+  python3 -c 'import os, sys; from huggingface_hub import HfApi; HfApi().upload_file(path_or_fileobj=sys.argv[1], path_in_repo=os.environ["WF_PREFIX"] + "/outputs/" + sys.argv[2], repo_id=os.environ["WF_REPO"], repo_type="dataset")' "$1" "$2"
+}
+mkdir -p /workspace && tar -xf "$IN/repo.tar" -C /workspace || { echo "code unpack failed"; exit 1; }
 cd /workspace
 
-# 2. vLLM engine venv and the weights, in parallel.
-(
-  set -e
-  uv venv -q --python 3.12 "$VENV"
-  uv pip install -q --python "$VENV/bin/python" "vllm==0.32.0" --torch-backend cu130
-  PYTHONPATH=docker "$VENV/bin/python" docker/vllm/patches/patch_vllm_source.py
-  nccl=$("$VENV/bin/python" docker/nccl_pin.py uv.lock)
-  uv pip install -q --python "$VENV/bin/python" "nvidia-nccl-cu13==$nccl" --no-deps
-  "$VENV/bin/python" docker/nccl_pin.py uv.lock --verify
-  mkdir -p "$PATCHES/p" "$PATCHES/compat/halo/weight_sync/transport"
-  touch "$PATCHES/compat/halo/__init__.py" "$PATCHES/compat/halo/weight_sync/__init__.py" \
-    "$PATCHES/compat/halo/weight_sync/transport/__init__.py"
-  echo 'from vllm.distributed.device_communicators.pynccl_wrapper import *' \
-    > "$PATCHES/compat/halo/weight_sync/transport/nccl_library.py"
-  cp docker/vllm/patches/{vllm_topp_split_guard_patch,vllm_layerwise_reload_patch,vllm_weight_transfer_reinit_patch,vllm_reasoning_forced_end_patch,vllm_thinking_budget_completion_patch,vllm_image_identity_patch,sitecustomize}.py "$PATCHES/p/"
-  "$VENV/bin/python" -c 'import vllm; print("vllm", vllm.__version__)'
-) > "$OUT/vllm-setup.log" 2>&1 &
-venv_pid=$!
-hf download "$MODEL" --quiet > "$OUT/download.log" 2>&1 &
-dl_pid=$!
-wait $venv_pid || fail "vllm venv (see vllm-setup.log)"
-wait $dl_pid || fail "weights download"
-log "setup done"
+if [[ $role == serve ]]; then
+  versions serve > /tmp/serve-versions.txt
+  cat /tmp/serve-versions.txt
+  put /tmp/serve-versions.txt serve-versions.txt || echo "versions upload failed"
+  # tc_vm.sh's serve line; listens on all interfaces (the client is another host in the network group).
+  exec env PYTHONPATH=/opt/vllm_patches:/opt/nccl_compat VLLM_ENFORCE_STRICT_TOOL_CALLING=0 \
+    vllm serve "$MODEL" --port 8000 --max-model-len 32768 \
+    --gpu-memory-utilization 0.9 --enable-auto-tool-choice --tool-call-parser qwen3_xml --reasoning-parser qwen3 \
+    --chat-template jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja --enable-prefix-caching \
+    --moe-backend triton --enable-lora --max-lora-rank 64 --lora-modules "$WF1=$IN/adapter"
+fi
 
-# 3. Server: tc_vm.sh's serve line (competition/SUBMISSION.md's, plus the adapter under its Hub id).
-nccl_so=$("$VENV/bin/python" -c 'import nvidia.nccl, os; print(os.path.join(nvidia.nccl.__path__[0], "lib/libnccl.so.2"))')
-CUDA_VISIBLE_DEVICES=0 PYTHONPATH="$PATCHES/p:$PATCHES/compat" VLLM_NCCL_SO_PATH=$nccl_so VLLM_ENFORCE_STRICT_TOOL_CALLING=0 \
-  "$VENV/bin/vllm" serve "$MODEL" --host 127.0.0.1 --port 8000 --max-model-len 32768 \
-  --gpu-memory-utilization 0.9 --enable-auto-tool-choice --tool-call-parser qwen3_xml --reasoning-parser qwen3 \
-  --chat-template jinja-templates/qwen3/qwen3.6-reasoning-effort.jinja --enable-prefix-caching \
-  --moe-backend triton --enable-lora --max-lora-rank 64 --lora-modules "$WF1=$IN/adapter" > "$OUT/vllm.log" 2>&1 &
-srv=$!
-up() { python3 -c 'import urllib.request, sys; sys.exit(sys.argv[1] not in urllib.request.urlopen("http://127.0.0.1:8000/v1/models", timeout=5).read().decode())' "$WF1" 2>/dev/null; }
+# --- client ---
+S=/tmp/wf/s OUT=/tmp/wf/out SLOTS=${SLOTS:-3} WORKERS=50 HANG_AGE=2700 HANG_STALL=1200
+mkdir -p "$S" "$OUT/runs"
+cp -r "$IN/s/." "$S/"
+ln -s "$OUT/runs" "$S/runs"
+URL="http://${HF_NETWORK_GROUP_PREFIX:-}vllm:8000"
+log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/work.log"; }
+status() { echo "$*" > "$OUT/STATUS"; }
+upload() {
+  flock /tmp/wf/upload.lock python3 -c 'import os, sys; from huggingface_hub import HfApi; HfApi().upload_folder(folder_path=sys.argv[1], path_in_repo=os.environ["WF_PREFIX"] + "/outputs", repo_id=os.environ["WF_REPO"], repo_type="dataset", commit_message="outputs")' "$OUT" >/dev/null 2>&1 || echo "upload failed $(date -u +%T)" >&2
+}
+finish() {
+  kill "${syncer:-}" 2>/dev/null
+  status "$1"
+  log "client: $1"
+  upload
+  python3 -c 'import os; from huggingface_hub import HfApi; ns, j = os.environ["WF_SERVER_JOB"].split("/"); HfApi().cancel_job(job_id=j, namespace=ns)' \
+    || echo "server cancel failed"
+  exit 0
+}
+status running
+versions client > "$OUT/client-versions.txt"
+cat "$OUT/client-versions.txt"
+( while sleep 180; do upload; done ) &
+syncer=$!
+up() { python3 -c 'import urllib.request, sys; sys.exit(sys.argv[2] not in urllib.request.urlopen(sys.argv[1] + "/v1/models", timeout=5).read().decode())' "$URL" "$WF1" 2>/dev/null; }
 until up; do
-  kill -0 $srv 2>/dev/null || fail "vllm exited (see vllm.log)"
-  (( $(date +%s) < WF_STOP_AT )) || fail "deadline before the server was up"
+  (( $(date +%s) < STOP_AT - 1500 )) || finish "failed: server not up before the deadline"
+  stage=$(python3 -c 'import os; from huggingface_hub import HfApi; ns, j = os.environ["WF_SERVER_JOB"].split("/"); print(HfApi().inspect_job(job_id=j, namespace=ns).status.stage)' 2>/dev/null)
+  [[ $stage == ERROR || $stage == COMPLETED || $stage == CANCELED ]] && finish "failed: server job $stage"
   sleep 15
 done
-log "serving: $MODEL, $WF1"
+log "serving at $URL: $MODEL, $WF1"
+python3 -c 'import urllib.request, sys; print("server", urllib.request.urlopen(sys.argv[1] + "/version", timeout=5).read().decode())' "$URL" \
+  >> "$OUT/client-versions.txt" 2>&1
 
-# 4. Jobs (jobs.tsv lines: name model split file rows seed dir), SLOTS at a time, each uploaded when it ends.
-run_job() {
+run_job() {  # a jobs.tsv line: name model split file rows seed dir
   IFS=$'\t' read -r name model split file rows seed dir <<< "$1"
   out=$S/runs/$dir
   mkdir -p "$out"
   [[ -f $out/$name.done && $(cat "$out/$name.done") == 0 ]] && return 0
-  if (( $(date +%s) > WF_STOP_AT - 1500 )); then log "SKIPPED $dir/$name (deadline)"; return 0; fi
-  status=0
-  PYTHONPATH=/workspace HALO_IN_CONTAINER=1 OMP_NUM_THREADS=4 TMPDIR=$D/tmp \
-    timeout --kill-after=1m $(( WF_STOP_AT - $(date +%s) )) python3 wallfacer/eval.py --model "$model" --seed "$seed" \
-    --base_url http://127.0.0.1:8000/v1 --split "$split" --dataset "$S/data/$file" --num_rows "$rows" \
-    --api_key none --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml \
-    --output_path "$out/$name.json" --save_trajectories "$out/$name.trajectories.jsonl" \
-    --max_workers "$WORKERS" --allow_unfrozen > "$out/$name.log" 2>&1 || status=$?
+  local attempt tag=$dir.$name pid
+  for attempt in 1 2 3; do
+    if (( $(date +%s) > STOP_AT - 1500 )); then log "SKIPPED $dir/$name (deadline)"; return 0; fi
+    status=0
+    PYTHONPATH=/workspace HALO_IN_CONTAINER=1 OMP_NUM_THREADS=4 setsid \
+      timeout --kill-after=1m $(( STOP_AT - $(date +%s) )) python3 wallfacer/eval.py --model "$model" --seed "$seed" \
+      --base_url "$URL/v1" --split "$split" --dataset "$S/data/$file" --num_rows "$rows" \
+      --api_key none --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml \
+      --output_path "$out/$name.json" --save_trajectories "$out/$name.trajectories.jsonl" \
+      --max_workers "$WORKERS" --allow_unfrozen > "$out/$name.log" 2>&1 &
+    pid=$!
+    echo "$pid $(date +%s)" > "$S/pids/$tag"
+    wait "$pid" || status=$?
+    rm -f "$S/pids/$tag"
+    [[ -f $S/hang/$tag ]] || break
+    rm -f "$S/hang/$tag"
+    log "RESTART $dir/$name after a hang (attempt $attempt)"
+  done
   echo "$status" > "$out/$name.done"
   log "JOB_DONE $dir/$name exit $status $(python3 "$S/tc_retry.py" count "$out/$name.trajectories.jsonl" 2>/dev/null)"
-  upload
+}
+gen_tokens() {
+  python3 -c 'import sys, urllib.request
+t = urllib.request.urlopen(sys.argv[1] + "/metrics", timeout=10).read().decode()
+v = [float(l.split()[-1]) for l in t.splitlines() if l.startswith("vllm:generation_tokens_total")]
+print(int(sum(v)) if v else "")' "$URL" 2>/dev/null
+}
+watchdog() {  # kills hung jobs (their whole process group); run_job finds $S/hang/<tag> and restarts the job
+  local last="" since now tok f pid t0
+  since=$(date +%s)
+  while sleep 60; do
+    now=$(date +%s) tok=$(gen_tokens)
+    if [[ -n $tok && $tok != "$last" ]]; then last=$tok since=$now; fi
+    for f in "$S"/pids/*; do
+      [[ -f $f ]] || continue
+      read -r pid t0 < "$f"
+      if (( now - t0 > HANG_AGE )) || { [[ -n $tok ]] && (( now - since > HANG_STALL && now - t0 > HANG_STALL )); }; then
+        touch "$S/hang/$(basename "$f")"
+        log "HANG $(basename "$f"): age $(( now - t0 )) s, no new token for $(( now - since )) s; killed"
+        kill -- "-$pid" 2>/dev/null
+      fi
+    done
+  done
 }
 run_list() {
   [[ -s $1 ]] || return 0
-  export -f run_job log upload hf status; export S D OUT WORKERS WF_STOP_AT WF_BUCKET
+  export -f run_job log; export S OUT URL WORKERS STOP_AT
   tr '\n' '\0' < "$1" | xargs -0 -P "$SLOTS" -I{} bash -c 'run_job "$1"' _ {}
 }
+mkdir -p "$S/pids" "$S/hang"
+watchdog &
+wd=$!
+log "JOBS: $(wc -l < "$S/jobs.tsv") jobs, $(awk -F'\t' '{s += $5} END {print s}' "$S/jobs.tsv") episodes"
 run_list "$S/jobs.tsv"
 for k in 1 2 3; do
   python3 "$S/tc_retry.py" retry "$S" "$S/jobs.tsv" "$k" > "$S/retry$k.tsv"
+  # A .hfretry group may run round k only while its HF tries left (allow.tsv: dir, group, tries) exceed k.
+  awk -F'\t' 'NR == FNR {left[$1 "\t" $2] = $3; next}
+    {g = $1; sub(/\.retry[0-9]+$/, "", g); if (!((($7 "\t" g) in left)) || left[$7 "\t" g] > k) print}' \
+    k="$k" "$S/allow.tsv" "$S/retry$k.tsv" > "$S/r.tsv" && mv "$S/r.tsv" "$S/retry$k.tsv"
   [[ -s $S/retry$k.tsv ]] || break
   log "RETRY_ROUND $k: $(wc -l < "$S/retry$k.tsv") jobs"
   run_list "$S/retry$k.tsv"
   cat "$S/retry$k.tsv" >> "$S/jobs.tsv"
 done
-kill $srv 2>/dev/null
+kill "$wd" 2>/dev/null
+cp "$S/jobs.tsv" "$OUT/jobs.tsv"
 log "ALL_DONE"
-status done
-upload
-exit 0
+finish done
