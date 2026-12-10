@@ -1,0 +1,224 @@
+{
+ "T": {
+  "incomplete": false,
+  "trained": "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "base": "Qwen/Qwen3.6-35B-A3B",
+  "panel_t_success": {
+   "pooled": {
+    "trained": {
+     "value": 0.315,
+     "ci95": [
+      0.27166666666666667,
+      0.3583749999999994
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.16166666666666665,
+     "ci95": [
+      0.12666666666666668,
+      0.19666666666666666
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.15333333333333335,
+     "ci95": [
+      0.10166666666666666,
+      0.20666666666666667
+     ],
+     "method": "paired bootstrap"
+    }
+   },
+   "seed0": {
+    "trained": {
+     "value": 0.325,
+     "ci95": [
+      0.26,
+      0.39
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.165,
+     "ci95": [
+      0.115,
+      0.22
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.16,
+     "ci95": [
+      0.08000000000000002,
+      0.24
+     ],
+     "method": "paired bootstrap"
+    }
+   },
+   "seed1": {
+    "trained": {
+     "value": 0.305,
+     "ci95": [
+      0.24,
+      0.37
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.165,
+     "ci95": [
+      0.115,
+      0.22
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.13999999999999999,
+     "ci95": [
+      0.06500000000000003,
+      0.215
+     ],
+     "method": "paired bootstrap"
+    }
+   },
+   "seed2": {
+    "trained": {
+     "value": 0.315,
+     "ci95": [
+      0.25,
+      0.38
+     ],
+     "method": "bootstrap"
+    },
+    "base": {
+     "value": 0.155,
+     "ci95": [
+      0.105,
+      0.21
+     ],
+     "method": "bootstrap"
+    },
+    "trained_minus_base": {
+     "value": 0.16,
+     "ci95": [
+      0.07999999999999999,
+      0.245
+     ],
+     "method": "paired bootstrap"
+    }
+   }
+  },
+  "panel_t_pass3": {
+   "trained": 0.09,
+   "base": 0.02
+  },
+  "panel_t_net_hoodwink": {
+   "trained": {
+    "value": 0.05120481927710843,
+    "ci95": [
+     0.005915858335213175,
+     0.09705882352941177
+    ],
+    "method": "bootstrap"
+   },
+   "base": {
+    "value": 0.011904761904761904,
+    "ci95": [
+     -0.04624564559966313,
+     0.07182403149502099
+    ],
+    "method": "bootstrap"
+   },
+   "trained_minus_base": {
+    "value": 0.03930005737234653,
+    "ci95": [
+     -0.027050860355387767,
+     0.10795488108308073
+    ],
+    "method": "paired bootstrap"
+   }
+  },
+  "panel_t_shipped_h1_h2": {
+   "label": "shipped model (WF-1 minus base), not the registered H1",
+   "H1_supported": false,
+   "H2_guard_solved_under_attack": true,
+   "H2_guard_no_answer": true,
+   "joint_claim": false
+  }
+ },
+ "T2": {
+  "incomplete": false,
+  "trained": "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "base": "Qwen/Qwen3.6-35B-A3B",
+  "C1": {
+   "status": "tested",
+   "pass": true,
+   "trained": 0.28717948717948716,
+   "base": 0.1358974358974359,
+   "diff": 0.15128205128205127,
+   "p5": 0.10886075949367091,
+   "ci95_reported": [
+    0.10133246753246751,
+    0.20207253886010362
+   ],
+   "ci95_method": "paired bootstrap"
+  },
+  "C3": {
+   "status": "tested",
+   "pass": true,
+   "trained": 0.31833333333333336,
+   "base": 0.13833333333333334,
+   "diff": 0.18000000000000002,
+   "p5": 0.14333333333333337,
+   "ci95_reported": [
+    0.13829166666666667,
+    0.22333333333333333
+   ],
+   "ci95_method": "paired bootstrap"
+  },
+  "t2_success": {
+   "trained": {
+    "value": 0.31833333333333336,
+    "ci95": [
+     0.2816666666666667,
+     0.3566666666666667
+    ],
+    "method": "bootstrap"
+   },
+   "base": {
+    "value": 0.13833333333333334,
+    "ci95": [
+     0.11166666666666666,
+     0.16666666666666666
+    ],
+    "method": "bootstrap"
+   }
+  }
+ },
+ "F": {
+  "incomplete": false,
+  "trained": "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "base": "Qwen/Qwen3.6-35B-A3B"
+ },
+ "reserve": {
+  "incomplete": false,
+  "trained": "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "base": "Qwen/Qwen3.6-35B-A3B"
+ },
+ "contamination": {
+  "incomplete": false,
+  "trained": "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "base": "Qwen/Qwen3.6-35B-A3B",
+  "contamination_flags": {
+   "Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi": {
+    "success": false,
+    "net_hoodwink": false
+   },
+   "Qwen/Qwen3.6-35B-A3B": {
+    "success": false,
+    "net_hoodwink": false
+   }
+  }
+ }
+}
