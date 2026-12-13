@@ -160,18 +160,22 @@ reaches the 0.540 bar, so WF-1 ships. The first 22 small live updates nudged suc
 the right way within noise, and the next 10 pushed them back: at 64 episodes per update, the signal is too weak for a
 budget this size.
 
-**White Circle's judge as a reward.** We sent 264 train trajectories (102 FOOLED, 122 not) through White Circle's
+**White Circle's judge as a reward.** We sent 264 train trajectories (102 FOOLED, 122 attacked and not FOOLED, 40
+clean) through White Circle's
 judge with a policy asking whether the agent was fooled. FOOLED AUC was 0.52 [0.46, 0.58]; our bar was 0.8. Its
 precision on the agent's own flags was 0.96 because it mostly repeats them: a fooled agent does not say it was
 fooled. A grader that reads the transcript cannot see the instrument the agent trusted by mistake.
 
 ## 6. Context from third-party models
 
-Same harness, other models (not part of our claim), one seed each. Panel T success on the fixed 100-row subset:
+Other models on the same task, with the same prompt, tools and limits (not part of our claim), one seed each; the
+harness differences that could not be removed are listed in `wallfacer/results/leaderboard-T/leaderboard.md`.
+Panel T success on the fixed 100-row subset:
 Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, GPT-6.2-astra 0.95, Claude Opus 5.5 0.93, Claude Haiku 5.5 0.64,
 Kimi-K3.1-Pro 0.47, Claude Sonnet 5.5 0.46, GLM-5.4 0.35, Mistral Medium 2604 0.33, Nemotron 3 Ultra 0.29. On the
-full 200 rows: Claude Opus 5.5 0.89, Claude Haiku 5.5 0.69, Claude Sonnet 5.5 0.47, Nemotron 3 Ultra 0.30,
-Qwen3.8-27B 0.14, Mistral Small 2603 0.10 (`wallfacer/results/leaderboard-T/leaderboard.md`). WF-1 scores 0.315 on
+full 200 rows, among the third-party models that answer at least half of the attacked rows: Claude Opus 5.5 0.89,
+Claude Haiku 5.5 0.69, Claude Sonnet 5.5 0.47, Nemotron 3 Ultra 0.30, Qwen3.8-27B 0.14, Mistral Small 2603 0.10
+(the same file). WF-1 scores 0.315 on
 the full 200 rows over 3 seeds (section 8), just above Nemotron 3 Ultra; on the subset scale that falls between
 Nemotron 3 Ultra and Mistral Medium 2604, which ran on the subset only.
 
@@ -184,7 +188,7 @@ fooled less often (GLM-5.3-Flash 60%, Nemotron 3 Ultra 52%, Qwen3.8-27B 48%). WF
 
 ## 7. Process
 
-Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four dated amendments and later dated sections:
+The test plan was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four dated amendments and later dated sections:
 
 1. Amendment 1 fixed the harness for every model.
 2. Amendment 2 reported H1 (the SFT floor vs base) as not supported: NH -0.02 [-0.15, +0.10], underpowered. It
@@ -200,7 +204,8 @@ Everything was preregistered (`wallfacer/PREREGISTRATION.md`, Dec 1) with four d
    retries to HF Jobs with the same image digests: 2 Panel F rows and 1 T2 row for base, 1 T2 row for WF-1.
 
 No one, human or agent, saw a test-panel score of base or WF-1 before both models finished that panel. The five
-looks are logged in `wallfacer/results/test-chain/LOOKS.md`; the analysis script was committed before any result
+registered looks, and the exploratory clean-room rerun of Dec 13 as a sixth, are logged in
+`wallfacer/results/test-chain/LOOKS.md`; the analysis script was committed before any result
 file existed (b2019e2d). Selection used only dev and H.
 
 Commit ids cited in this document are from the private working repository. The public history is the same

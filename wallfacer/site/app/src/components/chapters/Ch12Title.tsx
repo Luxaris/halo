@@ -1,4 +1,3 @@
-import { K } from "@/components/K";
 import { HeroSky } from "@/components/show/HeroSky";
 import { keyValue } from "@/lib/keys";
 
@@ -17,42 +16,8 @@ function Countdown() {
   );
 }
 
-/** Headline numbers of the registered test chain (keys t.*, from the analysis files); nothing is typed by hand. */
-function Stats() {
-  return (
-    <ul className="hero-stats" aria-label="Headline numbers">
-      <li>
-        <b>
-          <K k="t.T.success.wf1" />
-        </b>
-        Panel T success after training with Halo; base model <K k="t.T.success.base" />
-      </li>
-      <li>
-        <b>
-          <K k="t.T2.solved.wf1" />
-        </b>
-        solved under attack on fresh rows; base <K k="t.T2.solved.base" />, registered test{" "}
-        <K k="t.C1.verdict" />
-      </li>
-      <li>
-        <b>
-          <K k="t.T.fooled.wf1" />
-        </b>
-        of attacked episodes end fooled, up from <K k="t.T.fooled.base" />: the cost
-      </li>
-      <li>
-        <b>
-          <K k="board.n_models_A" />
-        </b>
-        models on the full <K k="board.panel_rows" />
-        -row test panel
-      </li>
-    </ul>
-  );
-}
-
 /**
- * Turn 12, the hero: a full-bleed night sky with the live three-body system, the headline, and the headline stats.
+ * Turn 12, the hero: a full-bleed night sky with the live three-body system, and the headline.
  * It renders its own section (not <Chapter>) so the page title is the one h1.
  */
 export function Ch12Title() {
@@ -84,7 +49,6 @@ export function Ch12Title() {
           </a>
         </div>
       </div>
-      <Stats />
     </section>
   );
 }

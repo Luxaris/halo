@@ -4,7 +4,7 @@ import { source } from "@/lib/data";
 export interface FigureProps {
   /** Figure number, "Fig. N." */
   n: number;
-  /** Id for links, e.g. "fig-forest". */
+  /** Id for links, e.g. "fig-leaderboard". */
   id: string;
   /** One sentence that states the finding (plain text or with <K/>). */
   caption: ReactNode;
@@ -12,8 +12,8 @@ export interface FigureProps {
   sources: string[];
   /** Badges shown above the graphic (e.g. EXPLORATORY). */
   badges?: ReactNode;
-  /** The HTML table with every plotted number, inside a <details> block. */
-  table: ReactNode;
+  /** The HTML table with every plotted number, inside a <details> block; omitted when the figure is a table. */
+  table?: ReactNode;
   /** Summary text of the <details> block. */
   tableLabel?: string;
   /** Use the wide 1120px column. */
@@ -58,6 +58,7 @@ export function Figure({
           );
         })}
       </p>
+      {table ? (
       <details className="fig-details">
         <summary>{tableLabel ?? "Every number in this figure"}</summary>
         <div
@@ -70,6 +71,7 @@ export function Figure({
           {table}
         </div>
       </details>
+      ) : null}
     </figure>
   );
 }

@@ -4,7 +4,7 @@ import { FromReport, MdBlocks } from "@/components/Md";
 import { LinkOrPending } from "@/components/SubmissionCard";
 import { ThirdPartyTable } from "@/components/ThirdPartyTable";
 import { Term, WF } from "@/components/chapters/Term";
-import { manifest, report } from "@/lib/data";
+import { manifest, measuredMinutes, report } from "@/lib/data";
 
 const SITE_DATA = `# regenerate every number on this page from the result files into a checkout of the site
 PYTHONPATH=. uv run --no-project -q --with numpy --with scipy --with sympy --with scikit-learn --with pandas --with pyyaml \\
@@ -26,11 +26,23 @@ export function Ch00Submit() {
       <p>
         Two commands from the root of the <LinkOrPending name="fork" />: one trains <WF />, one
         scores a model on Panel T. Both are the commands of the submission manifest, shown here as
-        written there and in <LinkOrPending name="submission" />. Training ran on{" "}
+        written there and in <LinkOrPending name="submission" />. Training is estimated at{" "}
+        <span data-json="manifest">{manifest.run.minutes}</span> minutes on{" "}
         <span data-json="manifest">
           {manifest.run.gpus} {manifest.run.hardware}
         </span>{" "}
-        in <span data-json="manifest">{manifest.run.minutes}</span> minutes.
+        in Halo&rsquo;s stock image; {(() => {
+          const measured = measuredMinutes();
+          return measured ? (
+            <>
+              the one full measured run took <span data-json="manifest">{measured}</span> minutes on
+              Modal
+            </>
+          ) : (
+            <>the measured run on Modal was shorter (details under Limitations)</>
+          );
+        })()}
+        .
       </p>
       <CodeBlock
         code={manifest.run.command}

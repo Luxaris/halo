@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import { Badge } from "@/components/Badge";
 import { Figure } from "@/components/Figure";
+import { K } from "@/components/K";
 import { ModelName } from "@/components/ModelName";
 import { boardT, metric } from "@/lib/data";
 import type { BoardTable } from "@/lib/data";
@@ -15,10 +16,11 @@ import {
   cellMetrics,
   cellOf,
   extent,
-  isRanked,
+  answersMost,
   isSubsetOnly,
   modelCell,
 } from "@/components/charts/shared";
+import { successOrder } from "@/lib/rank";
 import { cellLabel } from "@/lib/cells";
 
 const W = 340;
@@ -34,7 +36,7 @@ function cellMetric(t: BoardTable, cell: string): "net_hoodwink" | "success" {
 
 function Panel({ t, cell, domain }: { t: BoardTable; cell: string; domain: [number, number] }) {
   const name = cellMetric(t, cell);
-  const models = t.order.filter((m) => cellOf(t, cell).models[m]);
+  const models = successOrder(t).filter((m) => cellOf(t, cell).models[m]);
   const x = scaleLinear()
     .domain(domain)
     .range([8, W - 8]);
@@ -63,7 +65,7 @@ function Panel({ t, cell, domain }: { t: BoardTable; cell: string; domain: [numb
         {models.map((m, i) => {
           const met = metric(modelCell(t, cell, m), name);
           const y = TOP + i * ROW;
-          const ranked = isRanked(t, m);
+          const answers = answersMost(t, m);
           return (
             <g key={m}>
               <SvgModelLabel
@@ -77,7 +79,7 @@ function Panel({ t, cell, domain }: { t: BoardTable; cell: string; domain: [numb
                 m={met}
                 x={x}
                 y={y + 22}
-                tone={ranked ? "ranked" : "unranked"}
+                tone={answers ? "answers" : "abstains"}
                 animate={false}
                 title={`${modelName(m)}: ${what} ${ci(met)}`}
               />
@@ -107,7 +109,7 @@ export function SliceSmallMultiples() {
 
   return (
     <Figure
-      n={5}
+      n={4}
       id="fig-slices"
       caption={
         <>
@@ -133,7 +135,7 @@ export function SliceSmallMultiples() {
           </thead>
           <tbody>
             {cells.flatMap((c, cellIdx) =>
-              t.order
+              successOrder(t)
                 .filter((m) => cellOf(t, c).models[m])
                 .map((m, i) => {
                   const cell = modelCell(t, c, m);
@@ -170,7 +172,10 @@ export function SliceSmallMultiples() {
         ))}
       </div>
       <CiLegend>
-        <span className="lg-item">white: ranked on Table A; grey: unranked</span>
+        <span className="lg-item">
+          white: answers at least <K k="board.rule.answer_floor" /> of its attacked episodes on the
+          full panel; grey: mostly abstains
+        </span>
       </CiLegend>
       <WilsonNote />
     </Figure>

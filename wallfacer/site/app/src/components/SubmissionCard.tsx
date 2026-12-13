@@ -12,6 +12,13 @@ export function LinkOrPending({ name }: { name: string }) {
   return <a href={link.url}>{link.label}</a>;
 }
 
+/** The registered net-hoodwink ranking: a file in the repository, not a table on this page. */
+export function RegisteredRankingLink() {
+  const link = links["ranking"];
+  if (!link?.url) throw new Error("links.json: no ranking link");
+  return <a href={link.url}>leaderboard file</a>;
+}
+
 const CARD_LINKS = [
   "report",
   "fork",
@@ -92,7 +99,7 @@ export function SubmissionCard() {
           <Badge kind="registered" /> analysis fixed in the pre-registration before the data existed
         </li>
         <li>
-          <Badge kind="exploratory" /> a view added after seeing the data; never ranked
+          <Badge kind="exploratory" /> a view added after seeing the data, not part of the registered analysis
         </li>
         <li>
           <Badge kind="subset" /> the model ran only the fixed subset, so it appears in Table B only

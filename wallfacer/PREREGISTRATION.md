@@ -828,3 +828,15 @@ containers from a tokenless clone of the public fork (`wallfacer/launch/hfjobs_c
 0.305, base 0.120 (registered seed 0: 0.325 and 0.165). It is not part of any registered claim and changes no
 registered number. Section 11 counts any shown Panel T score as a look, so it is logged as look 6 in
 `wallfacer/results/test-chain/LOOKS.md` (read by Main at about 04:51 UTC, after both models finished).
+
+### 15.16 The writeup page orders its leaderboard by success (Dec 13 2026)
+
+Filed after the registered analysis (15.14). The designed writeup page now shows one table per panel (Table A, the
+full Panel T; Table B, the fixed 100-row subset) with every row numbered by Panel T success, highest first,
+including the base model, WF-1, the earlier SFT attempt and the models that answer fewer than half of the attacked
+rows. This ordering was chosen after the data were seen and is exploratory: it is a display choice, not a claim.
+It is a disclosed deviation from two reporting rules, on the designed page only: 14.3 ("the registered ranking is
+still reported first") and 14.5 ("NH stays the sort key of Panel T Tables A and B"). The registered ranking of
+section 3 (net hoodwink, with the coverage and answer-rate floors and rank bands) is unchanged and stays in
+`wallfacer/results/leaderboard-T/leaderboard.md`, which the page links; no number changed. WF-1 and the base model
+are the pooled 3 seeds of the test chain, the other rows one seed each.

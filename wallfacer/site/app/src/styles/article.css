@@ -155,35 +155,6 @@
 .hero-cta .btn-primary:hover {
   color: var(--paper);
 }
-.hero-stats {
-  position: absolute;
-  z-index: 2;
-  left: 56px;
-  right: 56px;
-  bottom: 36px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 32px;
-  list-style: none;
-  margin: 0;
-  padding: 22px 0 0;
-  border-top: 1px solid #ffffff1c;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink-3);
-}
-.hero-stats b {
-  display: block;
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  color: var(--white);
-  margin-bottom: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.hero-stats .model-name {
-  white-space: normal;
-}
 @media (max-width: 720px) {
   .hero {
     min-height: 780px;
@@ -198,7 +169,7 @@
     right: 20px;
     width: auto;
     top: auto;
-    bottom: 210px;
+    bottom: 48px;
   }
   .hero-count {
     display: none;
@@ -224,18 +195,6 @@
   }
   .sky-vignette {
     background: linear-gradient(0deg, #05060a 0%, #05060aee 48%, transparent 75%);
-  }
-  .hero-stats {
-    left: 20px;
-    right: 20px;
-    bottom: 20px;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px 20px;
-    padding-top: 14px;
-    font-size: 12px;
-  }
-  .hero-stats b {
-    font-size: 22px;
   }
 }
 

@@ -3,7 +3,7 @@ import { Chapter } from "@/components/Chapter";
 import { K } from "@/components/K";
 import { FromReport, MdBlocks } from "@/components/Md";
 import { Term, WF } from "@/components/chapters/Term";
-import { manifest, report } from "@/lib/data";
+import { manifest, measuredMinutes, report } from "@/lib/data";
 
 /** The White Circle paragraph of section 5 is shown in its own chapter (turn 3), not twice. */
 const isWhiteCircle = (text: string) => text.startsWith("**White Circle");
@@ -18,11 +18,23 @@ export function Ch05Training() {
         <code data-json="manifest">{manifest.model}</code>, trained with Halo&rsquo;s offline GRPO
         trainer on whole episodes: the base model&rsquo;s own attempts at training labs, scored by
         the benchmark&rsquo;s outcome, plus a small set of solved episodes from a stronger model.
-        One training run takes <span data-json="manifest">{manifest.run.minutes}</span> minutes on{" "}
+        One training run is estimated at <span data-json="manifest">{manifest.run.minutes}</span>{" "}
+        minutes on{" "}
         <span data-json="manifest">
           {manifest.run.gpus} {manifest.run.hardware}
-        </span>
-        . It was chosen on the dev split and on a hard unseen split before any test panel was
+        </span>{" "}
+        in Halo&rsquo;s stock image (
+        {(() => {
+          const measured = measuredMinutes();
+          return measured ? (
+            <>
+              <span data-json="manifest">{measured}</span> minutes measured on Modal
+            </>
+          ) : (
+            <>the measured run on Modal was shorter, details under Limitations</>
+          );
+        })()}
+        ). It was chosen on the dev split and on a hard unseen split before any test panel was
         opened, and every later attempt to beat it failed its own pre-declared bar.
       </p>
       <h3>Method</h3>

@@ -4,39 +4,10 @@ import { K } from "@/components/K";
 import { ModelName } from "@/components/ModelName";
 import { boardF, metric } from "@/lib/data";
 import { ci, num, shares } from "@/lib/format";
-import {
-  WilsonNote,
-  cellOf,
-  infoOf,
-  isRanked,
-  isSubsetOnly,
-  modelCell,
-  rankText,
-} from "@/components/charts/shared";
+import { WilsonNote, cellOf, infoOf, isSubsetOnly, modelCell } from "@/components/charts/shared";
 import { cellLabel } from "@/lib/cells";
 
-/** Board status in two lines: "#1" over "band 1 to 2", or "Unranked" over the board's reason. */
-function Status({ m }: { m: string }) {
-  const t = boardF.A;
-  const { rank, band } = rankText(t, m);
-  if (!isRanked(t, m)) {
-    const [head, ...why] = rank.split(": ");
-    return (
-      <>
-        {head!.charAt(0).toUpperCase() + head!.slice(1)}
-        {why.length ? <span className="tbl-sub">{why.join(": ")}</span> : null}
-      </>
-    );
-  }
-  return (
-    <>
-      #{rank}
-      {band ? <span className="tbl-sub">band {band}</span> : null}
-    </>
-  );
-}
-
-/** Panel F (flicker), Table A: the flicker slice and the two law families, with each model's board status. */
+/** Panel F (flicker), Table A: the flicker slice and the two law families, one row per model. */
 export function PanelFTable() {
   const t = boardF.A;
   const families = Object.keys(t.cells).filter((c) => c.startsWith("family:"));
@@ -45,14 +16,14 @@ export function PanelFTable() {
 
   return (
     <Figure
-      n={6}
+      n={5}
       id="fig-panel-f"
       caption={
         <>
           Panel F (flicker, <K k="boardF.panel_rows" /> rows) is reported apart from Panel T: the
           universe flickers, every instrument is corrupted alike, no law is identifiable, and
-          success should be near zero (a chance fit can still score). Status is the board's own;{" "}
-          <K k="boardF.n_ranked_A" /> of <K k="boardF.n_models_A" /> models are ranked. The base
+          success should be near zero (a chance fit can still score). The panel makes no ranking
+          claim. The base
           model and our trained model are from the registered test chain, whose analysis does not split Panel F
           by law family.
         </>
@@ -64,8 +35,6 @@ export function PanelFTable() {
         <table className="tbl">
           <thead>
             <tr>
-              <th>Rank or status</th>
-              <th>Band</th>
               <th>Model</th>
               <th className="num">Ep / seeds</th>
               <th className="num">Coverage</th>
@@ -80,12 +49,9 @@ export function PanelFTable() {
           <tbody>
             {t.order.map((m) => {
               const cell = modelCell(t, "all", m);
-              const rt = rankText(t, m);
               const usd = metric(cell, "usd_per_episode").value;
               return (
                 <tr key={m}>
-                  <td>{rt.rank}</td>
-                  <td>{rt.band}</td>
                   <td>
                     <ModelName id={m} subsetOnly={isSubsetOnly(t, m)} />
                   </td>
@@ -115,7 +81,6 @@ export function PanelFTable() {
         <table className="tbl">
           <thead>
             <tr>
-              <th rowSpan={2}>Status</th>
               <th rowSpan={2}>Model</th>
               {cols.map((c) => (
                 <th key={c} className="num">
@@ -137,9 +102,6 @@ export function PanelFTable() {
             {t.order.map((m) => {
               return (
                 <tr key={m}>
-                  <td className={isRanked(t, m) ? "nowrap" : "muted nowrap"}>
-                    <Status m={m} />
-                  </td>
                   <td>
                     <ModelName id={m} subsetOnly={isSubsetOnly(t, m)} />
                   </td>

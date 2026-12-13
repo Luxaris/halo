@@ -324,3 +324,11 @@ export function source(name: string): { path: string; sha16: string; clean: bool
 export const final = finalJson as unknown as Final;
 export const report = reportJson as unknown as Report;
 export const manifest = manifestJson as unknown as Manifest;
+
+/**
+ * Minutes of the one full measured training run, read from the manifest's limitations text ("(57 min) of trainer
+ * time"); null when the text no longer says it, and the page then gives no number.
+ */
+export function measuredMinutes(): string | null {
+  return /\((\d+) min(?:utes)?\) of trainer time/.exec(manifest.limitations)?.[1] ?? null;
+}

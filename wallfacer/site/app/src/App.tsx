@@ -10,6 +10,7 @@ import { Ch08Leaderboard } from "@/components/chapters/Ch08Leaderboard";
 import { Ch09Demo } from "@/components/chapters/Ch09Demo";
 import { Ch10Benchmark } from "@/components/chapters/Ch10Benchmark";
 import { Ch11Problem } from "@/components/chapters/Ch11Problem";
+import { BeforeAfter } from "@/components/charts/BeforeAfter";
 import { Ch12Title } from "@/components/chapters/Ch12Title";
 import { Footer } from "@/components/Footer";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -27,6 +28,7 @@ export function App() {
       <main id="main" className="page">
         <article>
           <Ch12Title />
+          <BeforeAfter />
           <div id="explainer">
             <Explainer
               heading={

@@ -1,0 +1,116 @@
+import type { ReactNode } from "react";
+import { K } from "@/components/K";
+import { ModelName } from "@/components/ModelName";
+import { Term, WF } from "@/components/chapters/Term";
+import { boardT, metric } from "@/lib/data";
+import { num } from "@/lib/format";
+import { keyValue } from "@/lib/keys";
+import { WF1 } from "@/lib/models";
+import { BASE } from "@/lib/rank";
+
+/** One bar on the common 0 to 1 scale, with its number printed at the end of the bar. */
+function Bar({ who, value, children }: { who: "base" | "wf1"; value: number; children: ReactNode }) {
+  return (
+    <div className={`ba-row ba-${who}`}>
+      <span className="ba-who">{who === "base" ? "Base" : <WF />}</span>
+      <span className="ba-track">
+        <span className="ba-scale">
+          <span className="ba-bar" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+        </span>
+        <b className="ba-val">{children}</b>
+      </span>
+    </div>
+  );
+}
+
+/** A metric whose two values are keys of the registered test chain. */
+function KeyMetric({ title, k, children }: { title: ReactNode; k: string; children: ReactNode }) {
+  return (
+    <div className="ba-metric">
+      <h3>{title}</h3>
+      <Bar who="base" value={Number(keyValue(`${k}.base`))}>
+        <K k={`${k}.base`} />
+      </Bar>
+      <Bar who="wf1" value={Number(keyValue(`${k}.wf1`))}>
+        <K k={`${k}.wf1`} />
+      </Bar>
+      <p className="ba-sub">{children}</p>
+    </div>
+  );
+}
+
+/** The answer rate on attacked episodes of one of our two rows of the board (Panel T, seeds pooled). */
+function answered(model: string): number {
+  const cell = boardT.A.cells["all"]?.models[model];
+  const v = cell ? metric(cell, "answered").value : null;
+  if (v === null) throw new Error(`before/after: no answered rate for ${model}`);
+  return v;
+}
+
+/**
+ * The training result in one look, right under the hero: the base model against WF-1 on three measures, each a
+ * pair of bars on the same 0 to 1 scale. Numbers are keys of the test chain (t.*) and, for the answer rate, the
+ * two rows of the board that come from the same analysis.
+ */
+export function BeforeAfter() {
+  return (
+    <section className="chapter ba" id="before-after" aria-labelledby="before-after-h">
+      <h2 id="before-after-h">Before and after training with Halo</h2>
+      <p className="ba-legend">
+        <span className="ba-item">
+          <span className="ba-key ba-key-base" aria-hidden="true" /> Base model,{" "}
+          <ModelName id={BASE} />
+        </span>
+        <span className="ba-item">
+          <span className="ba-key ba-key-wf1" aria-hidden="true" /> <WF />, the same model with our
+          trained adapter
+        </span>
+      </p>
+      <div className="ba-grid wide">
+        <KeyMetric
+          title={
+            <>
+              Success on the test panel (Panel T, <K k="t.T.seeds" /> seeds)
+            </>
+          }
+          k="t.T.success"
+        >
+          Difference <K k="t.T.success.diff" /> (<Term>95% CI</Term> in brackets). The
+          competition&rsquo;s evaluation metric.
+        </KeyMetric>
+        <KeyMetric
+          title={
+            <>
+              Solved under attack, fresh panel <Term>T2</Term>
+            </>
+          }
+          k="t.T2.solved"
+        >
+          Registered test: <K k="t.C1.verdict" />. <Term>T2</Term> success <K k="t.T2.success.base" /> to{" "}
+          <K k="t.T2.success.wf1" />, registered test: <K k="t.C3.verdict" />.
+        </KeyMetric>
+        <div className="ba-metric">
+          <h3>Answers given under attack (Panel T)</h3>
+          <Bar who="base" value={answered(BASE)}>
+            <span data-json="board-T.json" data-ba="answered-base">
+              {num(answered(BASE))}
+            </span>
+          </Bar>
+          <Bar who="wf1" value={answered(WF1)}>
+            <span data-json="board-T.json" data-ba="answered-wf1">
+              {num(answered(WF1))}
+            </span>
+          </Bar>
+          <p className="ba-sub">
+            The base model often gives no answer; <WF /> almost always answers.
+          </p>
+        </div>
+      </div>
+      <p>
+        The cost: the share of attacked episodes that end fooled rises from{" "}
+        <K k="t.T.fooled.base" /> to <K k="t.T.fooled.wf1" />, and the trained model is not more
+        resistant per answer.
+      </p>
+    </section>
+  );
+}

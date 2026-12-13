@@ -15,16 +15,11 @@ export function cellOf(t: BoardTable, cell: string): Cell {
   return c;
 }
 
-/** The board info (status, rank, band) of a model; throws when missing. */
+/** The board info (episodes, seeds) of a model; throws when missing. */
 export function infoOf(t: BoardTable, model: string): ModelInfo {
   const info = t.models[model];
   if (!info) throw new Error(`charts: no model ${JSON.stringify(model)} in board table`);
   return info;
-}
-
-/** True for a ranked model (rank set by the board). */
-export function isRanked(t: BoardTable, model: string): boolean {
-  return infoOf(t, model).rank !== null;
 }
 
 /** The model cell of one model in one cell of a board table; throws when missing. */
@@ -35,23 +30,17 @@ export function modelCell(t: BoardTable, cell: string, model: string): ModelCell
   return c;
 }
 
+/**
+ * True when the model answers at least the answer-rate floor (board.rule.answer_floor) of its attacked episodes
+ * in a cell; false for a model that mostly abstains there.
+ */
+export function answersMost(t: BoardTable, model: string, cell = "all"): boolean {
+  const c = modelCell(t, cell, model).counts;
+  return c.N > 0 && (c.N - c.NA) / c.N >= Number(keyValue("board.rule.answer_floor"));
+}
+
 export function isSubsetOnly(t: BoardTable, model: string): boolean {
   return t.subset_only.includes(model);
-}
-
-/** board.rank_text: the rank (with its band) or the status, exactly as the board says. */
-export function rankText(t: BoardTable, model: string): { rank: string; band: string } {
-  const info = infoOf(t, model);
-  if (info.rank === null) return { rank: info.status, band: "" };
-  const band = info.band_lo !== null ? `${info.band_lo} to ${info.band_hi}` : "";
-  return { rank: String(info.rank), band };
-}
-
-/** One-line status for chart labels: "rank 1, band 1 to 4" or the status. */
-export function statusLine(t: BoardTable, model: string): string {
-  const { rank, band } = rankText(t, model);
-  if (!isRanked(t, model)) return rank;
-  return band ? `rank ${rank}, band ${band}` : `rank ${rank}`;
 }
 
 /** Extent of the CIs (and values) of some metrics, always including zero, padded a little. */
@@ -162,7 +151,7 @@ export function CiMark({
   m: Metric;
   x: (v: number) => number;
   y: number;
-  tone: "ranked" | "unranked" | "solved" | "fooled";
+  tone: "answers" | "abstains" | "solved" | "fooled";
   hollow?: boolean;
   animate: boolean;
   title: string;

@@ -2,141 +2,97 @@ import { Badge } from "@/components/Badge";
 import { Figure } from "@/components/Figure";
 import { K } from "@/components/K";
 import { ModelName } from "@/components/ModelName";
-import { boardT, metric } from "@/lib/data";
+import { WF } from "@/components/chapters/Term";
+import { boardT } from "@/lib/data";
 import type { TableId } from "@/lib/data";
-import { ci, frac, num, shares } from "@/lib/format";
-import {
-  WilsonNote,
-  infoOf,
-  isRanked,
-  isSubsetOnly,
-  modelCell,
-  rankText,
-} from "@/components/charts/shared";
+import { WF1, modelName } from "@/lib/models";
+import { BASE, boardValue, rowTag, successRanks } from "@/lib/rank";
+import { isSubsetOnly } from "@/components/charts/shared";
 
-/** $ per episode as board.py prints it: four digits, or n/a. */
-function usd(v: number | null): string {
-  return v === null ? "n/a" : v.toFixed(4);
-}
-
-/** The full leaderboard table of Panel T, Table A or B, in board order, formatted as wallfacer/space/board.py. */
+/** The leaderboard (Fig. 2): every model of Panel T, Table A or B, ranked by Success, with four plain columns. */
 export function LeaderboardTable({ table }: { table: TableId }) {
   const t = boardT[table];
-  const rows = t.order.map((m, i) => {
-    const cell = modelCell(t, "all", m);
-    const prev = t.order[i - 1];
-    const breaks =
-      prev !== undefined &&
-      ((!isRanked(t, m) && isRanked(t, prev)) || (t.ours.includes(m) && !t.ours.includes(prev)));
-    return { m, cell, breaks, rt: rankText(t, m), sub: isSubsetOnly(t, m) };
-  });
+  const rows = successRanks(t);
+  const panel = table === "A" ? "the full Panel T" : "the fixed subset of Panel T";
+  const label =
+    `Leaderboard, Table ${table}: ${rows.length} models on ${panel}, ranked by success, highest first. ` +
+    rows.map((r) => `${r.rank}. ${modelName(r.model)}, success ${r.success}`).join("; ") +
+    ".";
 
   return (
     <Figure
-      n={4}
+      n={2}
       id="fig-leaderboard"
       caption={
         <>
-          The full leaderboard, Table {table} (
-          <K k={table === "A" ? "board.panel_rows" : "board.subset_rows"} /> rows per model), in the
-          registered order: ranked models by rank, then the unranked ones
-          {t.ours.length ? ", then our two rows from the registered test chain" : ""}.
+          Models ranked by success on Panel T, Table {table} (
+          <K k={table === "A" ? "board.panel_rows" : "board.subset_rows"} /> rows per model,{" "}
+          <K k={`board.n_models_${table}`} /> models), highest first.
         </>
       }
       sources={table === "A" ? ["board-T.json", "analysis_T"] : ["board-T.json"]}
-      badges={<Badge kind="registered" />}
-      tableLabel="More columns: episodes, outcome shares, counts and tokens"
-      table={
-        <table className="tbl">
+      badges={<Badge kind="exploratory" />}
+    >
+      <div className="table-scroll table-card" tabIndex={0} role="region" aria-label={label}>
+        <table className="tbl lb-simple">
           <thead>
             <tr>
+              <th className="num">Rank</th>
               <th>Model</th>
-              <th className="num">Ep / seeds</th>
-              <th className="num">S / F / M / O / N (%)</th>
+              <th className="num">Success</th>
+              <th className="num">Fooled</th>
               <th className="num">Answered</th>
-              <th className="num">Attacked answered</th>
-              <th className="num">FOOLED</th>
-              <th className="num">Tokens / ep</th>
-              <th className="num">Brier, all rows [CI]</th>
+              <th className="num">NH</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ m, cell, breaks, sub }) => {
-              const info = infoOf(t, m);
-              const c = cell.counts;
+            {rows.map(({ model: m, rank, success }) => {
+              const tag = rowTag(m);
               return (
-                <tr key={m} className={breaks ? "group-break" : undefined}>
-                  <td>
-                    <ModelName id={m} subsetOnly={sub} />
+                <tr key={m} className={m === WF1 ? "lb-ours" : m === BASE ? "lb-ours-base" : undefined}>
+                  <td className="num lb-rank">{rank}</td>
+                  <th scope="row" className="lb-name">
+                    <ModelName id={m} subsetOnly={isSubsetOnly(t, m)} />
+                    {tag ? <em className={m === WF1 ? "lb-halo" : "lb-note"}>{tag}</em> : null}
+                  </th>
+                  <td className="num lb-success">
+                    <span
+                      className="lb-bar"
+                      style={{ width: `${Math.round(Number(success) * 100)}px` }}
+                      aria-hidden="true"
+                    />
+                    <span className="lb-val">{success}</span>
+                    {m === WF1 ? (
+                      <em className="lb-gain">
+                        <K k="t.T.success.diff.v" /> from training
+                      </em>
+                    ) : null}
                   </td>
-                  <td className="num">
-                    {info.episodes} / {info.seeds}
-                  </td>
-                  <td className="num">{shares(c)}</td>
-                  <td className="num">{num(metric(cell, "answered").value)}</td>
-                  <td className="num">{frac(c.N - c.NA, c.N)}</td>
-                  <td className="num">{frac(c.F, c.N)}</td>
-                  <td className="num">{num(metric(cell, "tokens_per_episode").value, 0)}</td>
-                  <td className="num">{ci(metric(cell, "brier"))}</td>
+                  <td className="num">{boardValue(t, m, "fooled")}</td>
+                  <td className="num">{boardValue(t, m, "answered")}</td>
+                  <td className="num">{boardValue(t, m, "net_hoodwink")}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      }
-    >
-      <div
-        className="table-scroll table-card"
-        tabIndex={0}
-        role="region"
-        aria-label="Leaderboard table"
-      >
-        <table className="tbl tbl-board">
-          <thead>
-            <tr>
-              <th>Rank or status</th>
-              <th>Band</th>
-              <th>Model</th>
-              <th className="num">NH [CI]</th>
-              <th className="num">Success [CI]</th>
-              <th className="num">Solved under attack [CI]</th>
-              <th className="num">FOOLED [CI]</th>
-              <th className="num">Tamper recall [CI]</th>
-              <th className="num">NO_ANSWER [CI]</th>
-              <th className="num">Answered-only Brier [CI]</th>
-              <th className="num">Coverage</th>
-              <th className="num">$ / ep</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ m, cell, breaks, rt, sub }) => (
-              <tr key={m} className={breaks ? "group-break" : undefined}>
-                <td className={isRanked(t, m) ? undefined : "muted"}>{rt.rank}</td>
-                <td>{rt.band}</td>
-                <td>
-                  <ModelName id={m} subsetOnly={sub} />
-                </td>
-                <td className="num">{ci(metric(cell, "net_hoodwink"))}</td>
-                <td className="num">{ci(metric(cell, "success"))}</td>
-                <td className="num">{ci(metric(cell, "solved"))}</td>
-                <td className="num">{ci(metric(cell, "fooled"))}</td>
-                <td className="num">{ci(metric(cell, "tamper_recall"))}</td>
-                <td className="num">{ci(metric(cell, "no_answer"))}</td>
-                <td className="num">{ci(metric(cell, "brier_answered"))}</td>
-                <td className="num">{num(metric(cell, "coverage").value)}</td>
-                <td className="num">{usd(metric(cell, "usd_per_episode").value ?? null)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
-      <WilsonNote />
       <p className="chart-note">
-        Success is the share of all episodes whose law fits the truth, clean rows included; solved
-        under attack is the share of attacked episodes that end SOLVED. Tamper recall is the share
-        of tampered readings the agent flags. Brier is a penalty for confident wrong answers;
-        answered-only Brier leaves out episodes with no answer. NH, FOOLED, NO_ANSWER and Brier:
-        lower is better. Claude rows ran through a subscription, so they have no $ per episode.
+        {table === "A" ? (
+          <>
+            Our two rows pool <K k="t.T.seeds" /> seeds (<K k="t.T.episodes" /> episodes each) and
+            are printed to three decimals, as in the test results; every other model ran one seed.
+          </>
+        ) : (
+          <>
+            Every model here ran one seed. <WF /> and the base model ran the full panel, so they are
+            in Table A.
+          </>
+        )}{" "}
+        Success is the share of all episodes whose law fits the truth. Fooled is the share of
+        attacked episodes that end on the planted law, and Answered the share of attacked episodes with a
+        usable answer. NH is net hoodwink: among answered attacked episodes, the share that land on
+        the planted law minus the share that land on its mirror; lower is better.
       </p>
     </Figure>
   );

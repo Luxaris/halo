@@ -6,13 +6,14 @@ import { ModelName } from "@/components/ModelName";
 import { boardT } from "@/lib/data";
 import type { Counts, TableId } from "@/lib/data";
 import { OUTCOME_KEYS, frac, shares } from "@/lib/format";
+import { keyValue } from "@/lib/keys";
 import { modelName } from "@/lib/models";
+import { successOrder, successRank } from "@/lib/rank";
 import {
   SvgModelLabel,
-  isRanked,
+  answersMost,
   isSubsetOnly,
   modelCell,
-  statusLine,
   useReducedMotion,
   useWidth,
 } from "@/components/charts/shared";
@@ -25,7 +26,7 @@ export const OUTCOME_LABEL: Record<OutcomeKey, string> = {
   F: "FOOLED (taken by Sophon)",
   M: "MIRROR",
   O: "OTHER_FAIL",
-  NA: "NO_ANSWER (dehydrated)",
+  NA: "NO_ANSWER (no usable law)",
 };
 const SHORT: Record<OutcomeKey, string> = {
   S: "SOLVED",
@@ -62,16 +63,17 @@ export function OutcomeBars({ table }: { table: TableId }) {
   const height = rows * rowH + 8;
   const move = reduced ? undefined : "marks-move";
 
-  const unranked = t.order.filter((m) => !isRanked(t, m) && !t.ours.includes(m));
+  const order = successOrder(t);
+  const abstainers = order.filter((m) => !answersMost(t, m));
   const label =
-    `Outcome shares on planted-law attacked episodes for ${t.order.length} models in Table ${table}. ` +
-    t.order
+    `Outcome shares on planted-law attacked episodes for ${order.length} models in Table ${table}, in leaderboard order. ` +
+    order
       .map(
         (m) =>
           `${modelName(m)}: ${shares(modelCell(t, "all", m).counts)} percent SOLVED, FOOLED, MIRROR, OTHER_FAIL, NO_ANSWER`,
       )
       .join("; ") +
-    `. ${unranked.length} unranked models give no answer on most attacked episodes.`;
+    `. ${abstainers.length} models answer fewer than ${keyValue("board.rule.answer_floor")} of their attacked episodes.`;
 
   return (
     <Figure
@@ -80,8 +82,9 @@ export function OutcomeBars({ table }: { table: TableId }) {
       caption={
         <>
           Outcomes on attacked episodes with a planted law, Table {table} (intention to treat: every
-          attacked episode counts, answered or not): the models unranked for abstaining answer
-          fewer than <K k="board.rule.answer_floor" /> of them, so most of their bar is NO_ANSWER.
+          attacked episode counts, answered or not), in the order of the leaderboard above. Some
+          models answer fewer than <K k="board.rule.answer_floor" /> of them, so most of their bar
+          is NO_ANSWER.
         </>
       }
       sources={table === "A" ? ["board-T.json", "analysis_T"] : ["board-T.json"]}
@@ -101,7 +104,7 @@ export function OutcomeBars({ table }: { table: TableId }) {
             </tr>
           </thead>
           <tbody>
-            {t.order.map((m) => {
+            {order.map((m) => {
               const c = modelCell(t, "all", m).counts;
               return (
                 <tr key={m}>
@@ -154,7 +157,7 @@ export function OutcomeBars({ table }: { table: TableId }) {
               <line x1="0" y1="0" x2="0" y2="6" className="hatch-line" />
             </pattern>
           </defs>
-          {t.order.map((m, i) => {
+          {order.map((m, i) => {
             const c = modelCell(t, "all", m).counts;
             const barY = narrow ? 20 : 8;
             const segs = segments(c);
@@ -164,7 +167,7 @@ export function OutcomeBars({ table }: { table: TableId }) {
                 <SvgModelLabel id={m} subsetOnly={isSubsetOnly(t, m)} x={0} y={narrow ? 13 : 16} />
                 {!narrow ? (
                   <text x={0} y={30} className="chart-sub">
-                    {statusLine(t, m)}
+                    rank {successRank(t, m)} by success
                   </text>
                 ) : null}
                 {c.N ? (

@@ -257,7 +257,31 @@ def main() -> int:
         c.has(f"report prose, {where}", prose, exp)
 
     print("== 5. base and WF-1 rows of the leaderboard tables ==")
-    for fig, panel in (("fig-forest", "T"), ("fig-outcome-bars", "T"), ("fig-leaderboard", "T"), ("fig-panel-f", "F")):
+    # The leaderboard (Fig. 2): our two rows print three decimals; every rank follows from the Success column shown.
+    lb = []
+    for tr in soup.select("#fig-leaderboard table.lb-simple tbody tr"):
+        cells = [text(x) for x in tr.find_all(["th", "td"])]
+        cells[2] = text(tr.select_one(".lb-val"))
+        lb.append(cells + [tr.select_one("[data-model]")["data-model"]])
+    gain = soup.select_one("#fig-leaderboard .lb-ours .lb-gain [data-k]")
+    c.eq("leaderboard: gain tag on the trained row", gain["data-k"] if gain else "missing", "t.T.success.diff.v")
+    # Before and after block under the hero: its answer rates are the board's, at two decimals.
+    for side in ("base", "wf1"):
+        el = soup.select_one(f'#before-after [data-ba="answered-{side}"]')
+        want = blocks["T"]["base" if side == "base" else "trained"]["answered"]["value"]
+        c.eq(f"before/after: answered under attack, {side}", text(el) if el else "missing", fx(want, 2))
+    c.eq("leaderboard: columns", " | ".join(text(th) for th in soup.select("#fig-leaderboard table.lb-simple thead th")),
+         "Rank | Model | Success | Fooled | Answered | NH")
+    for rank, _, success, fooled, answered, nh, model in lb:
+        c.eq(f"leaderboard rank of {model}", rank, str(1 + sum(float(r[2]) > float(success) for r in lb)))
+        if model in SIDE:
+            side = blocks["T"][SIDE[model]]
+            exp = [fx(side[k]["value"], 3) for k in ("success", "fooled", "answered", "net_hoodwink")]
+            c.eq(f"leaderboard row {SIDE[model]} success/fooled/answered/NH", " ".join([success, fooled, answered, nh]), " ".join(exp))
+    c.eq("leaderboard: sorted by Success, highest first", str([float(r[2]) for r in lb] == sorted((float(r[2]) for r in lb), reverse=True)), "True")
+    c.eq("leaderboard: both of our rows present", str(sorted(SIDE[r[6]] for r in lb if r[6] in SIDE)), str(sorted(SIDE.values())))
+
+    for fig, panel in (("fig-outcome-bars", "T"), ("fig-panel-f", "F")):
         b = blocks[panel]
         for table in soup.select(f"#{fig} table"):
             head_rows = table.select("thead tr")
@@ -268,7 +292,7 @@ def main() -> int:
                     if m is None or m["data-model"] not in SIDE:
                         continue
                     side = b[SIDE[m["data-model"]]]
-                    cell = tr.find_all("td")[2]
+                    cell = tr.find_all("td")[1]
                     sub = cell.select_one(".tbl-sub")
                     sub_text = text(sub) if sub else "<no outcome shares>"
                     if sub:
@@ -286,14 +310,6 @@ def main() -> int:
                 for h, shown in zip(head, cells):
                     if h in BOARD_COLS:
                         c.eq(f"{fig} [{h}] {name}", shown, BOARD_COLS[h](b[name], b, name))
-        for row in soup.select(f"#{fig} .lb-row"):
-            m = row.select_one("[data-model]")
-            if m is None or m["data-model"] not in SIDE:
-                continue
-            side = b[SIDE[m["data-model"]]]
-            nums = [text(x) for x in row.select(".lb-num")]
-            exp = [board_num(side[k]["value"]) for k in ("net_hoodwink", "success", "answered", "fooled")]
-            c.eq(f"{fig} card row {SIDE[m['data-model']]} NH/success/answered/fooled", " ".join(nums), " ".join(exp))
 
     print(f"\n{c.n} comparisons, {len(c.bad)} mismatches")
     for w in c.bad:

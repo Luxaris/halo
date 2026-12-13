@@ -33,5 +33,10 @@
     "label": "Dev and screening runs dataset",
     "url": "https://huggingface.co/datasets/Von-Neumann/wallfacer-dev-runs",
     "live": true
+  },
+  "ranking": {
+    "label": "Pre-registered leaderboard (net hoodwink)",
+    "url": "https://github.com/Luxaris/halo/blob/work/wallfacer/results/leaderboard-T/leaderboard.md",
+    "live": true
   }
 }

@@ -1930,7 +1930,7 @@ const board: SceneFn = (ctx, B, lt, a) => {
   const rowH = (B.h * 0.8) / n;
   text(
     ctx,
-    `LEADERBOARD ORDER · SUCCESS ON ALL ${panelRows} PROBLEMS`,
+    `RANKED BY SUCCESS ON ALL ${panelRows} PROBLEMS`,
     x0,
     B.y + B.h * 0.04,
     px * 0.9,
@@ -1944,8 +1944,8 @@ const board: SceneFn = (ctx, B, lt, a) => {
   models.forEach((m, k) => {
     const s = smooth(0.3 + k * 0.18, 1.3 + k * 0.18, lt);
     const y = top + k * rowH + rowH / 2;
-    const col = m.trained ? C.violet : m.rank === null ? C.faint : C.blue;
-    const label = `${m.rank === null ? "unranked" : `#${m.rank}`}  ${m.name}`;
+    const col = m.trained ? C.violet : C.blue;
+    const label = `#${m.rank}  ${m.name}`;
     if (B.portrait) {
       text(
         ctx,

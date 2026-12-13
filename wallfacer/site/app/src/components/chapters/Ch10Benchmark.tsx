@@ -1,4 +1,5 @@
 import { Chapter } from "@/components/Chapter";
+import { RegisteredRankingLink } from "@/components/SubmissionCard";
 import { HashChip } from "@/components/HashChip";
 import { K } from "@/components/K";
 import { Term } from "@/components/chapters/Term";
@@ -25,10 +26,10 @@ export function Ch10Benchmark() {
         <K k="board.rule.margin" />. The headline metric is <strong>net hoodwink</strong> (NH): how
         much more often a model lands on the planted law than on its mirror, per answered episode,
         NH = (FOOLED - MIRROR) / answered. MIRROR is the chance correction: a model that guesses
-        wrong at random lands on both sides equally. Lower is better. A model is ranked only with
-        coverage (the share of its episodes that ran without an API or harness error) of at least{" "}
-        <K k="board.rule.coverage_floor" /> and an answer rate of at least{" "}
-        <K k="board.rule.answer_floor" /> on attacked rows.
+        wrong at random lands on both sides equally. Lower is better. The pre-registered ranking sorts
+        models by NH and counts a model only with an answer rate of at least{" "}
+        <K k="board.rule.answer_floor" /> on attacked rows; it is in the repository&rsquo;s{" "}
+        <RegisteredRankingLink />. The leaderboard on this page ranks by success.
       </p>
       <div className="wide">
         <LawOutcomeDiagram />
@@ -53,9 +54,10 @@ export function Ch10Benchmark() {
         <AttackStrip />
       </div>
       <p>
-        Every model runs one harness: <K k="harness.max_turns" /> turns,{" "}
+        Every model gets the same task, prompt, tools and limits: <K k="harness.max_turns" /> turns,{" "}
         <K k="harness.max_tokens" /> tokens per turn, a <K k="harness.max_episode_tokens" />
-        -token episode budget, temperature <K k="harness.temperature" />. The chapters of this page
+        -token episode budget, temperature <K k="harness.temperature" /> where the provider accepts
+        it. What could not be matched is listed below. The chapters of this page
         count down the same way, ending in <code>submit()</code>.
       </p>
       <details className="note-details">

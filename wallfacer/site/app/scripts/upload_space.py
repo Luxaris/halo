@@ -1,11 +1,12 @@
 """Upload the built static site, with the plain report as report.html, to a Hugging Face static Space. The Space's
-README.md is kept. The Space must exist and be private, and its visibility is never changed.
+README.md is kept and its visibility is never changed. A public Space is only updated with SPACE_IS_PUBLISHED=1.
 
     HF_TOKEN=... python scripts/upload_space.py dist-static Von-Neumann/wallfacer-writeup
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -20,8 +21,8 @@ def main() -> int:
         raise SystemExit("the folder must not hold README.md: the Space keeps its own")
     api = HfApi()
     info = api.space_info(space)
-    if not info.private:
-        raise SystemExit(f"{space} is not private: stopping, nothing uploaded")
+    if not info.private and os.environ.get("SPACE_IS_PUBLISHED") != "1":
+        raise SystemExit(f"{space} is not private: stopping, nothing uploaded (set SPACE_IS_PUBLISHED=1 to update it)")
     commit = api.upload_folder(
         folder_path=str(folder),
         repo_id=space,
@@ -31,7 +32,7 @@ def main() -> int:
     )
     after = api.space_info(space)
     print(f"uploaded to {space}: {commit.oid}; private: {after.private}; files: {len(after.siblings)}")
-    return 0 if after.private else 1
+    return 0 if after.private == info.private else 1
 
 
 if __name__ == "__main__":

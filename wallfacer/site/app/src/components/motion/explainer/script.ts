@@ -1,5 +1,6 @@
 // The explainer's timeline and captions. Every number shown comes from src/data (demo.json, board-T.json,
 // keys.json) or is a citation year; caption parts carry the data-* attribute the site's digits test expects.
+import { successRanks } from "@/lib/rank";
 import { boardT, demo, keys, metric } from "@/lib/data";
 import { WF1, modelName } from "@/lib/models";
 
@@ -196,19 +197,19 @@ export const lab = {
 };
 
 const table = boardT.A;
-export const models = table.order
-  .map((key) => {
+export const models = successRanks(table)
+  .map(({ model: key, rank }) => {
     const cell = table.cells["all"]!.models[key]!;
     return {
       key,
       name: modelName(key),
       success: metric(cell, "success").value,
       trained: key === WF1,
-      /** Leaderboard rank; null when the model is unranked (e.g. it abstains too often). */
-      rank: table.models[key]?.rank ?? null,
+      /** Rank by success, as on the page's leaderboard. */
+      rank,
     };
   })
-  // Leaderboard order (ranked first, by rank), the same order as the site's table.
+  // Success order, the same order as the page's leaderboard.
   .filter((m) => m.success !== null);
 
 export const panelRows = keys["board.panel_rows"]!;

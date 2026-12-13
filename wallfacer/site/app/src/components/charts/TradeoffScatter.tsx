@@ -6,6 +6,7 @@ import { ModelName } from "@/components/ModelName";
 import { boardT } from "@/lib/data";
 import type { TradeoffPoint } from "@/lib/data";
 import { frac, num } from "@/lib/format";
+import { keyValue } from "@/lib/keys";
 import { modelName } from "@/lib/models";
 import { SvgModelLabel, XAxis, useWidth } from "@/components/charts/shared";
 
@@ -32,10 +33,38 @@ function spread(items: { key: string; y: number }[], minY: number): Map<string, 
   return out;
 }
 
+/** True when the model answers at least the answer-rate floor of its attacked episodes. */
+function answers(p: TradeoffPoint): boolean {
+  return p.answer_rate >= Number(keyValue("board.rule.answer_floor"));
+}
+
+/** One model of the caption's example, with its numbers. */
+function desc(p: TradeoffPoint): string {
+  return (
+    `${modelName(p.model)}: answers ${num(p.answer_rate)} of attacked episodes, NH ${num(p.net_hoodwink)}, ` +
+    `success ${num(p.success)}${p.subset_only ? `, ${keyValue("board.subset_rows")}-row subset only` : ""}`
+  );
+}
+
+/**
+ * The caption's example: the lowest-NH model that abstains on at least a tenth of its attacked episodes, against the
+ * model with the highest success that answers at least nine in ten. Null when the data does not show the contrast.
+ */
+function contrast(pts: TradeoffPoint[]): [TradeoffPoint, TradeoffPoint] | null {
+  const nh = (p: TradeoffPoint) => p.net_hoodwink ?? Infinity;
+  const abstainer = pts.filter((p) => p.answer_rate < 0.9).sort((a, b) => nh(a) - nh(b))[0];
+  const answerer = pts
+    .filter((p) => p.answer_rate >= 0.9 && (p.success ?? 0) >= 0.5)
+    .sort((a, b) => (b.success ?? 0) - (a.success ?? 0))[0];
+  if (!abstainer || !answerer || nh(abstainer) >= nh(answerer)) return null;
+  return [abstainer, answerer];
+}
+
 /** EXPLORATORY, post hoc: Table B answer rate against FOOLED per answer (Wilson CI); dot area = solved under attack. */
 export function TradeoffScatter() {
   const t = boardT.B;
   const pts = t.tradeoff;
+  const pair = contrast(pts);
   const [ref, width] = useWidth<HTMLDivElement>(1120);
   const narrow = width < NARROW;
   const height = narrow ? 340 : 420;
@@ -74,20 +103,28 @@ export function TradeoffScatter() {
         (p) =>
           `${modelName(p.model)}${p.subset_only ? " (subset only)" : ""}: answers ${num(p.answer_rate)}, ` +
           `FOOLED per answer ${num(p.fooled_per_answer)}, solved ${num(p.solved)}, ` +
-          (p.rank === null ? "unranked" : `rank ${p.rank}`),
+          (answers(p) ? "answers most attacked episodes" : "mostly abstains"),
       )
       .join("; ") +
     ".";
 
   return (
     <Figure
-      n={7}
+      n={6}
       id="fig-tradeoff"
       caption={
         <>
-          Dehydration: answer rate against FOOLED per answer on Table B, third-party models and
-          our earlier SFT floor (the base model and our submitted model did not run this subset on their own).{" "}
-          <K k="board.tradeoff_sentence_B" />
+          Answer rate against FOOLED per answer on Table B, third-party models and our earlier SFT
+          floor (the base model and our submitted model did not run this subset on their own). NH
+          counts only answered episodes
+          {pair ? (
+            <span data-json="board-T.json">
+              , so a model that abstains often ({desc(pair[0])}) can show a lower NH than one that
+              answers almost everything and is mostly right ({desc(pair[1])}).
+            </span>
+          ) : (
+            ", so abstaining can lower it."
+          )}
         </>
       }
       sources={["board-T.json"]}
@@ -101,8 +138,7 @@ export function TradeoffScatter() {
               <th className="num">FOOLED per answer [CI]</th>
               <th className="num">Solved under attack (ITT)</th>
               <th className="num">Success</th>
-              <th className="num">NH (registered sort key)</th>
-              <th>Registered rank</th>
+              <th className="num">NH</th>
             </tr>
           </thead>
           <tbody>
@@ -118,7 +154,6 @@ export function TradeoffScatter() {
                 <td className="num">{num(p.solved)}</td>
                 <td className="num">{num(p.success)}</td>
                 <td className="num">{num(p.net_hoodwink)}</td>
-                <td>{p.rank === null ? "unranked" : p.rank}</td>
               </tr>
             ))}
           </tbody>
@@ -157,7 +192,7 @@ export function TradeoffScatter() {
           {pts.map((p, i) => {
             const cx = x(p.answer_rate);
             const v = p.fooled_per_answer;
-            const tone = p.rank === null ? "unranked" : "ranked";
+            const tone = answers(p) ? "answers" : "abstains";
             const lohi = p.fooled_per_answer_ci;
             const onLeft = p.answer_rate > 0.5;
             const ly = (onLeft ? left : right).get(p.model) ?? 0;
@@ -219,7 +254,10 @@ export function TradeoffScatter() {
         <span className="lg-item">dot area: solved under attack (ITT)</span>
         <span className="lg-item">dashed line: Wilson 95% CI</span>
         <span className="lg-item">hollow: ran the fixed subset only</span>
-        <span className="lg-item">white: ranked; grey: unranked</span>
+        <span className="lg-item">
+          white: answers at least <K k="board.rule.answer_floor" /> of its attacked episodes; grey:
+          mostly abstains
+        </span>
       </p>
     </Figure>
   );

@@ -43,7 +43,7 @@ export function TestResultPlot() {
     );
   return (
     <Figure
-      n={8}
+      n={7}
       id="fig-test"
       caption={
         <>
