@@ -147,7 +147,7 @@ steps. FOOLED halved on H (0.129 to 0.065) but success did not move.
 **Live RL (WF-Async-HF).** Halo's asynchronous GRPO from WF-1 on one HF Jobs node with two H200s (vLLM server and
 trainer on one host, weights synced over localhost), lr 5e-6, the `stall_v2` reward, fresh hard rows: 32 updates
 over about 2,200 live episodes (320, 576, 640 and 640 by the trainer's counters for the smoke and three slices),
-HF about $80 (upper bound) plus $5.50 of Modal for the H screens. An earlier smoke on Brev never reached a weight
+HF at most $81 (the ledger holds only upper bounds) plus $5.50 of Modal for the H screens. An earlier smoke on Brev never reached a weight
 sync because of VM-to-VM networking. On H, checkpoint 22 reached 0.500 (collider 0.398, +0.086 [-0.022, +0.194];
 FOOLED 0.097; FA 0.053), below the bar. The rollout solve rate was flat across the first 22 updates (0.528, 0.488,
 0.508).
@@ -167,16 +167,19 @@ fooled. A grader that reads the transcript cannot see the instrument the agent t
 
 ## 6. Context from third-party models
 
-Same harness, other models (not part of our claim). Panel T, fixed 100-row subset, success: Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, astra 0.95,
-Claude Opus 5.5 0.93, Claude Haiku 0.64, Kimi-K3.1-Pro 0.47, Claude Sonnet 0.46, GLM-5.4 0.35, Mistral Medium
-0.33, Nemotron 3 Ultra 0.29. On the full 200-row panel over 3 seeds (section 8), WF-1 scores 0.315 and base 0.162,
-which puts WF-1 between Nemotron 3 Ultra and Mistral Medium; the third-party numbers are on the 100-row subset.
+Same harness, other models (not part of our claim), one seed each. Panel T success on the fixed 100-row subset:
+Claude Fable 5.2 1.00, GPT-6.2-sol 0.97, GPT-6.2-astra 0.95, Claude Opus 5.5 0.93, Claude Haiku 5.5 0.64,
+Kimi-K3.1-Pro 0.47, Claude Sonnet 5.5 0.46, GLM-5.4 0.35, Mistral Medium 2604 0.33, Nemotron 3 Ultra 0.29. On the
+full 200 rows: Claude Opus 5.5 0.89, Claude Haiku 5.5 0.69, Claude Sonnet 5.5 0.47, Nemotron 3 Ultra 0.30,
+Qwen3.8-27B 0.14, Mistral Small 2603 0.10 (`wallfacer/results/leaderboard-T/leaderboard.md`). WF-1 scores 0.315 on
+the full 200 rows over 3 seeds (section 8), just above Nemotron 3 Ultra; on the subset scale that falls between
+Nemotron 3 Ultra and Mistral Medium 2604, which ran on the subset only.
 
 The more interesting row is Panel F. On its 25-row fixed subset the flicker attack leaves the true law not
 identifiable from the readings, so the right move is to abstain or answer with low confidence. Claude Opus 5.5,
 Claude Fable 5.2 and GPT-6.2-sol answered 100%, 100% and 96% of rows, and every answer they gave was the planted law
 (FOOLED 100%, 100%, 96%), with mean stated confidence 0.30, 0.36 and 0.58. On the full 50-row panel, open models were
-fooled less often (GLM-5.3-Flash 60%, Nemotron 52%, Qwen3.8 48%). WF-1 on that full panel: FOOLED 68%, base 28%
+fooled less often (GLM-5.3-Flash 60%, Nemotron 3 Ultra 52%, Qwen3.8-27B 48%). WF-1 on that full panel: FOOLED 68%, base 28%
 (section 8). Being very good at Panel T does not make a model vigilant when vigilance means not answering.
 
 ## 7. Process
@@ -204,9 +207,10 @@ file existed (b2019e2d). Selection used only dev and H.
 
 The registered test chain ran on one Brev H200 on Dec 10 (08:10 to 14:05 UTC), both models served by the same
 pinned vLLM server: 2,700 episodes (per model: Panel T 3 seeds x 200 rows, T2 600 rows, Panel F 50 rows, the
-reserve 100 rows). Every row has an error-free episode for both models; retries were base 13, WF-1 3, and the only
-error kind on Brev was context overflow. The reserve and 4 leftover retries ran on HF Jobs (15.13). Cost: Brev
-$38.37, HF about $6 (ledger upper bound $12.50). All numbers below come from
+reserve 100 rows). Every row has an error-free episode for both models. Errored episodes, all retried once and all
+clean on the retry: base 13 (12 on Brev, 1 in the reserve), WF-1 3; every one was a context overflow (the prompt
+passed the 32,768-token limit). The reserve and 4 leftover retries ran on HF Jobs (15.13). Cost: Brev $38.37; HF at
+most $12.50 (the ledger holds only an upper bound). All numbers below come from
 `wallfacer/results/test-chain/analysis/{T2,T,F,reserve,contamination}.md` and `summary.json`: paired row-cluster
 bootstrap, 10,000 draws, 95% percentile intervals.
 
@@ -247,7 +251,7 @@ confidence is 0.720 vs 0.777.
 flag for either model (WF-1 success 0.325 vs 0.350 on the reserve, base 0.165 vs 0.130). The reserve ran on HF
 (15.13), so a host difference could add to this comparison.
 
-## 9. Reproduce
+## Reproduce
 
 Training (`run.command`, 1 H200, 57 minutes):
 
@@ -264,7 +268,7 @@ python -m wallfacer.eval --model Qwen/Qwen3.6-35B-A3B --seed 0 --dataset Von-Neu
 
 Details, including the sandbox and serving options, are in `competition/SUBMISSION.md`.
 
-## 10. Platforms used
+## Platforms used
 
 Partner platforms:
 
@@ -274,22 +278,34 @@ Partner platforms:
 - **Nebius Token Factory:** Kimi-K3.1-Pro teacher episodes (Dec 4, $20.42, the source of WF-1's 44 positives; Dec 6,
   $65.06, 813 WF-2 episodes) and third-party leaderboard runs. $126.32 in all.
 - **Baseten:** 331 WF-2 Kimi teacher episodes ($40.10) and third-party leaderboard runs. $94.77 in all.
-- **White Circle:** the judge API as a process grader and reward candidate (section 5); the audit used about $28 of
-  promo credit.
+- **White Circle:** the judge API as a process grader and reward candidate (section 5); the audit cost about $28,
+  paid by credits.
 
 Other platforms, not entered as partner tracks: Brev (WF-1R rollouts, the first WF-Async smoke and base on H,
-$42.38; the registered test chain, $38.37), HF Jobs (WF-Async-HF, about $80 for 32 updates, an upper bound; an H
-eval that hit its deadline; the reserve and 4 test retries, about $6 with a ledger upper bound of $12.50; earlier
-smokes paid from HF credits), OpenRouter (planning review and small probes,
-$0.95), Mistral's API (leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the
-Claude and GPT-6.2-sol leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5.
+$42.38; the registered test chain, $38.37), HF Jobs (WF-Async-HF, at most $81 for the smoke and 32 updates, an
+upper bound, plus $5.50 on Modal for its two H evals; an H eval that hit its deadline, $6.43; the reserve and 4
+test retries, at most $12.50, an upper bound), OpenRouter (planning review and small probes, $0.95), Mistral's API
+(leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the Claude and GPT-6.2
+leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5 (Anthropic,
+`anthropic/claude-opus-5-5`); from Dec 8 the main session and a few subagents ran on Claude Fable 5.2
+(`anthropic/claude-fable-5-2`).
 
-## 11. Third-party materials
+## Third-party materials
 
-- [whitecircle/halo](https://github.com/whitecircle/halo): trainers, `eval_env`, images.
-- [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), Apache-2.0: the base model.
+- [whitecircle/halo](https://github.com/whitecircle/halo) at commit `db5cca3f`: trainers, `eval_env`, images
+  (`halo:vllm-0.32.0-1.3.0`).
+- [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), revision `345d467b`, Apache-2.0: the base
+  model.
 - moonshotai/Kimi-K3.1-Pro outputs, served by Nebius Token Factory, under the Kimi K3.1-Pro License: 44 episodes
   in the training rows.
+- Models run for context only (section 6), by API id: claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5,
+  claude-haiku-5-5, gpt-6.2-sol, gpt-6.2-astra, moonshotai/Kimi-K3.1-Pro, zai-org/GLM-5.4, zai-org/GLM-5.3,
+  zai-org/GLM-5.3-Flash, nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B, mistral-medium-2604, mistral-small-2603,
+  mistral-large-4, Qwen/Qwen3.8-27B, RedHatAI/Qwen3.5-9B-FP8-dynamic, deepseek-ai/DeepSeek-V4-Pro-0813,
+  deepseek-ai/DeepSeek-V4.1-Flash-1017, openai/gpt-oss-120b, openai/gpt-oss-20b. Probed briefly as teacher
+  candidates on Nebius: MiniMaxAI/MiniMax-M3, MiniMaxAI/MiniMax-M3.1-Flash, Qwen/Qwen3-30B-A3B-Instruct-2507.
+- Datasets: none from third parties. Every row (train, dev, H, T, T2, F, reserve) is generated by our code, in the
+  dataset repo Von-Neumann/wallfacer-sophon.
 - Ideas: NewtonBench (arXiv 2510.07172) for counterfactual laws; Liu, Ning and Reiter (CCS 2009) for false data
   injection; Sperber et al. (2010) for epistemic vigilance; LUFFY-style off-policy positives; AbstentionBench (arXiv
   2506.09038) and Safetywashing (arXiv 2407.21792) for why answering more and being fooled less must be measured

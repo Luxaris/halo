@@ -136,7 +136,7 @@ token is needed once the model and datasets are public.
 - **Baseten:** the other 331 WF-2 Kimi-K3.1-Pro teacher episodes ($40.10 with a 10-episode probe; the same failed
   student), plus third-party leaderboard runs ($94.77 in all).
 - **White Circle:** the judge API as a process grader. As a reward it fails: FOOLED AUC 0.52 [0.46, 0.58] on 264
-  train trajectories, below our 0.8 bar, so it was not used (the audit used about $28 of promo credit).
+  train trajectories, below our 0.8 bar, so it was not used (the audit cost about $28, paid by credits).
 
 ## Limits
 
