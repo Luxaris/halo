@@ -34,4 +34,10 @@ The checks on the built files:
 - `scripts/check_built.py` scans every built file for secrets and private details, checks the required sections,
   that nothing loads from another host and that every internal link has a target.
 
+The patterns for private details (names, places, handles) are not in the repository: `check_built.py` reads them
+from `WF_PRIVATE_PATTERNS` (default `~/.cache/wallfacer/secrets/site_private_patterns.tsv`) and fails without it.
+
+`scripts/snapshot.sh` copies the tracked source into the main repository as `wallfacer/site/app/`. `build.sh` itself
+writes only inside this repository.
+
 `bun run dev` starts the template's development server.

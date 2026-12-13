@@ -13,7 +13,7 @@
   "config": "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml",
   "gpus": 1,
   "hardware": "H200",
-  "minutes": 57
+  "minutes": 90
  },
  "result": {
   "metric": "task success on Panel T (success@1 in the report of Halo's eval_env, from finetune.eval_command), mean over 3 eval seeds",
@@ -151,7 +151,8 @@
   "wallfacer/results/test-chain/reserve-hf-6c2cf9b1a58a-1210-1406/",
   "wallfacer/results/test-chain/LOOKS.md",
   "wallfacer/results/test-chain/analyze.py",
-  "wallfacer/PREREGISTRATION.md"
+  "wallfacer/PREREGISTRATION.md",
+  "wallfacer/results/cleanroom/cleanroom-1213-0355/"
  ],
  "agents": [
   {
@@ -164,6 +165,6 @@
   }
  ],
  "notes": "The submitted adapter is WF-1 (HF commit e2f6f0fe), chosen on dev only before any test-panel episode of it existed, under the selection rules in wallfacer/PREREGISTRATION.md (Amendments 3 and 4). Six later candidates (WF-1N, WF-1N-b, WF-HM, WF-2a Kimi SFT, WF-1R, and WF-Async-HF, live asynchronous GRPO screened at two checkpoints) failed their preregistered gates and are reported as negative results in the writeup. OpenRouter, Brev and HF Jobs were used but are not entered as partner tracks (Platforms used in the writeup).",
- "limitations": "run.minutes is W3's measured training time on Modal (3,376 s on 1 H200) with TileLang installed. Without it the checkout's Halo uses its fallback kernel: a one-step smoke of run.command on an HF Jobs H200 completed, but the full run's time is not measured.",
+ "limitations": "run.minutes (90) is an estimate for Halo's stock training image from an empty cache, not a measured run: 74 steps at the last measured stock-image step time (56 s, about 69 min), plus the slower first steps, about 3 min from start to the first step, and the model download (about 70 GB), which no run measured. The only full measured run is 3,376 s (57 min) of trainer time for the 74 steps on Modal with a warm cache and TileLang installed. Halo's stock training image has no TileLang: its log shows Triton 3.6.0 refused for fla's gated delta-rule chunk backward on SM90, so that kernel runs in torch (chunk_bwd_dqkwg -> halo_torch). There, on 1 H200 (Dec 13 clean-room rerun, wallfacer/results/cleanroom/cleanroom-1213-0355/), 3 steps of run.command completed with exit 0: 267 s for the first step (warm-up included), then 117 s and 56 s. Extrapolated from those 3 steps, not measured: 74 steps would take about 73 to 147 min of trainer time in that image.",
  "model": "Qwen/Qwen3.6-35B-A3B"
 }
