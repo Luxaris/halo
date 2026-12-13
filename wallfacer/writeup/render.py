@@ -233,6 +233,15 @@ def _stage_c_keys(out: dict) -> tuple[str, float]:
     return re.search(r"\((sft-\w+)\)", floor).group(1), sum(usd.values())
 
 
+def _in_repo(recorded: str) -> Path:
+    """Reports record row files as absolute paths of the build machine; find the same file in this checkout."""
+    parts = Path(recorded).parts
+    for i, part in enumerate(parts):
+        if part == "wallfacer" and (ROOT.joinpath(*parts[i:])).exists():
+            return ROOT.joinpath(*parts[i:])
+    return Path(recorded)
+
+
 def _training_keys(out: dict, sft_id: str) -> float:
     (sft_dir,) = sorted((RESULTS / "rft").glob(f"{sft_id}-*"))
     rep = _json(sft_dir / "rows.report.json")
@@ -267,7 +276,7 @@ def _training_keys(out: dict, sft_id: str) -> float:
         m = _json(run / "metrics.json")
         usd += m["usd_upper_bound"]
         rows = len(_json(run / "pass0.json"))
-        domain = next(p.stem.removeprefix("stageA-") for p in map(Path, rep["row_files"])
+        domain = next(p.stem.removeprefix("stageA-") for p in map(_in_repo, rep["row_files"])
                       if len(p.read_text().splitlines()) == rows)
         domains.append((domain, rows, m["episodes"] // rows))
     for domain, rows, k in sorted(domains):

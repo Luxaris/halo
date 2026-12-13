@@ -4,9 +4,10 @@
 
 1. no secret or private detail in any file, 2. the rules of the competition writeup (required section and line, no
 unfinished or placeholder text, no em dash), 3. the pages load nothing from another host, 4. every internal link has
-a target. Patterns that would themselves be private (names, places, handles) are read from a tab-separated file
-outside the repo, `WF_PRIVATE_PATTERNS` (default ~/.cache/wallfacer/secrets/site_private_patterns.tsv: one
-`label<TAB>regex` per line); the check fails if that file is missing.
+a target. Patterns that would themselves be private (names, places, handles, payment and sign-in wording) are read
+from a tab-separated file outside the repo, `WF_PRIVATE_PATTERNS` (default
+~/.cache/wallfacer/secrets/site_private_patterns.tsv: one `label<TAB>regex` per line); the check fails if that file
+is missing.
 """
 
 from __future__ import annotations
@@ -26,9 +27,6 @@ FORBIDDEN = [
     ("bearer", r"Bearer [A-Za-z0-9_\-\.=+/~]{16,}"),
     ("private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("home path", r"/home/[a-z]|/Users/[A-Za-z]|C:\\\\Users"),
-[REMOVED: private]
-[REMOVED: private]
-[REMOVED: private]
     ("wandb", r"wandb\.ai/|wandb_entity|WANDB_"),
     ("placeholder", r"PENDING|wallfacer\.example|lorem ipsum|\bTODO\b|\bTBD\b|available at launch"),
     ("lovable", r"lovable"),

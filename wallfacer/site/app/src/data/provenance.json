@@ -1,20 +1,20 @@
 {
- "head": "6722401f084c900b337b4ce5bb4fefa00cddd96c",
- "generated_utc": "2026-12-13T05:03:57Z",
+ "head": "1a55668e653d03024577b6c1f4971cbe42182ecd",
+ "generated_utc": "2026-12-13T05:19:00Z",
  "sources": {
   "board-T.json": {
    "path": "wallfacer/results/leaderboard-T/leaderboard.json",
-   "sha256": "c80fc4249578467fa7bac543761c3f936c3d923c4b904c5f7203fa107b2ffe59",
+   "sha256": "cda6a3f69ad4fdf2f33e086d8ff2706b5d7e3438a73311aef1290630992a384a",
    "clean": true
   },
   "board-F.json": {
    "path": "wallfacer/results/leaderboard-F/leaderboard.json",
-   "sha256": "c0939bfbb23fbaec9606ac5edd1269a445675167d6ab7a3e489ff828b0982b5b",
+   "sha256": "73a5ad798809d7c6e0e6a36da860e4a940b74224c85f2bd9b2d3e86df69159bf",
    "clean": true
   },
   "stageC": {
    "path": "wallfacer/results/phase5/stageC-leaderboard/leaderboard.json",
-   "sha256": "f1a102a45ed74321ed2a9b01a78796cf8dfb49ea148d099098233602ca79564e",
+   "sha256": "75523261ec625a5a04ac4e68954bd731bbebd9d709b7358823381ad212356428",
    "clean": true
   },
   "sums": {
@@ -24,7 +24,7 @@
   },
   "build": {
    "path": "wallfacer/results/data-build-report.json",
-   "sha256": "6d71d42841eb53a1b1f9099f6dfe3955c26bfbd4e4da6908fb8336f5a2918d0b",
+   "sha256": "1efd424b15b36449c94db2cd70dddf13add7a76c5866c5edf4b420ef3e4247e2",
    "clean": true
   },
   "t2": {
@@ -69,13 +69,13 @@
   },
   "data_build_report": {
    "path": "wallfacer/results/data-build-report.json",
-   "sha256": "6d71d42841eb53a1b1f9099f6dfe3955c26bfbd4e4da6908fb8336f5a2918d0b",
+   "sha256": "1efd424b15b36449c94db2cd70dddf13add7a76c5866c5edf4b420ef3e4247e2",
    "clean": true
   },
   "keys.json": {
    "path": "wallfacer/writeup/render.py",
-   "sha256": "8766094bae6f21ad4db455bf679b8cca5a082d4d70b71e4d12dcdb7ee3a1d799",
-   "clean": true
+   "sha256": "ab735b8e65ce7bf704ace058d0f2404cb8979a670e60dc6e19c503312e79d76f",
+   "clean": false
   },
   "platforms.json": {
    "path": "competition/submission.yaml",
@@ -89,7 +89,7 @@
   },
   "report.json": {
    "path": "wallfacer/WRITEUP.md",
-   "sha256": "ffd8f6dec8063760ecc963462a73a6a7956290f80528d05d9bc2c5f85ad450d2",
+   "sha256": "e14fea1a11f8c8b49897e76cc3670088cfb92c15f26b8432cf095c93889602b9",
    "clean": true
   },
   "submission_md": {
