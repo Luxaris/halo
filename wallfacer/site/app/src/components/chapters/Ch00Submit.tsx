@@ -12,7 +12,7 @@ PYTHONPATH=. uv run --no-project -q --with numpy --with scipy --with sympy --wit
 # add --check to only verify that the checkout matches the result files (exits 1 on any difference)`;
 
 const BIBTEX = `@misc{wallfacer2026,
-  title  = {Wallfacer: training an AI scientist not to believe a lying instrument},
+  title  = {Wallfacer: Can an AI scientist be trained not to believe a lying instrument?},
   author = {Luxaris},
   year   = {2026},
   note   = {White Circle Halo competition writeup}

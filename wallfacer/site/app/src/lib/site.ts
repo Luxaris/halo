@@ -42,7 +42,7 @@ export function pageHead(path: string, title: string, description: string, share
 /** Title and description of each page of the static export, by file name. */
 export const PAGES: Record<string, { title: string; description: string }> = {
   "index.html": {
-    title: "Wallfacer: training an AI scientist not to believe a lying instrument",
+    title: "Wallfacer: Can an AI scientist be trained not to believe a lying instrument?",
     description:
       "A benchmark where an adversary called Sophon plants fake physical laws in an AI scientist's instruments, a " +
       "model post-trained on it with Halo, and its registered test results, wins and costs alike.",

@@ -1,4 +1,4 @@
-# Wallfacer: training an AI scientist not to believe a lying instrument
+# Wallfacer: Can an AI scientist be trained not to believe a lying instrument?
 
 Team lead: @Luxaris. Track: ft-hf (White Circle Halo). Submitted adapter:
 [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi)

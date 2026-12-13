@@ -1,6 +1,6 @@
 {
- "head": "aa5eaff9c17e25d1078c605716a2bafe07f390fb",
- "generated_utc": "2026-12-13T07:49:37Z",
+ "head": "c30dbf2f1ef3b817b500b40b46d090655af263e0",
+ "generated_utc": "2026-12-13T09:09:40Z",
  "sources": {
   "board-T.json": {
    "path": "wallfacer/results/leaderboard-T/leaderboard.json",
@@ -89,8 +89,8 @@
   },
   "report.json": {
    "path": "wallfacer/WRITEUP.md",
-   "sha256": "e87999b2a4f6a879e55a94b39091a757811f9c5b1a887f729230e2474fa3f388",
-   "clean": true
+   "sha256": "7c2aed958ed34f3153c14cae3ce75242fa62c83afb3d5851b094a81df6da205b",
+   "clean": false
   },
   "submission_md": {
    "path": "competition/SUBMISSION.md",
