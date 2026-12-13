@@ -152,6 +152,13 @@ token is needed once the model and datasets are public.
 - **White Circle:** the judge API as a process grader. As a reward it fails: FOOLED AUC 0.52 [0.46, 0.58] on 264
   train trajectories, below our 0.8 bar, so it was not used (the audit cost about $28, paid by credits).
 
+## Agent trajectories
+
+The session logs of the coding agents that did this work (the main session, its subagents and the laptop-side helper
+sessions) are public as `trajectories.tar.gz` in
+[Von-Neumann/wallfacer-agent-trajectories](https://huggingface.co/datasets/Von-Neumann/wallfacer-agent-trajectories).
+Secrets were scanned with trufflehog and redacted, and private material was removed; the dataset's README lists what.
+
 ## Limits
 
 - `run.minutes` (90) is an estimate for Halo's stock image from an empty cache, not a measured run: 74 steps at the
