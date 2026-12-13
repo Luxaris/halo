@@ -1,6 +1,6 @@
 {
- "head": "c30dbf2f1ef3b817b500b40b46d090655af263e0",
- "generated_utc": "2026-12-13T09:09:40Z",
+ "head": "043c60126a1418429912eb0078bfff29dbb1e713",
+ "generated_utc": "2026-12-13T17:47:33Z",
  "sources": {
   "board-T.json": {
    "path": "wallfacer/results/leaderboard-T/leaderboard.json",
@@ -79,22 +79,22 @@
   },
   "platforms.json": {
    "path": "competition/submission.yaml",
-   "sha256": "1e53d704ee0dd21ccc225d024351192a1f26a90d625c718c9f5778bfa70cd947",
+   "sha256": "92b358656904bbed0ecc0b575fbcb4bbdd57b682105ed7a398579844a2e90e46",
    "clean": true
   },
   "manifest.json": {
    "path": "competition/submission.yaml",
-   "sha256": "1e53d704ee0dd21ccc225d024351192a1f26a90d625c718c9f5778bfa70cd947",
+   "sha256": "92b358656904bbed0ecc0b575fbcb4bbdd57b682105ed7a398579844a2e90e46",
    "clean": true
   },
   "report.json": {
    "path": "wallfacer/WRITEUP.md",
    "sha256": "7c2aed958ed34f3153c14cae3ce75242fa62c83afb3d5851b094a81df6da205b",
-   "clean": false
+   "clean": true
   },
   "submission_md": {
    "path": "competition/SUBMISSION.md",
-   "sha256": "7cf1131d48499675d981d3686bc5a3aed7bf8b814b362492b57ab18c884593b1",
+   "sha256": "84c64737df38e8aa770f96e7cc43e6e8892eaaad0b2546732dffce4cd7fedffd",
    "clean": true
   },
   "analysis_T": {

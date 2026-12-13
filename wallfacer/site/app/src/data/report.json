@@ -858,6 +858,15 @@
      }
     ]
    },
+   "agent-trajectories": {
+    "title": "Agent trajectories",
+    "blocks": [
+     {
+      "type": "p",
+      "text": "The session logs of the coding agents that did this work (the main session, its subagents and the laptop-side helper sessions) are public as `trajectories.tar.gz` in [Von-Neumann/wallfacer-agent-trajectories](https://huggingface.co/datasets/Von-Neumann/wallfacer-agent-trajectories). Secrets were scanned with trufflehog and redacted, and private material was removed; the dataset's README lists what."
+     }
+    ]
+   },
    "limits": {
     "title": "Limits",
     "blocks": [
