@@ -253,10 +253,10 @@ flag for either model (WF-1 success 0.325 vs 0.350 on the reserve, base 0.165 vs
 
 ## Reproduce
 
-Training (`run.command`, 1 H200; 57 minutes of trainer time measured on Modal with TileLang installed, so
-`run.minutes` is set to 75 as an estimate with start-up and the model download; in Halo's stock image, without
-TileLang, a fallback kernel path is slower and 74 steps are extrapolated at about 73 to 147 minutes; details in
-`competition/SUBMISSION.md`):
+Training (`run.command`, 1 H200). `run.minutes` is 90, an estimate for Halo's stock image from an empty cache: 74
+steps at the last measured stock-image step time (56 s, about 69 minutes) plus the slower first steps, start-up and
+the model download. Extrapolated from 3 steps there, the trainer takes about 73 to 147 minutes; the only full
+measured run is 57 minutes of trainer time on Modal with TileLang installed. Details in `competition/SUBMISSION.md`:
 
 ```
 PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml

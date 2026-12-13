@@ -59,10 +59,11 @@ fooled more often in absolute terms.
 PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml
 ```
 
-One H200. `run.minutes` is 75, an estimate for an empty cache built from two measurements, not a measured run:
-3,376 s (57 minutes) of trainer time for the 74 steps on Modal with a warm cache and TileLang installed (about 46 s
-per step), plus about 3 minutes from start to the first step, plus the model download (about 70 GB), which neither
-run measured. The config reads the training rows from
+One H200. `run.minutes` is 90, an estimate for Halo's stock training image from an empty cache, not a measured run:
+74 steps at the last measured stock-image step time (56 s, about 69 minutes), plus the slower first steps, about 3
+minutes from start to the first step, and the model download (about 70 GB), which no run measured. The only full
+measured run is 3,376 s (57 minutes) of trainer time for the 74 steps on Modal with a warm cache and TileLang
+installed (about 46 s per step). The config reads the training rows from
 [Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows)
 (built by `wallfacer/rft/episode_rows.py`). `PYTHONPATH=.` lets the trainer import `wallfacer/` from the checkout
 root. Nothing is installed. Halo's stock training image has no TileLang and takes a slower path: its log says
@@ -153,9 +154,10 @@ token is needed once the model and datasets are public.
 
 ## Limits
 
-- `run.minutes` (75) is an estimate, not a measured run: 57 minutes of trainer time measured on Modal with TileLang
-  and a warm cache, plus start-up and the unmeasured model download. In Halo's stock image only 3 steps were run;
-  extrapolated from them, the trainer alone would take about 73 to 147 minutes there.
+- `run.minutes` (90) is an estimate for Halo's stock image from an empty cache, not a measured run: 74 steps at the
+  last measured stock-image step time (56 s, about 69 minutes) plus the slower first steps, start-up and the model
+  download. Only 3 steps were run there; extrapolated from them, the trainer alone would take about 73 to 147
+  minutes. The only full measured run is 57 minutes of trainer time on Modal with TileLang.
 
 ## Acknowledgment
 
