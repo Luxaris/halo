@@ -41,7 +41,7 @@ function KeyMetric({ title, k, children }: { title: ReactNode; k: string; childr
 }
 
 /** The answer rate on attacked episodes of one of our two rows of the board (Panel T, seeds pooled). */
-function answered(model: string): number {
+export function answered(model: string): number {
   const cell = boardT.A.cells["all"]?.models[model];
   const v = cell ? metric(cell, "answered").value : null;
   if (v === null) throw new Error(`before/after: no answered rate for ${model}`);
@@ -52,7 +52,7 @@ const SONNET = "claude-code/claude-sonnet-5-5";
 const SMALLER = ["Qwen/Qwen3.8-27B", "openai/gpt-oss-20b"];
 
 /** One Table A value of a model, as the leaderboard prints it, marked so the number check can find it. */
-function V({ model, name }: { model: string; name: string }) {
+export function BoardCell({ model, name }: { model: string; name: string }) {
   return (
     <span data-json="board-T.json" data-why={name} data-why-model={model}>
       {boardValue(boardT.A, model, name)}
@@ -89,7 +89,7 @@ function WhyHard() {
         </li>
         <li>
           <b>Other models are fooled or give up.</b> <ModelName id={SONNET} /> ends fooled on{" "}
-          <V model={SONNET} name="fooled" /> of attacked episodes.{" "}
+          <BoardCell model={SONNET} name="fooled" /> of attacked episodes.{" "}
           <span data-json="board-T.json" data-why="quiet-n">
             {quiet.length}
           </span>{" "}
@@ -102,18 +102,18 @@ function WhyHard() {
           {quiet.slice(0, 2).map((m, i) => (
             <span key={m}>
               {i === 0 ? ", for example " : " and "}
-              <ModelName id={m} /> (<V model={m} name="answered" />)
+              <ModelName id={m} /> (<BoardCell model={m} name="answered" />)
             </span>
           ))}
           .
         </li>
         <li>
           <b>Solvable, but hard.</b> <ModelName id={best} /> reaches{" "}
-          <V model={best} name="success" /> success on the full panel. The base model solves{" "}
+          <BoardCell model={best} name="success" /> success on the full panel. The base model solves{" "}
           <K k="t.T.success.base" />
           {SMALLER.map((m) => (
             <span key={m}>
-              , <ModelName id={m} /> <V model={m} name="success" />
+              , <ModelName id={m} /> <BoardCell model={m} name="success" />
             </span>
           ))}
           . After training with Halo, <WF /> reaches <K k="t.T.success.wf1" />.
@@ -186,6 +186,9 @@ export function BeforeAfter() {
         The cost: the share of attacked episodes that end fooled rises from{" "}
         <K k="t.T.fooled.base" /> to <K k="t.T.fooled.wf1" />, and the trained model is not more
         resistant per answer.
+      </p>
+      <p>
+        What this result does not show: see <a href="#limitations">Limitations</a>.
       </p>
       <WhyHard />
     </section>

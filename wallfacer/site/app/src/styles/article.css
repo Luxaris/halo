@@ -666,3 +666,21 @@
 .sc-links .link-pending .link-pending-note {
   margin-left: 0;
 }
+
+/* limitations: eight short points, each led by a plain bold phrase */
+.limits li {
+  margin-bottom: 14px;
+}
+.limits li > b {
+  font-weight: 600;
+  color: var(--white);
+}
+.limits-more {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.limits-more summary {
+  cursor: pointer;
+  color: var(--ink-3);
+}

@@ -5,6 +5,7 @@ const ANCHORS: { href: string; label: string }[] = [
   { href: "./attacks.html", label: "Attacks" },
   { href: "./#training", label: "Method" },
   { href: "./#reproduce", label: "Reproduce" },
+  { href: "./#limitations", label: "Limitations" },
   { href: "./#platforms-used", label: "Platforms used" },
 ];
 

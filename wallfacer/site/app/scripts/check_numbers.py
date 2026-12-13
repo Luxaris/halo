@@ -270,11 +270,19 @@ def main() -> int:
         el = soup.select_one(f'#before-after [data-ba="answered-{side}"]')
         want = blocks["T"]["base" if side == "base" else "trained"]["answered"]["value"]
         c.eq(f"before/after: answered under attack, {side}", text(el) if el else "missing", fx(want, 2))
+        el = soup.select_one(f'#limitations [data-lim="answered-{side}"]')
+        c.eq(f"limitations: answered under attack, {side}", text(el) if el else "missing", fx(want, 2))
+    # Limitations: eight points; the passages quoted from the technical report are in WRITEUP.md word for word.
+    c.eq("limitations: number of points", str(len(soup.select("#limitations ul.limits > li"))), "8")
+    writeup = " ".join((Path(args.repo) / "wallfacer/WRITEUP.md").read_text().replace("**", "").replace("`", "").split())
+    for el in soup.select('#limitations [data-lim="report"]'):
+        shown = " ".join(el.get_text().split())
+        c.eq(f"limitations: report passage '{shown[:40]}...' is in WRITEUP.md", str(shown in writeup), "True")
     # "Why this is hard" box: every model value equals that model's cell in the leaderboard table of the same page,
     # and the count of models that answer under half of their attacked episodes follows from the table's Answered.
     col = {"success": 2, "fooled": 3, "answered": 4, "net_hoodwink": 5}
     by_model = {r[6]: r for r in lb}
-    why = soup.select("#before-after .ba-why [data-why-model]")
+    why = soup.select("[data-why-model]")
     c.eq("why this is hard: model values present", str(len(why) >= 6), "True")
     for el in why:
         row = by_model.get(el["data-why-model"])
