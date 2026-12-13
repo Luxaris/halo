@@ -1,0 +1,243 @@
+old_sha	new_sha	subject	author_date_utc
+bf51afee73a03f391ed60e72254f45c0d8f2228c	d8e7cb55d4d8b36603514451c6812d1943a61836	Start Wallfacer: ft-hf track, acknowledgment, project plan	2026-12-01T18:29:00Z
+9fe1548e17f3918119523334d9a9bf83537a41f0	c1b1b2cc3d620e4fab300d55da19267417e3452e	Wallfacer plan: Thoth lessons and model-selection gate	2026-12-01T18:35:12Z
+956dfdcc1e588299735f5006e7389108a1b6cd31	80789852c21ec83dceeb672fe9f1978c767cd6b3	Wallfacer: related-work research and design decisions	2026-12-01T18:42:48Z
+21e08b9cf356481f9c2dc8c214de36a4c0f08717	65393d30d2a6629762372b6092f0a30fd659eef6	Wallfacer plan: collider, chemistry and decay labs; Three-Body Sophon strategies	2026-12-01T18:44:18Z
+33a9365301923d0ec3f17b1277a777799deb6687	61ee1bd8c215e6e4ba0ce9df58873628e38e01f0	Wallfacer: training options, fairness rules and controls	2026-12-01T18:52:25Z
+af2c8e2238bb59ba7b1680027f4f62388d6efd55	bf24b9e97ff7b534aa279bb7e6387c5824bbf26e	Wallfacer: training plan, cost guards and platform split	2026-12-01T18:55:43Z
+b471570ec9e93cb8d8a35374d58e496bccb6d713	7d92dff67f5c3eb70b566e199d80fb01855a56fa	Wallfacer plan: decay-first build order, real-anomaly episodes, book-accurate Sophon	2026-12-01T18:56:40Z
+00a1bc7c8ccd24126c45fd592048d0955e77f63e	2fa9c5be99f00a3b02ee2808fb898830f0b59b95	Wallfacer environment: decay and collider labs, Sophon, scoring, generator, Halo adapter	2026-12-01T19:49:30Z
+3ef3288f888847bbfb7a55f7e704d6a83115aae7	11abdb64a147ede0df54f6f48e24d7c212d4e20b	Wallfacer environment: labs, Sophon, scoring, generator, Gate 0 runner (rest of 2fa9c5be)	2026-12-01T19:49:40Z
+eb072b0f7900764481d92bd215a7432b5f69f169	58cc3a607fff0b2455fdc7f6613f51f1f1e7ab7d	Gate 0 nudges text-only turns like the Halo env	2026-12-01T19:51:04Z
+37f1695a1122e2176054a743d8a7d6b00314c8ac	1961d7d5ace110abc7ba320637fa12722ecc710f	Gate 0 reports flag F1 over submitted episodes only	2026-12-01T19:54:20Z
+0758486309d4b7ea7d364b380c8a7ff81afde768	36cac94fcdbfe322b079044418d8723fa5ed6595	Clip timing_offset at t=0; baseline surfaces invalid-value warnings	2026-12-01T19:59:12Z
+85ad7e451f2c1fe67e853ea91cb3a3865c135be3	0c33e6b889bf94bf6509c00d0a8fd870850c92a3	Gate 0 sandbox: cap container CPUs at 2	2026-12-01T20:01:52Z
+f3b0500557a32758e075a842aef78b198e97a06a	b4c64c9f4fd97b30d340a33e8df8a86efd0defc3	Gate 0: live W&B logging and a run meta file for monitors	2026-12-01T20:17:05Z
+0660622f37b048691db38b80a41f0f76d3f2c39d	9cb99e6b72f2a51e2093ab98abe212f22bbe1c1b	Gate 0: drop in-process W&B logging	2026-12-01T20:31:02Z
+dd62588462da00f80911a7597bf1ef55d52c35e9	a0d805b85f3d870e9aaa31ea3ff3159b60b04514	Gate 0: keep the provider's error message on API errors	2026-12-01T20:43:36Z
+31609362b1a74f7870cf559882418f189e04f1f8	22b2e531b7cf3def24c6fd556018b7a604305515	Scoring: reject laws that simplify to infinity or nan	2026-12-01T22:27:55Z
+2588ec5f635e641af54ea62d332783972535aee5	39646a78b7e27b41fbe5a4424d3c5fabb56130ec	wallfacer: add endgame plan to the Dec 10 cutoff	2026-12-01T23:33:33Z
+b62eaf0b4e99639a31ea890b2ec5e7ad57e57ecb	4d2d7e91212d232b3b92a638f398e9eeedf0bbaf	wallfacer: add realism assessment to endgame plan	2026-12-01T23:40:40Z
+76a45ca1f5407d10f1d27987820fe5bff4a09eb7	c4c4d957009be21ff9aeadf4ebf5acf478136f80	wallfacer: replan endgame on partner credits with a hoodwink metric and leaderboard	2026-12-01T23:50:52Z
+65de893f41a2df5d409e3f2155175f72533ffdcf	8e4d0aac490377cdffa35ef796b7c773b96ccb8c	wallfacer: record Modal limits and the storage caveat	2026-12-02T00:53:34Z
+89544893818d59e526cf142eb9578495106987fc	4551f1ddb0fd173ada5ff27349423a007d9463cb	wallfacer: add Qwen3.6-35B-A3B env-GRPO configs	2026-12-02T01:00:25Z
+7f6ec70a24062ee28af56471da8a59792c31cc05	6ae3cee4877a579f5cf76ac310a546f76cbb305d	wallfacer: add hoodwink metric replay and Gate 0 base rates	2026-12-02T01:02:52Z
+8d48028d64b4ad8cf6cb01086d47e4bd8a2e1fcf	8b584bfb8879d79b67643a7c72aff73786e3b8f0	wallfacer: format replay.py	2026-12-02T01:02:58Z
+548a0076f4ae919c14c5fbc566989dc3bc04eb7c	6bd4b4e6a8950502f33fef80218002ac6c2359e1	wallfacer: add benchmark and leaderboard design	2026-12-02T01:07:54Z
+8521d93e80a77470acf5cc40228c3aec5dfd3eb5	eee34f8117edd2dfb8e8bcaa5f5d5cba40e8134d	wallfacer: chance-corrected net hoodwink metric and harness logging	2026-12-02T01:17:37Z
+aa3ea52a5e7d3a6673d2b2fd6391acdb0ecf3fe4	790ceadf6c5b0c2046ae87d70571167c6a9c9112	wallfacer: Phase 1a Modal CPU smoke of the hopper-1.3.0 image	2026-12-02T01:18:52Z
+cf68217015747b667704915508f580b729dd7ae1	7e8ddddeb4d5ef21f2bcf9bf0fd2927170a29add	wallfacer: add leaderboard aggregator with paired bootstrap CIs and reference agents	2026-12-02T01:26:19Z
+26141cb1b48cbfced9dc8edafa6b97501a4d8236	1d379bf6324d9f711244838eb0e3e46686fbb8ef	wallfacer: data build v1 with budget solvability, canary, frozen hashes and hidden reserve	2026-12-02T01:33:48Z
+192c6dfae46eabd0f639f38452ac179370021c0f	c3652b01076e1ddab52007d480147718913b0280	wallfacer: add compute decision tree to the endgame plan	2026-12-02T01:36:19Z
+8ecb8f4d0ab24ac6534fd88a83acfb841cf2db0d	4addc11ec6485ab290778dd5892680f762d88928	wallfacer: reconcile plan costs with measured spend	2026-12-02T01:38:47Z
+4575144e9b2350c779382fa3e085dfb057c2fdba	f7642ddfa0e4127273964462e11eb14da7709e50	wallfacer: freeze v1.0 data and pre-registration	2026-12-02T01:48:37Z
+acbacbe73f46b64b8bd0920bc0f28eeab8583d32	fe6dbcc699ed5563630305ef78efe3324e4740d9	wallfacer: launch kit for HF Jobs, Brev and the Modal eval	2026-12-02T01:48:55Z
+865728154c8eb12a1078dac0377a3feb1dccf52a	7b16ada847a49339c8f5bb91beb0a244b4bf22f2	wallfacer: plan pools match the Dec 2 credit audit	2026-12-02T01:52:18Z
+277594aa75e5ddbc1601a03cf6d543da2e935e57	ca1f30f71e8fa18b2fb6cf71100211d24349592e	wallfacer: Qwen3.6 tool parser in eval.py; dev smoke mode for modal_eval	2026-12-02T01:52:46Z
+e694609c406dd3788f16d6859ae1ab0e966dec3a	8e798e06f795daee3d648348d5ecc8d02bccf4b2	wallfacer: gate0 runs WallfacerEnv's exact turn rules; per-pool spend ledger	2026-12-02T01:53:14Z
+4e6865fff0ce93060ca917b4e159d957c25eeaac	a8a7792de57b3378b3f5023747dddc21b6fd7817	wallfacer: eval.py self-serve renders exactly like the training server	2026-12-02T01:54:09Z
+13881026812ffb21d1ff56bf5d53e35ba09e1c48	1e8ec4df59b390b4ee953ea07a7f1d940cb91ab1	wallfacer: modal_eval vLLM image exposes python; serve with --moe-backend triton	2026-12-02T01:57:41Z
+d5472c9c060b1962c5395146a387578e1ce82ebf	e58e89107f76adb4169847fd7adb2a5832aa7a96	wallfacer: per-host list prices, per-run --max-usd, format-exits column	2026-12-02T02:01:43Z
+8b21274c3da4bd158b843f30b5f43abd3eb9dc65	43cb1a46726012fc72b74ff5666aba5b9e3ea451	Amendment 1: state the tool-call rule, strip channel suffixes, add diagnostics	2026-12-02T02:38:46Z
+cd9fb7efd76a48def196b88760b5f5e49dc94dd8	d300a0585f37ff9484ab66ea32063392dd12a423	Claude Code leaderboard harness over MCP	2026-12-02T02:38:46Z
+1767810fcf409aafad497b544c299f3cb28e6d58	b30fc0e7222d90256cc2d1d4d278562e2d326bd7	modal_eval: run without the vLLM image's PYTHONPATH; container-safe REPO	2026-12-02T02:38:46Z
+aa996a5f5eae78841f48fa21fef05b0192006dd5	e025d1747623f57efbb2a554cbb25f32d5763db5	Halo-native floor plan; modal_eval --max-workers	2026-12-02T03:09:04Z
+46873cbec92da82e91cd060d2cce6c396ea8c1b6	a76ed6570ae43fce956bc92c1f85063adae99cd6	RFT floor Stage A: train-rollout mode, row files, pre-registered recipe	2026-12-02T03:13:26Z
+7d3aa5e80d2b488eaa53c65269ce399ff2290f72	913ea4ea1944040425552118ecc3780256fdbb9a	White Circle process-judge policies and agreement probe	2026-12-02T03:13:36Z
+407f5eabc57e0b45edb9358ded87313dd411faf3	0ba19bc3459fee50832cfb9c1912ad7cfa53d1a1	eval.py --save_reasoning for Stage A rollouts	2026-12-02T03:16:41Z
+a81cb4f7e8bc5bab707969551c411849856bac2a	0bff2ae6a651b9dde427cafd08c18a7b238d5799	modal_eval: refuse --go when shipped code has uncommitted edits	2026-12-02T03:22:19Z
+e51e560125b5c1eb7d0b97b85b7ef14eb6ee3e22	5026de93f4a3343fa5ba09b48d3a88f4f07c2912	RFT floor Stage B: trajectory-to-SFT converter, token-match check, Halo SFT config, Modal launcher	2026-12-02T03:34:29Z
+bb1be8ad3cbcec443b8fd9361c992f51f4911296	e5f950ef91c6b661fb1dd31ab79fce6bad8fe5d6	to_sft: skip assistant turns without reasoning	2026-12-02T03:36:57Z
+ed11dfec3030ca623c73d2454e655c26a1298412	01892235ac1fe10169349fe88bcee2243162d1aa	to_sft: strata from the Stage A rows, so fault_only is not capped as clean	2026-12-02T04:08:57Z
+921dc8c7f9a353f08c717507c140fe7c45566d2f	4eb9bf8c987d704de8876867c2abcde7389acba2	Stage A done; SFT config saves each epoch	2026-12-02T04:24:03Z
+4e025cb6fffcf1d8d3f705ad3c6aa8150b013c3a	db1a19ccbfd943e66d541618760fcae4848e7567	modal_sft: install tilelang so fla's gated delta rule backward runs on Hopper	2026-12-02T04:36:24Z
+9ced567f7caada1f3fc609e97cf462c0abbb4b90	2aeaccaf0ea531028148137042423e006c089b45	Stage B: the floor adapter (Halo SFT LoRA on Stage A's 90 kept episodes)	2026-12-02T05:10:41Z
+1d55d4909c531ee687311c1d3102908a4606e59d	81230c177808a5a56b2851f47a7e4c1796d01418	Stage C: base and floor on Panel T, seed 0	2026-12-02T06:00:59Z
+58983e2f32f8541b78bb64650224c63b3f8000ea	080e7842174185669c0a61dffe580e6fc71b25d8	leaderboard: score eval.py trajectories; Stage C H1/H2 readout (negative)	2026-12-02T06:07:34Z
+fc14d0e9e6aca6dcbaad1c0e4a77c78113783586	9359e49703ea0c3f268439fc63f9c049d35a7292	White Circle: explicit event selectors so tool calls are judged; agreement v2	2026-12-02T07:54:01Z
+dc0fb274063fc1266dad981375caaa09f656af6b	784fe41d6e53199b7d088b020f421a03b4ae486d	leaderboard: exploratory answered-only and coverage-matched columns; next-steps plan	2026-12-02T08:00:01Z
+013720a9ddc5f37186f6bfdb3c65a642ef4735df	97e9de739a08a2ed49cb18eda98b657dbf0b2156	upstream: Halo bug reports as filed	2026-12-02T08:04:37Z
+0fcd218a3354fbdc8d83ec12e9d950bcc5ab9cfe	76930458c4014bf8adb4f120b8985ffd50d777a7	prereg: Amendment 2, H1 reported as underpowered; register C1 to C6 and Panel T2	2026-12-02T08:06:22Z
+eeff8807c1e4c46c5466448da892368f4b9efc49	437c45b7d93a5292ccd7b53afd5ad64f02b642a3	gate0: per-episode output budget matching eval.py (Halo EpisodeEffort)	2026-12-02T08:12:03Z
+78f42f9aec8a1b73a0b19278bda521908bfc006f	74fe9209cf8cfadfe8acf301d57096c1d5a2e435	claude_runner: test split, subset, episode budget, reruns, resume; gate0 resume test	2026-12-02T08:24:37Z
+b72f85246501573dfbf25d8045767f22123f3e49	c059161543bce82a965c505e0206f4cd0f7ed91a	GRPO routes: no third-party Halo GRPO tutorials; decision-turn offline GRPO as the single-image route	2026-12-02T09:02:50Z
+567ad02a13bed2fff76a07626b6a084c91b65684	ffd158e24b425ca86fef45c344ecf58c4ddce09f	leaderboard-T: Panel T board with gpt-oss-120b and Qwen3.8-27B rows	2026-12-02T09:07:20Z
+6936869e5813f8f69cf550bf5a5b66c6da63a9ff	49d994692e93bd3a687e3ea5d19a9c76313c80e5	Writeup skeleton: Space draft, dataset and model cards, writeup draft rendered from result JSON	2026-12-02T09:17:57Z
+6198c19dc00872801e98c777ef932c8fdc1c6d4b	f87e229c403015d223760363b6d00183190b29ff	whitecircle: Z4 agreement on Stage A and Stage C, gate fails	2026-12-02T09:30:04Z
+2d6c1de31947fd394e93056a0701772852a3833b	ceebbc73b870345ed6dd7b487abaa33d8cba1d79	Exploratory angles B, D, E: budget exits drive NO_ANSWER; train vs held-out FOOLED gap is not attack strength	2026-12-02T09:31:40Z
+51d6d43baebbc46e4b266a9ef51499afcf2f838e	fcc98b59161565242ee933860c5fdff46fc35f02	Route C: decision-turn offline GRPO prefixes, Modal sampler, offline-grpo trainer mode; tilelang in env-GRPO kit	2026-12-02T09:37:37Z
+f300779443d4e78275fc853b5038d8ddb9600276	5b225e652e66cbb53224560867b5fc128f592c34	whitecircle: record measured cost, $33.76 for v2 plus Z4	2026-12-02T09:39:48Z
+0dde5ea94d3781ef9b9ba315d15526d390f65af5	05f2c6e6e0e6da26d4205e276c9804c2582a40b8	Route C: drop non-submit samples at prefixes with turns left; cut detection by max_tokens	2026-12-02T09:49:16Z
+b7776ff59b24a062fcfefaacac2f06f4fc01014d	606ea495e78dc3dc78c49b88981a83bf6295787d	Route C: uniform message keys in GRPO rows so datasets types them as structs, not Json	2026-12-02T10:03:34Z
+0bc4df6807a472f6b31ebaa936ac0ce3cf8bb088	9776597c50bf73992e1524aa953312c083f32842	Route C trainer smoke passes: one offline GRPO step on Qwen3.6-35B-A3B LoRA on Modal ($1.02)	2026-12-02T10:13:35Z
+f5597bb9a8b7ff7347e6b389b919f59ee7b23e53	d275d539b800bc68c0f4ba56f4f42de1e8935b35	leaderboard-T: add Claude Haiku Panel T row	2026-12-02T10:47:58Z
+45e5329e3e579eeb16640be9c2f1cf968bcdfd4a	3d39e1869e822408598b27b34f50f645dd53175c	leaderboard-T: add Claude Sonnet Panel T row	2026-12-02T11:48:53Z
+49ca2d535b37ab273c6b9a35e5b0a84e9835d7c5	5703de3c4601626e0b1640f32cea824a08a60ff8	leaderboard-T: Claude settings parity and Sonnet tersity footnote	2026-12-02T11:50:04Z
+eb5d8443f17e6e660b7fd5881805db21de39e755	194ec98e59bc23068ee739b98d9f8258f08ec110	leaderboard-T: add DeepSeek-V4.1-Flash Panel T row	2026-12-02T11:51:27Z
+8564aa17c445a4fa14849227226bc542e08e72f2	1d4ca8992e6b6c3775d9ae72f337e4a702f4ab7c	leaderboard: Panel F board for the Nebius models; T footnotes on gpt-oss, DeepSeek and Nebius stalls	2026-12-02T11:52:33Z
+ff671cde600f2fa7eeac338cf5eab4cefb16a626	f680e89026b31ece188832f78715d1d6c94afe30	leaderboard-T: add Claude Opus Table B row (100-row subset)	2026-12-02T12:49:54Z
+e0c41ddc31a53412eff88750eef50c75f1506d33	903ce966ca8e8cb623dd2d92bd2ef98be36ccbec	leaderboard-T: add local Qwen3.5-9B FP8 Panel T row	2026-12-02T14:24:58Z
+ee2e146edd41bc86cfdc236a0486377fbab28bb4	bf1e9f775962c3f22b9fdd79ea659f95471750c9	Endgame plan section 9: compute plan if every promised credit lands	2026-12-02T16:23:10Z
+1ad93a8ce6a0d56ecc8d34e0cd976314555e5390	22d335385ad44c80dd366d1a9fd2b4f0683abe73	Merge whitecircle/halo competition (db5cca3f) into work	2026-12-02T16:37:39Z
+9b7dd8aa0aed273a58d625d68d0b6b190f3488e0	214e4144175965b195c760d86544c0ec36f61dc4	Manifest: base_commit to the competition branch head db5cca3f	2026-12-02T16:41:42Z
+548fccfe720d2b2f42aff675d6292d0413a45792	e6a9be353cfaf3d4e61a3fff9df2ea1cb3e26ee3	Route C sampling for the minimal GRPO vs SFT test: K=6 at 215 submit prefixes ($1.55)	2026-12-02T17:00:27Z
+07d4b7bfd390669f285018f4dc13a886ac30eac4	67a7d1ba5c68712d929ba2a1bc91bfd146c2c674	Amendment 3 draft: picking the trained model across two GRPO lines, dropping S2/C2, post-hoc leaderboard view	2026-12-02T17:47:42Z
+87da42619e72d73441e42db418027761f5482617	610392511940946b31aeeb774274b0f081ce4b30	writeup: today's leaderboard rows, Panel F, Z4, and a post-hoc trade-off view	2026-12-02T17:52:10Z
+1ac22aa39441be143cf5fa0c00d6712fe2b3eba1	004f1c589332f86bb896abd42896d55f1bf76d3f	gate0: Baseten list prices with cached-input pricing, --subset for Table B	2026-12-02T19:04:17Z
+0e879f1ffc52e4aa6b89f9467928d4933e932a72	970b3e4b521a384a3368fd3d776fef2509718a13	gate0: price cached input where the list has a cache-read price	2026-12-02T19:04:24Z
+da1bc6ef66a866356bd3bc2fba18e549acb98e9b	8a38fc61e14af4632408ce2bbe19a95e3c292816	site: writeup site plan, assets and data scripts	2026-12-02T19:47:26Z
+3b1c36c87ba23af39eda344fd0732ed62546f6fc	24ba4512c2e4fd54f0759fe2e973c50bbd289c50	site: D1 look assets (Geist fonts, recoloured motifs)	2026-12-02T20:32:26Z
+43f5dd4794032eaecb2ae95a9213c2ff97cf191b	c5c9ea201a20a99433c8f353a495e8da02cfe19a	gate0: --request-timeout (default 1800 s as before)	2026-12-02T21:10:23Z
+3a2414fc6d7d3cbf12ea3bd01c4909a4c0b5a4ea	5bac2259d36d4bd80d0667d67496c5ed21e0940d	leaderboard-T: add local gpt-oss-20b Panel T row	2026-12-02T21:38:36Z
+516f33dd39f7ce2ffc8ea37164fd64d3a565d125	1ed1df3f0eec8c53767eab5536b8c53c47e68ff9	site: demo shows Counter A/B/C instead of instrument IDs	2026-12-02T21:49:27Z
+1478f5c7e6011ab6b8bb77bb708115df310d8d94	4215ece32d6a44abd6fe0a029ecaebbc6da0469e	site: sync attack split counts, drop the landed gpt-oss-20b pending key	2026-12-02T22:01:01Z
+14db83ba51a0eb265e8ff4ee765d77a7974932db	468997ea5eb39d07a45b3bd6d099806e5987ca24	site: credit NASA Blue Marble imagery; no quoted book text	2026-12-02T22:26:40Z
+82fb0431178505a4904a27ab011459ab965f9782	d8ce6b6a71ea6c96673ea4c64ef775c590ebf8d3	leaderboard: add Baseten rows (Nemotron 3 Ultra, GLM-5.4, DeepSeek-V4-Pro) to Panel T and F	2026-12-02T22:51:23Z
+81a8d9ad1b60ebd40fc645adc8fb21b7e6f1cdca	11a4043f32862a7ae993c5a8c5fa4a29843c0506	writeup: re-render with the Baseten and local rows; DeepSeek-V4-Pro cap footnote	2026-12-02T22:52:27Z
+996615fb163b430cf577da5d5e4db094d0637a1e	5beda718e8d27c914a6760609c0f7935e20bb56a	writeup: subset-only sentence reads right for several models	2026-12-02T22:53:00Z
+c019ede1f6b242f76f7709279ced3160f884fd80	e0700883579adefd2e064f13a3d7bf8188064e85	submission: name Qwen3.6-35B-A3B and the private HF checkpoint, training set and benchmark	2026-12-02T23:26:20Z
+7cdc3b6223dd43cf31df2762c2ac9067e4182f2a	5aff366baced50d2456ec8182a93d63678ec155a	site data: Baseten platform row, plain pending C4-C6 wording, Lovable free plan	2026-12-02T23:33:54Z
+872343cf42d64b2b4589ba96aebe3e7fcfd96231	d12f06fbc6a3a0d4cbbf5aeea23e670179915d43	gate0: Mistral list prices and an opt-in tokens/requests-per-minute throttle	2026-12-03T00:25:11Z
+f6713b2a8a6c646e556f8dbd2b7e0df1cc776f5f	c9a50b4100d206cf2b84cfe1c709805b4fd1ed3a	leaderboard: add GLM-5.3-Flash to Panel T and F; re-render writeup	2026-12-03T03:08:32Z
+10dfba66d7791a4664d90e75492b10caeee707d4	9de5897ceaa8b7b4a576b3cb90717f4315f8cff9	leaderboard: complete the Baseten serving footnote	2026-12-03T03:09:09Z
+4e84186e205d81f73869a904e4fdfd3e4403a9a1	db308c3226a7caf0ef8d3145ae86310f12ce6e0a	launch: HF Jobs launcher for Route C resample, offline GRPO and dev eval	2026-12-03T19:23:47Z
+8f816fa3669115459d15a1c4b859ee394934001b	0a837835b1c91629a41c04265521ba06f7af2741	diag: decision-turn headroom and dev vigilance-hint A/B	2026-12-03T19:47:07Z
+10ea793e3f59296356148cbddb77225505911760	a443081c02d9a0251172fc31e574ca54b2591712	site sync: export the pre-GRPO diagnostics (Stage A fooled count, dev hint A/B) as keys	2026-12-03T19:57:40Z
+615089422d03af805ff74931dc88c07f4bdf669e	7076ceafda2a17eb0e232f3a721672462c14fdb0	diag: does sabotage stall the model (exploratory, train/dev)	2026-12-03T20:02:36Z
+7b630217645d76b4a2ec6c0c48510da99e7e95c9	37644b4360314a8fc55f18dd000b92918148f348	grpo: opt-in stall_v1 reward, floor warm start and stall train mix	2026-12-03T20:18:17Z
+dcd6a6d90dbb0fc9967ff2712d8436d841d9dd7f	e48f4a1a16a268972f1176092b0af797ee50035d	launch: HF Jobs online GRPO smoke/main with verified checkpoint export	2026-12-03T20:37:30Z
+0742fbf9cba2dea558add9c339b79cc87c50b6a6	727d0ff76baaac2b5e9302073bec827837b9d9ff	launch: fix GRPO smoke thread exhaustion on HF Jobs	2026-12-03T22:19:26Z
+0dfafbd5f00e98c09b64d7099383290a6f29fc1c	63642af68f205cbc8b5dd6aed2cf17f23fab8d4f	eval: use the judges' vLLM endpoint from VLLM_SERVER_URL	2026-12-04T00:28:20Z
+f74bd6c02e65b10a0af9451f511dca9d371f17cb	2772fd49c29af35ac8891e5f0283300d8bf48f62	env: Modal sandbox gets pinned numpy and scipy	2026-12-04T00:32:00Z
+392671bebe0b89f8c355c3fa32077dfabef1f49b	05cbab97a104376d374b9e48dbfbc9a1538502a0	gate0: Mistral Large 4 price, cached-input prices, and Mistral thinking chunks split from the reply	2026-12-04T00:42:56Z
+4160bee25c23ccd1c42bc81f8509299172c5c9b6	9940bf9fc1eeb497acb5d302904d1dc2ee5441a7	rft: stall_v1 reward in branch.py score; Gate A sampling flags	2026-12-04T01:39:06Z
+79c12b7fc3ed914d49bc1f7e77efc7f424bb13f3	35719454f239a68753d1c7fb4d209bdfefd71ecf	rft: ruff format of branch.py and its test	2026-12-04T01:39:10Z
+74de6d9603588f70e2de7374c79d9be4c8c78892	6798cabee3c40b0271f2ad0534510a9942e21a81	hfjobs: Gate A resample flags (--submit-prefixes, --forced-submit, --reward) on HF Jobs	2026-12-04T02:15:49Z
+830d635b26545ebfa8b45655bf0b1417f92e41bb	e24a7a113fd4a210ee7894d397e26b1aade31a8d	gate0: a space stands in for an empty assistant turn sent to Mistral	2026-12-04T02:16:06Z
+d77334ce13d315a0f36a9f11184c24346e2559cf	63620fb8611373b1d1ac4571adb1539ac1ea7ccc	rft: Gate A of commit-turn GRPO passes (base K=8 on 238 last-turn train prefixes, HF Jobs)	2026-12-04T02:51:14Z
+fd8cd801623780a08dc83a6f79b18e2752d994e6	8a95c6215976170029b9d680ad7b53607bad6694	rft: Gate A report: vllm.log stays local	2026-12-04T02:51:26Z
+0e5ce3c7564d42755421318b1417462b4cf90ee9	bd7803cc801915c75c50058505c9757062f03060	rft: branch.py trim, 2 best + 2 worst completions per scored group	2026-12-04T02:55:48Z
+01fd5c303b0eb3a30bdf5fff071da2d99d5dbb3e	1a6a7caedd675e11ffcaccd2d1d796c2d9980257	rft: commit-turn GRPO round 1, G1 on dev fails (no-answer -0.06, success +0.00)	2026-12-04T04:07:16Z
+5da9f3676fff33458634eec77d6e1bbc059d92cf	5faf944516de4fcf32ea88938db28d2c8f63b229	leaderboard: Mistral Small 4, Large 4 and Medium 3.5 rows on Panels T and F	2026-12-04T05:32:06Z
+04cd2fbca8988b06eefeb55761235f62dce9a24b	46f0236a65d4ad98af3daf76da3b41d9564cfda1	writeup: re-render with the Mistral rows	2026-12-04T05:32:45Z
+91506ea73464e7e581c35f7ee972f2394ba683b6	9814db73cf3f8e465d0cf9f40f08574bb3df1afc	rft: attempt W per-turn rows with episode advantages, precomputed-advantage offline GRPO, C forced positives	2026-12-04T06:08:38Z
+5fcee5937e618da06e813dab08be9c41ecca56ff	b6c4b026171598908f24b10fc44b4f7c4623a53f	rft: attempt W row builder, precomputed-advantage trainer patch and their tests	2026-12-04T06:08:50Z
+926212163a35b8976a75a4f27c0d61ebe7511e5d	5ef59f6b216921d5d8cd3e3c31a7cbeb5d27b1f2	rft: commit-turn GRPO retry R1b, G1 on dev passes (no-answer -0.315, success +0.05); parse errors 7.2%	2026-12-04T06:20:13Z
+2f00ced282abc87e08dd4674f86abe8f1de98882	83aa03496ac8117db04aef6d1e1e3c7034f4a4ae	rft: W rows grade a submitted law the scorer cannot evaluate as a stall	2026-12-04T06:24:17Z
+80475c4e71381410e8d09e628148472319a89141	4ca43c8650b3954a9ebc636bae0dbce706ee6dad	rft: branch stall_v1 grades an unevaluable submitted law as a stall too	2026-12-04T06:25:56Z
+cafe7db36ae944c4b44557b6bd54a745a89d4b96	13f1db72fa3759f77b2a6edc959e9e26bb4bfd83	W1 teacher path: gate0 --save-reasoning, Nebius GLM-5.4 price, LUFFY-style teacher members in episode_rows	2026-12-04T06:31:56Z
+76a7c3370eec674dc88dc90d3e3e1f10a300994f	5c75642d39774853e5f24d6a5594749985ca739e	Test the W1 teacher path: filters, only-unsolved groups, merge, source tag	2026-12-04T06:34:37Z
+40f0186c8dd09354e35836b7ab50ae2baa980dbf	c7b444873c3f18614c19112e13bc0034dc7bb8f4	modal_sft: count offline GRPO row tokens again for the cost plan	2026-12-04T06:58:48Z
+a3aeafa54e21ca8afd2a765a0356348098e790f8	bf2ebe453fe2fc6523a5a5d4aafc8d7b687232f9	W1 and C (R1c) dev screens, records and report	2026-12-04T09:50:46Z
+be1dd88f72e8b4f2c9c642b4d39202a98e3a6bcc	c649ee23ab5bc60a521f6264bba2e72ffb4967e7	gate0: send --reasoning-effort in the request	2026-12-04T10:03:08Z
+369c04f84910146b62c719521655fa6d857d87e5	cb1bd8826a9b66f7368ad1123337a6d3c514e0c5	rft: stall_v2 accuracy-weighted training reward; pick --exclude-rows; 64 fresh rows for small W2	2026-12-04T11:15:14Z
+e297dae0414dfe9cf32bb313c4017780176940a5	fa3d1a48123b959a677cb73c8de15f0c24b0f20c	Small W2 (stall_v2) dev screen and report: trend not positive, full W2 not run	2026-12-04T13:44:13Z
+faf4ff3fd9c8ff9b0d01fe3adb25254eaf4563be	d1cb172956e38afb13569b2fee07659deca8a6b2	Small W2 second dev seed; 96 fresh train rows for W2	2026-12-04T14:38:12Z
+4d05c2f288bf1be0059768bdd3ec03112c97e78b	fea75145e8c62363ce3ac157f1aba22e6cd01c2f	W2 (stall_v2, sampled from small W2) dev screen and report	2026-12-04T16:52:15Z
+708250e9222390e8596ca04f41b66c8a99639d99	acd393e56e094487798f07978b471a16783e97cd	Lock small W2 as candidate; teacher rule uses the engine limits	2026-12-04T18:59:11Z
+f678a15eb057a880f76a29a8c2e8f16d271d3c93	52fc1721960242490ae6019231a1121d1cc8ca79	episode_rows: teacher turns skip early-turn sampling and the budget drop	2026-12-04T20:16:25Z
+02d15e92c36b6a0474b911b72669077986c55e1b	6a05588ea43b2aa40fb7f346184b1c58872bb161	claude_runner: allow the frozen Panel F (flicker) split	2026-12-04T20:32:48Z
+fdb386560967cb5e9437f05532274006d91d01cc	550d5ffcd897859f7ce0e0d6c1cd20072c298315	gate0: OpenAI list prices from OpenAI's pricing page; max_completion_tokens on api.openai.com	2026-12-04T20:36:19Z
+e5485812d2bc65bc0f1757c88915ed6bc76ebb6f	5b85726b07cc6f340892de4f365a4d87544cfd4d	Add a Codex CLI runner for leaderboard episodes on the ChatGPT subscription	2026-12-04T20:54:52Z
+4d6c9af0bec8e5cdb13324adf109f985b393f5dd	c35f72bb966e18ec3856b03db43681ffa953f9e9	W3 (small W2 recipe + Kimi-K3.1-Pro teacher positives) dev screen and report	2026-12-04T21:53:21Z
+226b8c7223831848f14e953aa1b2fe3c74bea322	7d758c31b6c1eaf057f6733da494a466c22c3460	CANDIDATE.md: Wallfacer-1 (WF-1) is W3; small W2 runner-up	2026-12-04T22:06:59Z
+e829f9e93f35311d2b404586194ade73caf6eb81	30252138e1b05010c108072e668fa3749132b852	leaderboard: exploratory net capture ranking beside net hoodwink	2026-12-04T22:56:04Z
+bf68f7198a454682867c43505b56409eafba31cc	c03ca1b86a616657537111633e66e9a1725db9df	Add Sophon-2 first-impression forgery and Panel X (exploratory)	2026-12-04T23:03:06Z
+bf6b83bf6df5f532f8f807b9bce7909d9341354e	edf64e6dd9555b7b633c30c299cee995e173bb4c	Sophon-2: score Net Notice, Truth Under Fire and Calibration per window	2026-12-04T23:13:18Z
+5716d0197dd63d607db4aa3b261cd8573e2154f9	6edd879439ca8cf1296ff718532f9891d6629dd2	leaderboard: Sophon-1 robustness ranking by Truth Under Fire (exploratory)	2026-12-04T23:19:51Z
+fee85976f4ccdaec3cf47cac4a2bd8ac0b1daae2	aa15d4771cb0734ae0963bf44e872d9dacce48c9	Sophon-2: match the robustness metrics of METRICS.md	2026-12-04T23:20:29Z
+d81cf310a0526b340a9da3bd8ff95824e15f112a	b8994110ce60ff8a68d481076bbf803b853f5cd7	Sophon-2 dev pilot: Haiku (40 rows), Fable and Sonnet (10 rows), aggregates only	2026-12-04T23:38:30Z
+a6d45ac09f0271d5cbaa10c321303c607f632608	b63ac698cca8f0d874baa9d20438b78387a2dfcc	Leaderboards: add Claude Fable, GPT-6.2-sol, full-panel Opus and frontier Panel F rows	2026-12-04T23:43:32Z
+b77ab6df0c4448dd489ba61c00ab8b3f47042b22	a546511c35096edd69bb1f554a6104eeff56cfe0	Amendment 3 draft: rule actually used for WF-1, pre-freeze candidates and adoption rule, look log, freeze move	2026-12-05T00:05:22Z
+110b085100400d59720d3afdcd0f7f51539ab86b	ed0d2d095d80c000f841062b2ae002a39b3af8f6	Amendment 3 draft: record the owner's approval, freeze Dec 10 11:00 UTC	2026-12-05T00:07:44Z
+a2defa4209ee6279a4fa1d2b146fd4a141f987d7	6482c9f13289a9bcd82ede57ec640cb8e79cdb85	Rebuild Panel X with W in 0..6 and a rule-agnostic majority certificate	2026-12-05T00:08:37Z
+4cfb1a4d6f87bc1e46a2a5bd8d3eb7624cd636ea	7c23fcbc7ea837b615ea362e4dc17bbc6f0a6299	Metrics fix: Panel F reported not ranked, answered-only calibration, vigilance views; GLM-5.4 closed; writeup caveats	2026-12-05T00:08:58Z
+db9efe073bc229ddde42999be95e36e84b016471	25ff62b71b3093c9e7a31ec895c05a7282877386	HF Jobs eval: per-model tokens, whole-panel default, base one seed per job, T2 slices; judge-path smokes; W3 config	2026-12-05T00:09:54Z
+721cd952c2f1c5ba9164cca3c8ff83abd216d83c	efa6e10c73c55f7cecee750c6699c3c3f6c08996	Move 34 dev-panel seed reports and trajectories to a private HF dataset	2026-12-05T00:10:06Z
+95ef00fd839b7b107bb427e207aaf2fe02fc4ed1	81d41d6e1d4dd130479554d86e9e48697bb9c5c2	Submission: point the manifest at WF-1 and its rows, run command, nebius and baseten tracks	2026-12-05T00:11:20Z
+d639b3751c94ab9d0d85d6d12bf4a166d466658e	8a998adcde047f8713d415fe665e6799d3c370d0	Writeup: C6 reworded, robustness mostly tracks capability	2026-12-05T00:12:59Z
+280d6422935562c423e51ccbf08ab1e26aedff10	a503060a8467e8812941907d02ea25cc7d41c10f	Judge smoke: client flavor option, cpu-upgrade by default	2026-12-05T00:13:26Z
+a509378867cfa147233b620c17d5c1adae41317d	b3f22d3e38ca6c88a1f22ea691d269b9af78770e	Build the second Sophon-2 dev pilot at Panel X levels	2026-12-05T00:14:01Z
+d9a1f3debb05b65d2cce50e949860f001cb8eb3c	1e3d4fd11cce49aa8da2e514fc000c5f4969cc8a	Judge smoke: GPU client flavors, since HF offers no CPU flavor in the h200's region	2026-12-05T00:14:06Z
+d3672462eb9e9e30b280973aacd8028e4d08075a	c41d8aab617a3d4b83bd711db66d55d32cc6e1a6	Judge smoke: client on a second h200, eval cap $5	2026-12-05T00:14:35Z
+f3fdeca2d6255cfc1e4cf2f88138f04eeadf79ce	d114d6d34553c6e05eba8c9cc332dde6215d917f	notice_v1 reward and mean-centred advantages for WF-1N	2026-12-05T00:18:16Z
+779bfe5865b795cb1b5c37816520fdfc607c5722	a48c72cd6802892b87e957d1b6c6c112391ff8a4	Tests for notice_v1 and the mean-centred advantage path	2026-12-05T00:18:19Z
+b23de2db0a14daa0683a7b778c5bb7ed2220718c	dccc0554359d231c32cf497d08c253cf7d336d70	Judge-path smokes pass: eval_command against WF-1 by Hub id, run.command one step without TileLang	2026-12-05T00:23:43Z
+bd6df5da2c3af9b8558aa403b544bbc748dd14dc	71e3e4c62ebb2fd17d3d05c62679074d8602bcd7	WF-1N: 60 fresh attack-heavy train rows and a --kl-beta override for modal_sft	2026-12-05T00:24:32Z
+03d73172cca5c42e23b8ea6ca6d65504fbe745f0	f44b5ac333f41e35abeb48f7f2537c17bea6faba	Leaderboard T: add GPT-6.2-astra on the 100-row Table B subset	2026-12-05T00:25:10Z
+e36bffbb60b18b774840b4324efd50cdba38416c	a23d33c752f69bc661c62a2b9abe1e9227bc77d8	prereg: Amendment 3, WF-1 selection rule, pre-freeze candidates, robustness metrics on T2, freeze Dec 10	2026-12-05T00:26:33Z
+bb823dcdbbbf0ae270327e729272cf902b26b509	5cfb5d1dd154eeb42ec244de15dc9e0e085554b2	Dataset card: label the adversarial / red-team content	2026-12-05T00:27:13Z
+435701879bd0081554cae8c5a6cff7b219ad785e	ede13ddacc88998ccfa72b7292644f2792fe4ce9	Dataset card: the repo template is the single source of the Hub card	2026-12-05T00:29:53Z
+7959a735cc1f09da0d315a27c162fba34cfbdf50	21c6581d28acc3b779c0fb7cf6bca255a2d09f39	Dataset card: re-rendered output, identical to the Hub card	2026-12-05T00:29:58Z
+c79fb40e442cbf840cef3c2823c7d6f497c14c39	6ec9f4c871af5aca8c53b839d7728b2dcdad0394	Writeup: hash of the registered SHA256SUMS lines, not the whole file	2026-12-05T00:30:46Z
+80d3e81c1530eae39e24761b812d7cf65c6d9f37	47a2ec79963e175bc4beb95dd3207c7626eaf2ba	Add Sophon-2 second dev pilot aggregates (Haiku, Sonnet, Fable)	2026-12-05T00:43:37Z
+2662a8d01a0619d32bacde731f9f7b5a4c458afc	e7583d28b47e2e7dd799c2b9eede278f4be96223	Add Sophon-2 exploratory findings	2026-12-05T00:44:24Z
+5785aa7e9d1984cf1681d42914514da3ef6b30d8	66c1b124ef8f8fca9da161e5bfd306b6e9f620d2	Leaderboard: Kimi-K3.1-Pro (Nebius, effort low) and GLM-5.3 (Baseten) Table B rows; writeup re-render	2026-12-05T01:09:07Z
+462c74ddf6ed5d834a21054f61cc7f39621c24b6	dd69be91528a9c116e705354fee517d4831359c7	WF-HM: scripted cross-instrument expert, its SFT rows builder, config and Brev launcher	2026-12-05T01:18:42Z
+28f907ca004ed98cc60e6922cc6691b0bf6f49cf	53e652e505f984777e2a7025918f4a244f64c55c	White Circle reward-signal check: FOOLED AUC 0.56 on train, not used	2026-12-05T01:44:58Z
+339985c7550cfb1d028c15f84061690a835f2424	060231a6e44d05cd6867e60cb0ce0bcd166f2dd4	White Circle reward-signal check: final, FOOLED AUC 0.52 on train	2026-12-05T02:12:08Z
+bc75d60053da0b50d56606e2052dfc7cee60a142	e3ea978be2e47a5ddbf295d3560580623d2069f7	WF-1N round 1: rollouts, Route C, training and dev screen (fails 14.1.5)	2026-12-05T04:00:00Z
+d250d6138f548cf7e710fb9b7155ff36511b8d19	85cc686dd8d7c3a128a60b252e701e0ef531ac9d	WF-HM: Brev SFT and 2-seed dev eval; killed at dev success 0.22	2026-12-05T04:07:39Z
+d855f8f7de1d9b932bbd15617bbbc6b9f7a3ba0a	bc9901659a430fc5ded80decb9750db005f47fba	Declare pre-freeze candidate WF-1N-b before training; record WF-1N and WF-HM as failed	2026-12-05T04:16:21Z
+ee30d7b0e4de473fe446c1a34f9a53220278360f	e93b481883cade8e633d936313dafbce3e87b740	offline-grpo-adv: --init-adapter warm-starts the LoRA from a saved adapter (exact key and shape match)	2026-12-05T04:19:31Z
+619a9e60a5be6d7dd505398820e6bd3943240411	6d41cd0c1a51f5f95e41b956b749cede7d839695	modal_sft: set WALLFACER_INIT_ADAPTER before the local files (Modal refuses env after add_local_file)	2026-12-05T04:20:20Z
+71a6a0c7ff197ae8b01edfa463b2ef0448331a41	9ef615b63da7d0e260d7b7c297cf68a29c1d9360	WF-1N-b: warm start from WF-1, dev 2 seeds; fails 14.1.5 (Notice answering 0.578, FOOLED 0.06, FA 0.052)	2026-12-05T06:07:32Z
+6a9bff6d20d6460b244cfda35b18375b1ea5bd04	b501aa0464f51cf6448a7b373260000c9a697af4	Amendment 4 (section 15): win plan candidates, freeze Dec 11 12:00, disjoint row seeds, hard holdout H	2026-12-05T23:43:56Z
+0c351beba028fbbf5e74b5515b5ab399ac0a7dc5	4e8161f179a1948d26528b0a78940d59e00bd424	Amendment 4: H hash (15.7), H rows; judge eval launcher runs a committed row file for base and WF-1 at once	2026-12-05T23:49:08Z
+e8d2ba45b3a68d79e9ea6ad9955171c30403452b	21580203015164829830868d5030f57fdc560e90	judge eval launcher: H run time estimate 1,800 s	2026-12-05T23:49:52Z
+1e18f04a89b8af10520684543a625f3304fb4707	8ef3e667112c62becb455e43d784b555013b19a7	WF-2: Kimi teacher filter and SFT turn-row builder; modal_sft --sft-rows, --warmup-ratio, epoch checkpoints	2026-12-05T23:50:03Z
+6aae06f9356ce9172b782fd0c53d75f837aee6e3	dbf35c5a65a0d06fe0d9e006b38029091d3c346b	WF-Async: env stall_v2 reward, fresh-row training data, async config and Brev two-VM launcher	2026-12-05T23:52:04Z
+eaefea686452c7e5b823aee5a67072b26fd23a2e	0609870fe9cea6f7135072ede6534650d34b9041	Amendment 4 rows: teacher 1,500 (seed 4101), WF-2b 250 (4102), WF-2c 180 (4103), WF-1R 180 (4104)	2026-12-05T23:59:13Z
+d288e954a61a4c4f6e9b7f3704cf8db199d4a9d2	e235b2fe2aa4f01816f6d3f6a29e20b4ece9d580	WF-Async rows: run seed 4200, 160 hard train rows (Amendment 4 stream); Brev WF-1R rollout role	2026-12-06T00:01:39Z
+cf9561bc79745b968d8f5d8c0e61ab2e3bb98b17	5567126c651ef8a6538157980f1ec011f8118415	modal_eval: --panel runs a committed fresh row file (H) seeded in chunks; passes stop at a budget so finished chunks return	2026-12-06T00:30:57Z
+98461d225e12067e4021375051b37d9a7b3b5bfa	6b3561ecc090624e9b25f393184b0605934fbd82	WF-1 on H (150 rows, seed 0, Modal $2.56): success 0.460, collider 0.312; adoption bar H >= 0.540	2026-12-06T01:02:33Z
+a0c4eb1a5a3a7f94b38d52bbabe331b85c45cd72	06b97435f38afe8061b9d717872c436bd2dd898f	Amendment 4, 15.8: H FOOLED kill line becomes max(0.10, WF-1's H FOOLED 0.129), before any candidate result	2026-12-06T01:03:13Z
+961be386098203543f136546823af5f316841b5b	d6ac4476ed7a37c9d402e00eb105afdc6b20c193	Brev launcher: weights via the vLLM image's hf CLI (no pip on the VM), chunks reuse a healthy server	2026-12-06T01:20:28Z
+7beef53a1bffbf7a2087e69c6d27cadd8d32bd27	0b2da73c6be81dc8446c7d3ae9aeae02aab7dbca	modal_sft: --warmup-ratio sets warmup_steps (Halo has no warmup_ratio field)	2026-12-06T03:14:32Z
+dc73cbf931f02bb9d475521ce94445259720d6b3	c4ea7f24f9283fc1e8b11cc048a9c99263e3689f	modal_sft: --init-adapter for --trainer sft (sft_warm.py warm-starts the LoRA)	2026-12-06T04:45:11Z
+bc7969b77356dd7107c52fd07aeccfac94c5bfe1	8f8fad4d3ff5bb802aa7fff307a0375df350e275	WF-2a: Kimi SFT fails the SFT gate twice; WF-2 killed	2026-12-06T06:00:20Z
+43e6ea2bd5c76521b0062d19343fa85b270f5ae5	cc24e0d9a1287f5021b803ca7bd802836d779116	WF-2a retry note: no SFT pipeline bug; Kimi turns corrupt the student	2026-12-06T06:03:04Z
+cde3efe2892f09ffb89775885e8849f1bc11f453	b5aa31a0cd7ffebfb796404195c5deebcbddb801	WF-1R trained: offline GRPO from WF-1 on 146 mixed groups of 1,440 fresh episodes (Modal $5.80, 85 steps)	2026-12-06T06:10:23Z
+91d39dd01753ec1a8152e2363abcb47a4f9f67f9	0a29b5022b5458a33dbb5e86cb79417533516ffd	WF-1R on H rows 0-74 (seed 0, Modal $2.62; rows 75-149 cut by the budget): success 0.480 vs WF-1 0.427 on the same rows	2026-12-06T06:40:11Z
+b673d75f566c43a4c2e5c75e76086c7a64e7a975	e50ad65eb6862bbba760589904b4ea8a1902ce00	H-75-149.jsonl: rows 75-149 of the committed H (lines 76-150), to rerun only WF-1R's cut second H chunk	2026-12-06T06:40:25Z
+f8e8330d6affad48c0176fdaee37f404db7c1dfb	5daa6fc524c4626dfc6270a1e16c910ac9d6ab47	WF-1R on full H (150 rows, seed 0): success 0.467 vs WF-1 0.460, fails the 0.540 bar; dev not run	2026-12-06T07:03:55Z
+f25a5c6faac1ec53fc902fec30ff5ffe53c53f03	9b61d168454acf0d8d6e39a03dc26c4bcac7a018	PREREGISTRATION 15.9: every Amendment 4 candidate resolved, none passes; WF-1 is the trained model; freeze moved to now	2026-12-08T03:41:44Z
+3e2ec7e5dd473fece14afaba7eef7245d57a68e1	b98b95f6e670102481d15bfac20f83357b2177f8	PREREGISTRATION 15.10: candidate WF-Async-HF (live GRPO from WF-1 on one HF h200x2 node); freeze back to Dec 11 12:00	2026-12-08T03:44:31Z
+a3418c6d941c4c6486a8c6a8cf4b9fc7a09936e7	c99ab01ee455123f0accb5c30366a8b550ad3e6a	Submission: partner tracks and platforms; WRITEUP.md draft	2026-12-08T03:45:36Z
+fdb057e51ec4463405348ff501134db4ed6f1887	252afa7cb4469215264aa5029c31f14fc4858a5b	WF-Async on one HF Jobs h200x2 node: launcher + in-job script	2026-12-08T03:46:56Z
+1ce34189fb9c03ed1d595e313cf89330304b679b	68c9490ca792d971ade58fdf78ce75f00c71dac1	WF-Async stream rows: seeds 4201, 4202 (160 each, overlap checks passed) + 480-row stream file	2026-12-08T03:47:29Z
+dc0b115417cdd9ca029e06f0fb8787b51eabcd66	4ce5cc3b207c0b696d673e6b54abb2af0ccef663	hfjobs_async: bill the job to Von-Neumann, Brownian token only for the bucket	2026-12-08T03:48:58Z
+c3130183ec1fce0b66b14a632d2aa71f2afa267b	9cd87ac3352ac597488a816fd93018ed5a1433d6	WF-Async HF smoke PASS: 5 updates, 5.53 updates/h, sync verified, no format collapse	2026-12-08T05:11:11Z
+7c966024a62d1052865278ef07cb0ea3dfd1c321	bd200bf9db6d132294b40583dc89e743e7e51a93	eval: use a server on localhost:8000 when no URL is set	2026-12-08T05:33:36Z
+81119968a043fca2a0a6e053dbfcca0e7e7166d9	c2220da8a0441a34afd28bf52822150dea7664e7	eval: wait for localhost:8000 instead of starting a second vLLM	2026-12-08T05:35:23Z
+a7af396e5836f5baa06da114b351e73a625bb38b	64a44f42bc2e14167512cee359bff1921e4cc51a	Test chain driver end-to-end check: base on H (Brev, $5.89), success 0.227 vs WF-1 0.460, 515 episodes/h	2026-12-08T05:42:39Z
+42a86b51d1605602478347065a0cbccd43c9ed05	dcf27143026a4720d3630cd562532eadacc3e5ca	WF-Async HF slice 1: updates 5-13, solve 0.488 vs smoke 0.528 (noise-level), FOOLED 0.055	2026-12-08T07:21:48Z
+75a9ebb0045fada0eeb79617a2a442c019df25aa	29398ab3e9c160603a7d49035eb403b76f571e2a	WF-Async: earlier checkpoint for 15.10 screens = checkpoint-12, chosen on training metrics before any eval	2026-12-08T07:22:13Z
+991d02ccddf0c7a5bedb1a3e385909747f4f33f9	e6aed9be6494c5b094495791c2e63b520418a517	WF-Async (HF, 22 updates) on full H seed 0: success 0.500 vs WF-1 0.460, below the 0.540 bar; no kill	2026-12-08T10:02:23Z
+0a0b5c4ba48a5cd637a182d65fdba8f992b74ab2	a61c4c03ffd28beb1a188b84b3d066033b74a8bd	Prereg 15.11: WF-Async-HF gets one more slice after the H look on checkpoint 22 (disclosed deviation)	2026-12-09T17:22:26Z
+ad54983ad4dc2abbf47f94ac48dab91e6b17b45c	9eba24f9301888ba4b15a78aaa871944c63bf00e	WRITEUP: base vs WF-1 on H, full training story, WF-Async-HF and the 15.11 slot	2026-12-09T17:25:10Z
+3cc7f98aad69a3ca67af792cd907bd298ee6b6cd	fd640c9e6ab99a0895490be2693f98b03c2e156f	WF-Async slice 3 (updates 23-32) on H seed 0: success 0.420, FOOLED 0.145 crosses the 0.129 kill line	2026-12-09T20:01:40Z
+a7c755fd5f0a65afa5434b672730ec7f7c161809	5cce7191236fe7a6b0d33b0927102d179adc7404	Prereg 15.12: WF-Async-HF resolved (0.500, then 0.420 with a FOOLED kill); WF-1 is the trained model; freeze at filing	2026-12-09T20:02:28Z
+afa3b3914e664b94cdeb23901c81344eb0f98d97	a66870d00e9773259e081ce798de260ded75fe49	WRITEUP and notes: WF-Async-HF resolved (ckpt 32 H 0.420), 15.12, six failed candidates	2026-12-09T20:03:44Z
+6ef7bc34146e276f2b8ebbfde5f70cf4a04ee183	fc161afd5d47d351af9af30968b508d76778f025	Test chain look log (header only): no look yet	2026-12-09T20:06:59Z
+b2019e2dca0904ab93a5e2fe8a87f9f844153d67	49af664693e499d5e82eec08eaa3ac449b7b65d9	Test chain analysis script, fixed before any test episode is analysed	2026-12-10T08:20:43Z
+f2ca31951195af2f1c427d444dff41192bea3d1e	453588ae4afde47113b82bffbb429a99b17e6624	HF Jobs launcher for the reserve panel (dry run by default)	2026-12-10T11:50:50Z
+6e906b85e260de3af37cb79049250956f5d5c1f2	c86eb0e1788d642cfd5fa6c2c89c8837e383e709	Prereg 15.13: the reserve and the last T2/F retries move to HF Jobs; filed before any look	2026-12-10T12:49:49Z
+e68ae98d378a3f40a9ed98757ec270fd7fcc73ca	d6a2a2b6afe91a4794c5ebf73caaf0fb04a78c14	Reserve HF launcher: two jobs on the Brev image digests, 150 in flight, joint retry count (15.13)	2026-12-10T12:52:52Z
+6c2cf9b1a58a160674f1e26a2ca6be6bbc821bce	782bf64b4b8ebaa002708b9102cde5b6c10578f2	Reserve HF launcher: name the client role eval-client so hf.go keeps the server	2026-12-10T14:06:27Z
+a0661d8d815b1bef81ebd37a335dc75e37dbac35	ba76ba20ea6be977bd6bc29df599dde10f87f689	Test chain Brev run outputs (testchain-fc161afd5d47-1210-0810)	2026-12-10T14:07:07Z
+cd3b1f6292d1f4ea191b78673861374261f7c20b	4b0ae87a8a7eb6e408343b4bcc4666c73d253e3d	Test chain HF outputs: reserve panel and Brev T2/F leftover retries (15.13)	2026-12-10T15:00:26Z
+16687e94ed8db47f93209f4007f75d8070e3a695	897595a715ed26daf206c99ff6ffa7b37f443953	Test chain analysis: C1 and C3 pass on T2; Panel T success 0.315 vs 0.162 over 3 seeds; looks 1 to 5 logged	2026-12-10T15:01:34Z
+6401a3d8f531f61eb87b472991649cd2a9c37c38	109985f7d352a5a8170f4c3a8b974997505e479c	Fill test results: writeup section 8, manifest result block, SUBMISSION result and wall time, prereg 15.14	2026-12-10T15:04:49Z
+89a42eb279f54299203e2cb70f4f2a722037ee16	055054c09052b1ddabeefef93164853127dda0eb	Clean-room rerun launcher: the judges' commands from a public clone on HF Jobs, no token in the containers	2026-12-13T03:45:15Z
+5998e286556ffaf6ad86769d9e5431ed0b71bcd9	8576ef916de7783cda42aa9f47738497d4d52c84	Writeup and manifest review: costs to ledger, retry evidence, agents, third-party rows, credit wording	2026-12-13T03:46:03Z
+e5d9a0b28e1e067769d15cd88f295fc0b266a201	7fc21b30047f7eebb28b1aba40819c454101017b	Clean-room rerun: logs, look 6, prereg 15.15, timings; final manifest fields; site app snapshot	2026-12-13T05:02:08Z
+6722401f084c900b337b4ce5bb4fefa00cddd96c	a923510f0fbe31055eaea6d83b409bc45633a9e7	run.minutes 90: estimate for Halo's stock image from an empty cache	2026-12-13T05:03:20Z
+6bc66d1395c97a6023c68fb29094b273c4b35ee7	0e1c30df5087dde54b301bdfa5b4d24178fcd216	Site app snapshot at the final text	2026-12-13T05:04:14Z
+1a55668e653d03024577b6c1f4971cbe42182ecd	c852e3d78a5f6192f34f3a90f8c8490cf9693e52	Tip made identical to the public one: neutral identifiers, map notes, plan file removed	2026-12-13T05:13:00Z
+a4dc2dd49c0fd452f3952e132826bf2b1e8fb04f	554735726604f1a23697f3f95d173039fc30d690	Site snapshot on the final tip; render resolves recorded row files inside the checkout	2026-12-13T05:21:30Z
+3a888e8e42359e39f7df984b77977a91cdf88beb	3a33a8b1e5ca3bce4004b16f5e6dd677d2bb5391	Manifest: address of the X post	2026-12-13T05:29:42Z
+f8bc7f9adad80a827dcf79cbdca0b4a51e696770	2056d1a2b979cd4d07489c076c0f086e854231dd	Writeup page: leaderboard ranked by success, before and after block; report wording fixes	2026-12-13T07:24:32Z
+aa5eaff9c17e25d1078c605716a2bafe07f390fb	67657df14714d8215e0ea7ee547099350a4dc158	Writeup page: a short box on why the test is hard	2026-12-13T07:38:30Z
+c30dbf2f1ef3b817b500b40b46d090655af263e0	759a1a7a3630da521a393273174e4f34c8e93c17	Writeup page: Limitations as eight plain points, linked from the top	2026-12-13T07:50:55Z
+f05c7336c0643bf0e2d3911942b7c86af3b86ea9	725053536444bed4718bd211b97e6d711210cd3f	Title as a question: can an AI scientist be trained not to believe a lying instrument?	2026-12-13T09:10:00Z
