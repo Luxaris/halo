@@ -203,6 +203,10 @@ No one, human or agent, saw a test-panel score of base or WF-1 before both model
 looks are logged in `wallfacer/results/test-chain/LOOKS.md`; the analysis script was committed before any result
 file existed (b2019e2d). Selection used only dev and H.
 
+Commit ids cited in this document are from the private working repository. The public history is the same
+commits with personal identifiers removed, and `wallfacer/SHA_MAP.tsv` translates each cited id to its public
+commit.
+
 ## 8. Test results
 
 The registered test chain ran on one Brev H200 on Dec 10 (08:10 to 14:05 UTC), both models served by the same

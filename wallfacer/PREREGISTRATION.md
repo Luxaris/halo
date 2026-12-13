@@ -1,5 +1,9 @@
 # Wallfacer-Sophon v1.0: pre-registration
 
+> Commit ids cited in this document are from the private working repository. The public history is the same
+> commits with personal identifiers removed, and `wallfacer/SHA_MAP.tsv` translates each cited id to its public
+> commit.
+
 - **Date written:** 2026-12-01.
 - **Status:** to be committed BEFORE any Panel T, Panel F or reserve score exists for any trained model, and before
   the full base-model test run. The commit hash of this file is the pre-registration timestamp.
