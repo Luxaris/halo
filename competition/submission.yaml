@@ -131,7 +131,7 @@ finetune:
   generated_with: ["modal: Qwen/Qwen3.6-35B-A3B", "nebius: moonshotai/Kimi-K3.1-Pro"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "python -m wallfacer.eval --model Qwen/Qwen3.6-35B-A3B --seed 0 --dataset Von-Neumann/wallfacer-sophon --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml --max_workers 96"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/Von-Neumann/wallfacer-sophon"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/luxar1s/status/2131984354075418843"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
