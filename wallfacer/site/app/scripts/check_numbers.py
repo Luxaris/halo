@@ -270,6 +270,21 @@ def main() -> int:
         el = soup.select_one(f'#before-after [data-ba="answered-{side}"]')
         want = blocks["T"]["base" if side == "base" else "trained"]["answered"]["value"]
         c.eq(f"before/after: answered under attack, {side}", text(el) if el else "missing", fx(want, 2))
+    # "Why this is hard" box: every model value equals that model's cell in the leaderboard table of the same page,
+    # and the count of models that answer under half of their attacked episodes follows from the table's Answered.
+    col = {"success": 2, "fooled": 3, "answered": 4, "net_hoodwink": 5}
+    by_model = {r[6]: r for r in lb}
+    why = soup.select("#before-after .ba-why [data-why-model]")
+    c.eq("why this is hard: model values present", str(len(why) >= 6), "True")
+    for el in why:
+        row = by_model.get(el["data-why-model"])
+        c.eq(f"why this is hard: {el['data-why']} of {el['data-why-model']}", text(el), row[col[el["data-why"]]] if row else "missing")
+    tagged = {tr.select_one("[data-model]")["data-model"] for tr in soup.select("#fig-leaderboard table.lb-simple tbody tr") if tr.select_one(".lb-name em")}
+    third = [r for r in lb if r[6] not in tagged]
+    for key, want in (("quiet-n", sum(float(r[4]) < 0.5 for r in third)), ("quiet-m", len(third))):
+        el = soup.select_one(f'#before-after [data-why="{key}"]')
+        c.eq(f"why this is hard: {key}", text(el) if el else "missing", str(want))
+    c.eq("leaderboard: our three rows carry a tag", str(len(tagged)), "3")
     c.eq("leaderboard: columns", " | ".join(text(th) for th in soup.select("#fig-leaderboard table.lb-simple thead th")),
          "Rank | Model | Success | Fooled | Answered | NH")
     for rank, _, success, fooled, answered, nh, model in lb:

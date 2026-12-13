@@ -611,3 +611,44 @@
     white-space: nowrap;
   }
 }
+
+/* why the absolute numbers are modest: a short box under the before/after cards */
+.ba-why {
+  margin: 26px 0 0;
+  padding: 20px 24px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #ffffff05;
+}
+.ba-why h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--white);
+}
+.ba-why ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ba-why li {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.ba-why li b {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+.ba-why .model-name {
+  white-space: normal;
+}
+@media (max-width: 860px) {
+  .ba-why ul {
+    grid-template-columns: 1fr;
+  }
+}
