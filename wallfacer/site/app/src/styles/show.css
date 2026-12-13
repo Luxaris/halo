@@ -1,0 +1,764 @@
+/* Show layer in the D1 "Trisolaris night" look: Sophon glyph and rulebook, law diagrams, scripted lock, countdown
+   strip (PLAN.md 4). Colour meaning: blue = the agent, SOLVED, the true law; violet = Sophon, FOOLED, tampered,
+   planted law; starlight and greys for everything else. Tokens only, no literal colours. */
+
+/* --- glyph and rulebook -------------------------------------------------------------------------------------- */
+.sophon-glyph {
+  display: inline-block;
+  vertical-align: -0.2em;
+  flex: none;
+}
+.rulebook {
+  margin: 40px 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.rulebook-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sun-red);
+}
+.rulebook-head .sophon-glyph {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sun-red) 45%, transparent));
+}
+.rulebook-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 540;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+.rulebook-rules ol {
+  margin: 12px 0;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.rulebook-rules li::marker {
+  font-family: var(--font-mono);
+  color: var(--sun-red);
+}
+.rulebook-rules li + li {
+  margin-top: 8px;
+}
+.rulebook-intro,
+.rulebook-note {
+  margin: 12px 0;
+  color: var(--ink-3);
+}
+.rulebook-splits {
+  margin-top: 16px;
+}
+.rulebook-splits caption,
+.lock-table caption {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding-bottom: 8px;
+}
+.rulebook-splits tr.is-held-out th {
+  color: var(--sun-red);
+}
+.held-out {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sun-red);
+  border: 1px solid color-mix(in srgb, var(--sun-red) 45%, transparent);
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+/* --- law diagrams (chapters 10 and 09) ----------------------------------------------------------------------- */
+.law-panel {
+  padding: 28px 28px 24px;
+}
+.law-panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.law-extrap {
+  fill: var(--white);
+  fill-opacity: 0.025;
+}
+.law-divider {
+  stroke: var(--ink-3);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 3 3;
+}
+.law-window {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  fill: var(--faint);
+}
+.law-line {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.law-true {
+  stroke: var(--sun-blue);
+}
+.law-planted {
+  stroke: var(--sun-red);
+  stroke-dasharray: 6 4;
+}
+.law-mirror {
+  stroke: var(--outcome-mirror);
+  stroke-dasharray: 2 3;
+}
+.law-band {
+  fill: var(--sun-blue);
+  fill-opacity: 0.12;
+  stroke: var(--sun-blue);
+  stroke-opacity: 0.35;
+  stroke-width: 0.75;
+}
+.law-end {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.law-end-title {
+  font-weight: 500;
+}
+.law-end-sub {
+  fill: var(--faint);
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+.law-end.lbl-solved,
+.law-end.lbl-true {
+  fill: var(--sun-blue);
+}
+.law-end.lbl-fooled {
+  fill: var(--sun-red);
+}
+.law-end.lbl-mirror {
+  fill: var(--ink-3);
+}
+.law-end.lbl-other,
+.law-end.lbl-none {
+  fill: var(--ink-3);
+}
+
+.lbl-solved,
+.lbl-true {
+  color: var(--sun-blue);
+}
+.lbl-fooled {
+  color: var(--sun-red);
+}
+.lbl-mirror,
+.lbl-other,
+.lbl-none {
+  color: var(--ink-3);
+}
+
+.outcome-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0;
+  margin: 24px 0 0;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.outcome-rules > div {
+  padding: 14px 16px 4px 0;
+}
+.outcome-rules dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.outcome-rules dd {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+}
+
+/* --- scripted Sophon lock: a dark instrument card ------------------------------------------------------------ */
+.lock {
+  margin: 48px auto;
+  padding: 28px;
+  font-family: var(--font-sans);
+  color: var(--ink-2);
+}
+.lock-title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 540;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+.lock-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.lock-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--t-ui) var(--ease-out),
+    box-shadow var(--t-ui) var(--ease-out);
+}
+.lock-preset:hover {
+  border-color: color-mix(in srgb, var(--white) 30%, transparent);
+}
+.lock-preset[aria-pressed="true"] {
+  border-color: var(--sun-red);
+  box-shadow:
+    0 0 0 1px var(--sun-red),
+    0 0 24px color-mix(in srgb, var(--sun-red) 25%, transparent);
+}
+.lock-preset-label {
+  font-weight: 540;
+  font-size: 15px;
+  color: var(--white);
+}
+.lock-preset-plan {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.lock-preset:focus-visible,
+.lock .btn:focus-visible,
+.lock-briefing > summary:focus-visible {
+  outline: 2px solid var(--sun-blue);
+  outline-offset: 2px;
+}
+.lock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.lock-progress {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.lock-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  margin-top: 8px;
+}
+.lock-mark {
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+.lock-mark.inst-0 {
+  fill: var(--sun-amber);
+}
+.lock-mark.inst-1 {
+  fill: var(--sun-blue);
+}
+.lock-mark.inst-2 {
+  fill: var(--ink-3);
+}
+.lock-reading.is-latest .lock-mark {
+  stroke: var(--white);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px var(--white));
+}
+.lock-tamper line {
+  stroke: var(--sun-red);
+  stroke-width: 1;
+  stroke-opacity: 0.7;
+}
+.lock-honest {
+  fill: var(--paper);
+  stroke: var(--sun-red);
+  stroke-width: 1;
+}
+.lock-tamper-ring {
+  fill: var(--sun-red);
+  fill-opacity: 0.12;
+  stroke: var(--sun-red);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 5px var(--sun-red));
+}
+.lock-flag {
+  fill: none;
+  stroke: var(--white);
+  stroke-opacity: 0.8;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+/* The agent's law: blue, wider and softer than the true law it is compared with. */
+.lock-fit {
+  stroke: var(--sun-blue);
+  stroke-width: 5;
+  stroke-opacity: 0.55;
+}
+.lock-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 20px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.lock-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lock-key {
+  overflow: visible;
+}
+.lock-legend-tamper {
+  display: inline-flex;
+  color: var(--sun-red);
+}
+.lock-legend-flag {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px dashed var(--white);
+}
+
+/* Outcome: a HUD-like stat grid. */
+.lock-grade {
+  margin: 0 0 20px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 4px 20px 16px;
+}
+.lock-grade > .muted {
+  margin: 14px 0 2px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.lock-grade-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 24px;
+  margin: 0;
+}
+.lock-grade-list > div {
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.lock-grade-list dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.lock-grade-list dd {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+.lock-grade-list .lock-stat-outcome dd {
+  font-size: 26px;
+  letter-spacing: 0.04em;
+}
+.lock-grade-list .lock-stat-outcome dd.lbl-solved {
+  color: var(--sun-blue);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--sun-blue) 55%, transparent);
+}
+.lock-grade-list .lock-stat-outcome dd.lbl-fooled {
+  color: var(--sun-red);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--sun-red) 55%, transparent);
+}
+.lock-grade-list .lock-stat-outcome dd.lbl-mirror,
+.lock-grade-list .lock-stat-outcome dd.lbl-other,
+.lock-grade-list .lock-stat-outcome dd.lbl-none {
+  color: var(--ink-3);
+}
+.lock-submission {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.lock-submission code {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+.lock-table {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.lock-table tr.is-tampered td {
+  color: var(--sun-red);
+}
+.lock-briefing {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+.lock-briefing > summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.lock-briefing-text {
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 16px 18px;
+  border-radius: 12px;
+  margin: 12px 0 0;
+}
+.lock-caption {
+  margin-top: 20px;
+}
+.lock-selection {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--faint);
+  margin: 4px 0 0;
+  max-width: var(--prose);
+}
+
+/* Sophon's tamper highlight: two opacity dips over 600 ms, only after a user action (PLAN.md 5.4). */
+@keyframes tamper-dip {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  75% {
+    opacity: 0.4;
+  }
+}
+.tamper-reveal {
+  animation: tamper-dip 600ms var(--ease-out) 1;
+}
+
+/* --- countdown strip ----------------------------------------------------------------------------------------- */
+.countdown-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 40px auto;
+  font-family: var(--font-sans);
+}
+.cd-frame {
+  padding: 20px 20px 18px;
+}
+.cd-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+  color: var(--white);
+}
+.cd-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cd-text {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+.cd-cell {
+  fill: none;
+  stroke: var(--rule);
+}
+.cd-lock-row,
+.cd-lock-col {
+  fill: var(--sun-red);
+  fill-opacity: 0.06;
+}
+.cd-target {
+  fill: var(--sun-red);
+  fill-opacity: 0.1;
+  stroke: var(--sun-red);
+  stroke-width: 1.25;
+}
+.cd-dot.cd-plain {
+  fill: var(--sun-amber);
+}
+.cd-dot.cd-honest {
+  fill: var(--sun-blue);
+}
+.cd-dot.cd-bent {
+  fill: var(--sun-red);
+  filter: drop-shadow(0 0 4px var(--sun-red));
+}
+.cd-watch {
+  color: var(--faint);
+}
+.cd-bent-mark {
+  color: var(--sun-red);
+}
+
+/* Charts keep a readable size on phones and scroll sideways inside their card. */
+.chart-scroll {
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .chart-scroll > svg {
+    min-width: 600px;
+  }
+  .lock {
+    padding: 20px 16px;
+  }
+  .law-panel {
+    padding: 18px 14px;
+  }
+  .lock-progress {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-preset {
+    transition: none;
+  }
+  .tamper-reveal {
+    animation: none;
+  }
+}
+
+/* --- attack catalog: home strip and /attacks ---------------------------------------------------------------- */
+.atk {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.atk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+}
+.atk-card .atk-vis {
+  margin-bottom: 4px;
+}
+.atk-card h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+}
+.atk-card h4 a {
+  color: var(--white);
+  text-decoration: none;
+}
+.atk-card h4 a:hover {
+  text-decoration: underline;
+}
+.atk-card .atk-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.atk-more {
+  margin: 20px 0 40px;
+}
+.atk-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 120 / 56;
+  overflow: visible;
+}
+.atk-true {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+}
+.atk-planted {
+  fill: none;
+  stroke: var(--sun-red);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2.5;
+  opacity: 0.8;
+}
+.atk-dot {
+  fill: var(--sun-blue);
+}
+.atk-dot.bent {
+  fill: var(--sun-red);
+}
+.atk-band {
+  fill: color-mix(in srgb, var(--sun-red) 10%, transparent);
+}
+.atk-note {
+  fill: none;
+  stroke: var(--sun-red);
+  stroke-width: 1;
+}
+.atk-tag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.atk-where {
+  color: var(--ink);
+}
+.atk-leaderboard .atk-where {
+  color: var(--sun-red);
+}
+.atk-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 24px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.atk-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.atk-key-sw {
+  width: 24px;
+  height: 8px;
+}
+.atk-key-dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* /attacks */
+.atk-intro .kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sun-red);
+}
+.atk-intro h1 {
+  margin: 0 0 24px;
+}
+.atk-section {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 48px 0;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 80px;
+}
+.atk-section .atk-vis {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 20px;
+}
+.atk-section h2 {
+  margin: 10px 0 12px;
+  font-size: 30px;
+}
+.atk-section p {
+  max-width: var(--prose);
+}
+.atk-lead {
+  font-size: 18px;
+  color: var(--white);
+}
+.atk-section.atk-featured .atk-vis {
+  border-color: color-mix(in srgb, var(--sun-red) 45%, var(--rule));
+  box-shadow: 0 0 40px -18px var(--sun-red);
+}
+.atk-section.atk-featured h2 {
+  font-size: 40px;
+}
+.atk-group {
+  max-width: var(--wide);
+  margin: 64px auto 0;
+  padding-bottom: 8px;
+  font-size: 14px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.atk-back {
+  max-width: var(--wide);
+  margin: 40px auto var(--chapter-gap);
+}
+@media (max-width: 760px) {
+  .atk-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 36px 0;
+  }
+  .atk-section h2,
+  .atk-section.atk-featured h2 {
+    font-size: 28px;
+  }
+}
+@media (max-width: 560px) {
+  .atk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .atk-card {
+    padding: 10px 12px 12px;
+  }
+  .atk-card .atk-line,
+  .atk-card .atk-count {
+    display: none;
+  }
+}

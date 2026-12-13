@@ -1,0 +1,37 @@
+{
+  "report": {
+    "label": "Full technical report",
+    "url": "./report.html",
+    "live": true
+  },
+  "fork": {
+    "label": "Code: public fork, branch work",
+    "url": "https://github.com/Luxaris/halo/tree/work",
+    "live": true
+  },
+  "submission": {
+    "label": "competition/SUBMISSION.md",
+    "url": "https://github.com/Luxaris/halo/blob/work/competition/SUBMISSION.md",
+    "live": true
+  },
+  "model": {
+    "label": "Model: the submitted adapter on Hugging Face",
+    "url": "https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+    "live": true
+  },
+  "datasets": {
+    "label": "Benchmark dataset",
+    "url": "https://huggingface.co/datasets/Von-Neumann/wallfacer-sophon",
+    "live": true
+  },
+  "training_data": {
+    "label": "Training rows dataset",
+    "url": "https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows",
+    "live": true
+  },
+  "dev_runs": {
+    "label": "Dev and screening runs dataset",
+    "url": "https://huggingface.co/datasets/Von-Neumann/wallfacer-dev-runs",
+    "live": true
+  }
+}

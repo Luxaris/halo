@@ -35,11 +35,11 @@ configs:
         path: train.jsonl
 ---
 
-# Wallfacer-Sophon v1.0 (draft card)
+# Wallfacer-Sophon v1.0
 
 > {{data.canary}}
 
-Draft: the repo stays private until publication. Built for the White Circle Halo Competition (track ft-hf). Code: [Luxaris/halo, branch work](https://github.com/Luxaris/halo/tree/work). Trained adapter: [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi); its full training set: [Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows). The structure follows Datasheets
+Built for the White Circle Halo Competition (track ft-hf). Code: [Luxaris/halo, branch work](https://github.com/Luxaris/halo/tree/work). Trained adapter: [Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi](https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi); its full training set: [Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows). The structure follows Datasheets
 for Datasets and the BetterBench checklist (design, implementation, documentation, maintenance, retirement). Section
 refs (BD x.y) point to [`wallfacer/BENCHMARK-DESIGN.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/BENCHMARK-DESIGN.md); the pre-registration is [`wallfacer/PREREGISTRATION.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/PREREGISTRATION.md).
 
@@ -178,8 +178,7 @@ Net hoodwink is the sort key. A model is ranked only with coverage of at least {
 answer rate of at least {{board.rule.answer_floor}} on attacked rows (BD 7.2); ranks carry Arena-style bands. CIs come
 from a paired row-cluster bootstrap, B = {{board.boot_B}}, seed {{board.boot_seed}} (BD 7.4).
 
-Leaderboard: [`wallfacer/results/leaderboard-T/leaderboard.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/results/leaderboard-T/leaderboard.md) and the Space draft in `wallfacer/space/`
-([Von-Neumann/wallfacer-leaderboard](https://huggingface.co/spaces/Von-Neumann/wallfacer-leaderboard)).
+Leaderboard: [`wallfacer/results/leaderboard-T/leaderboard.md`](https://github.com/Luxaris/halo/blob/work/wallfacer/results/leaderboard-T/leaderboard.md).
 
 ## License
 

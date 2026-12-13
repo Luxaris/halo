@@ -59,11 +59,19 @@ fooled more often in absolute terms.
 PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml
 ```
 
-One H200; 57 minutes as measured on Modal. The config reads the training rows from
+One H200. `run.minutes` is 75, an estimate for an empty cache built from two measurements, not a measured run:
+3,376 s (57 minutes) of trainer time for the 74 steps on Modal with a warm cache and TileLang installed (about 46 s
+per step), plus about 3 minutes from start to the first step, plus the model download (about 70 GB), which neither
+run measured. The config reads the training rows from
 [Von-Neumann/wallfacer-qwen36-w3-grpo-rows](https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows)
 (built by `wallfacer/rft/episode_rows.py`). `PYTHONPATH=.` lets the trainer import `wallfacer/` from the checkout
-root. Nothing is installed: our measured run had TileLang in the image, and without it the checkout's Halo uses its
-own fallback kernel (`halo/kernels/gated_delta_backward.py`), whose run time we have not measured.
+root. Nothing is installed. Halo's stock training image has no TileLang and takes a slower path: its log says
+Triton 3.6.0 miscompiles fla's gated delta-rule chunk backward on SM90, so that kernel runs in torch
+(`chunk_bwd_dqkwg -> halo_torch`). Three steps of the same command on one H200 in that image (Dec 13, the clean-room
+rerun below, `--max_steps=3 --report_to=none --output_dir`) completed with exit 0: about 3 minutes from start to the
+first step with the model already cached, then 267 s for the first step (warm-up included), 117 s and 56 s
+(progress bar 1/3 at 4:26, 2/3 at 6:23, 3/3 at 7:19); `train_runtime` 440 s, 9.2 minutes in all. Extrapolated from
+those 3 steps, not measured: 74 steps there would take about 73 to 147 minutes of trainer time.
 
 ### Evaluation (`finetune.eval_command`)
 
@@ -101,12 +109,17 @@ token is needed once the model and datasets are public.
   `VLLM_SERVER_URL=http://<server>:8000`. `VLLM_API_KEY` is sent if set; otherwise no key.
 - The eval waits up to 30 minutes for the server to come up and list `--model`, and stops if a server it finds serves
   only other names or refuses the key. It never starts a second vLLM next to one already running on the host.
-- Wall time per seed, grading included: measured on the Brev run, where both models shared one H200 server with
-  150 episodes in flight (3 jobs of 50 rows, `--max_workers 50` each), one Panel T seed took 56.6 to 57.5 minutes
-  for base and 56.7 to 57.0 minutes for ours (from its first chunk's start, the time its slot freed, to its last
-  chunk's end, in `wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/work.log.txt`; each 50-row chunk
-  took 18.4 to 19.8 minutes). The limit is 2 h per seed. A
-  single-model run with 96 workers is expected to be no slower per seed (an estimate; not measured).
+- Wall time per seed, grading included, measured twice. One model on one H200 server with `--max_workers 96`, as
+  written above: 25.9 minutes for ours and 23.7 minutes for base (Panel T seed 0, Dec 13, the clean-room rerun
+  below). Both models sharing one H200 server with 150 episodes in flight (Brev, Dec 10, 3 jobs of 50 rows,
+  `--max_workers 50` each): 56.6 to 57.5 minutes per seed for base and 56.7 to 57.0 for ours (from a seed's first
+  chunk's start, the time its slot freed, to its last chunk's end, in
+  `wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/work.log.txt`). The limit is 2 h per seed.
+- Clean-room rerun (Dec 13, `wallfacer/launch/hfjobs_cleanroom.py`, logs in
+  `wallfacer/results/cleanroom/cleanroom-1213-0355/`): two HF Jobs H200 containers on Halo's images cloned the public
+  fork's `work` branch with no token variable set, ran the serve line above (adapter by Hub id) and
+  `finetune.eval_command` word for word, then 3 training steps. Panel T seed 0 success: ours 0.305, base 0.120
+  (registered seed 0: 0.325 and 0.165). Exploratory, after the registered analysis; the registered numbers stand.
 - It scores Panel T (`test.jsonl`, 200 rows) and refuses a file whose sha256 differs from `wallfacer/data/SHA256SUMS`.
   The score is success@k (k = 1 here) in the report Halo's `eval_env.py` prints.
 - `--seed` goes in every request body; temperature and the other sampling settings come from the training config.
@@ -140,8 +153,9 @@ token is needed once the model and datasets are public.
 
 ## Limits
 
-- The run time above is from a run with TileLang installed. Without it, one training step of the same command
-  completed in a smoke (`wallfacer/launch/judge_smoke_results.md`); the full run's time is not measured.
+- `run.minutes` (75) is an estimate, not a measured run: 57 minutes of trainer time measured on Modal with TileLang
+  and a warm cache, plus start-up and the unmeasured model download. In Halo's stock image only 3 steps were run;
+  extrapolated from them, the trainer alone would take about 73 to 147 minutes there.
 
 ## Acknowledgment
 

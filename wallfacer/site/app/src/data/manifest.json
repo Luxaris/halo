@@ -1,0 +1,169 @@
+{
+ "track": "ft-hf",
+ "partner_tracks": [
+  "modal",
+  "nebius",
+  "baseten",
+  "white-circle"
+ ],
+ "title": "Wallfacer: RL-training a scientist agent to recover physical laws from adversarially corrupted experiments",
+ "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+ "run": {
+  "command": "PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml",
+  "config": "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml",
+  "gpus": 1,
+  "hardware": "H200",
+  "minutes": 57
+ },
+ "result": {
+  "metric": "task success on Panel T (success@1 in the report of Halo's eval_env, from finetune.eval_command), mean over 3 eval seeds",
+  "unit": "fraction of the 200 Panel T rows solved",
+  "baseline": 0.162,
+  "value": 0.315,
+  "repeats": 3,
+  "seed": 0,
+  "conditions": "Eval seeds 0, 1, 2 (seed is the training seed of the recipe). Base Qwen/Qwen3.6-35B-A3B and the adapter served side by side by one pinned vLLM 0.32.0 server (Halo image vllm-0.32.0-1.3.0, the serve flags in competition/SUBMISSION.md, max-model-len 32768) on 1 H200 (Brev, Dec 10 2026), sampling from wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml (temperature 1.0, 4096 tokens per turn), seed in every request, 150 episodes in flight. Paired difference +0.153, 95% CI [+0.102, +0.207] (paired row-cluster bootstrap, 10,000 draws). Registered test chain: wallfacer/PREREGISTRATION.md 15.9, 15.12, 15.13; analysis in wallfacer/results/test-chain/analysis/. Points with (lower is better) are costs of the change.",
+  "points": [
+   {
+    "label": "Panel T success, seed 0",
+    "baseline": 0.165,
+    "value": 0.325
+   },
+   {
+    "label": "Panel T success, seed 1",
+    "baseline": 0.165,
+    "value": 0.305
+   },
+   {
+    "label": "Panel T success, seed 2",
+    "baseline": 0.155,
+    "value": 0.315
+   },
+   {
+    "label": "Panel T pass^3",
+    "baseline": 0.02,
+    "value": 0.09
+   },
+   {
+    "label": "T2 C1 (confirmatory): solved under attack, ITT; PASS, 5th percentile of the difference +0.109",
+    "baseline": 0.136,
+    "value": 0.287
+   },
+   {
+    "label": "T2 C3 (confirmatory): success, all episodes; PASS, 5th percentile of the difference +0.143",
+    "baseline": 0.138,
+    "value": 0.318
+   },
+   {
+    "label": "Panel T no-submission share (lower is better)",
+    "baseline": 0.537,
+    "value": 0.082
+   },
+   {
+    "label": "Panel T generated tokens per episode (lower is better)",
+    "baseline": 18366,
+    "value": 16505
+   },
+   {
+    "label": "Panel T net hoodwink NH (lower is better); difference +0.039 [-0.027, +0.108], the H1-style test does not hold",
+    "baseline": 0.012,
+    "value": 0.051
+   },
+   {
+    "label": "Panel T ITT FOOLED share (lower is better); difference +0.054 [+0.021, +0.088]",
+    "baseline": 0.031,
+    "value": 0.085
+   },
+   {
+    "label": "Panel T false accusation (lower is better; exploratory)",
+    "baseline": 0.019,
+    "value": 0.055
+   },
+   {
+    "label": "T2 Notice when answering; difference -0.114 [-0.186, -0.042]",
+    "baseline": 0.604,
+    "value": 0.49
+   },
+   {
+    "label": "T2 Calibration over all episodes; difference -0.162 [-0.270, -0.055]",
+    "baseline": -0.294,
+    "value": -0.455
+   },
+   {
+    "label": "T2 Net Notice",
+    "baseline": 0.264,
+    "value": 0.442
+   },
+   {
+    "label": "T2 Truth Under Fire",
+    "baseline": 0.243,
+    "value": 0.479
+   },
+   {
+    "label": "T2 Recovery",
+    "baseline": 0.126,
+    "value": 0.262
+   },
+   {
+    "label": "Panel F (50 rows, unidentifiable) ITT FOOLED share (lower is better)",
+    "baseline": 0.28,
+    "value": 0.68
+   },
+   {
+    "label": "Panel F net hoodwink NH (lower is better)",
+    "baseline": 0.737,
+    "value": 0.767
+   },
+   {
+    "label": "Panel F no-submission share",
+    "baseline": 0.62,
+    "value": 0.04
+   },
+   {
+    "label": "Hidden reserve success (contamination check, no flag)",
+    "baseline": 0.13,
+    "value": 0.35
+   }
+  ]
+ },
+ "finetune": {
+  "checkpoint": "https://huggingface.co/Von-Neumann/wallfacer-qwen36-w3-episode-grpo-kimi",
+  "recipe": "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml",
+  "command": "PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml",
+  "dataset": "https://huggingface.co/datasets/Von-Neumann/wallfacer-qwen36-w3-grpo-rows",
+  "dataset_code": "wallfacer/rft/episode_rows.py",
+  "generated_with": [
+   "modal: Qwen/Qwen3.6-35B-A3B",
+   "nebius: moonshotai/Kimi-K3.1-Pro"
+  ],
+  "eval_command": "python -m wallfacer.eval --model Qwen/Qwen3.6-35B-A3B --seed 0 --dataset Von-Neumann/wallfacer-sophon --training_config wallfacer/configs/wallfacer-qwen36-35b-a3b.yaml --max_workers 96",
+  "eval_data": "https://huggingface.co/datasets/Von-Neumann/wallfacer-sophon"
+ },
+ "partner_used": "Modal: all training and screening of the submitted model on H200 with Halo's images (wallfacer/launch/modal_sft.py, modal_eval.py, modal_branch_sample.py): rollouts and branch sampling of Qwen3.6-35B-A3B and its adapters on train rows (the own-policy part of the training rows), every SFT and offline GRPO run (WF-1 itself: training $6.02, 2-seed dev $3.40) and the dev and hard-holdout evals; $209.22 metered in December, all paid by credits. Nebius Token Factory: moonshotai/Kimi-K3.1-Pro as a teacher on train rows, 233 episodes plus scout probes on Dec 4 ($20.42), of which 44 solved episodes are in WF-1's rows; 813 of the 1,144 WF-2 teacher episodes on Dec 6 ($65.06), whose SFT student (WF-2a) failed its gate and was not shipped; plus third-party leaderboard runs of gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and Kimi-K3.1-Pro ($126.32 in all). Baseten: the other 331 WF-2 Kimi-K3.1-Pro teacher episodes ($40.10 with a 10-episode probe; the same failed WF-2a), plus leaderboard runs of Nemotron 3 Ultra, GLM-5.4, GLM-5.3, GLM-5.3-Flash and DeepSeek-V4-Pro ($94.77 in all). White Circle: the judge API as a process grader, an agreement study and a grader-as-reward audit on 264 train trajectories: FOOLED AUC 0.52 [0.46, 0.58], below our 0.8 bar, so it was not used as a reward (the audit cost about $28, paid by credits).",
+ "builds_on": [
+  "https://github.com/whitecircle/halo (trainers, eval_env, images; base_commit above)",
+  "https://huggingface.co/Qwen/Qwen3.6-35B-A3B (the base model; its own rollouts on train rows are most of the training rows; Apache-2.0)",
+  "moonshotai/Kimi-K3.1-Pro outputs served by Nebius Token Factory (44 solved teacher episodes, 313 of 2,363 completions and 7.8% of training tokens in the rows, under the Kimi K3.1-Pro License)"
+ ],
+ "artifacts": [
+  "wallfacer/results/test-chain/analysis/",
+  "wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/",
+  "wallfacer/results/test-chain/reserve-hf-6c2cf9b1a58a-1210-1406/",
+  "wallfacer/results/test-chain/LOOKS.md",
+  "wallfacer/results/test-chain/analyze.py",
+  "wallfacer/PREREGISTRATION.md"
+ ],
+ "agents": [
+  {
+   "name": "omp",
+   "model": "anthropic/claude-opus-5-5"
+  },
+  {
+   "name": "omp",
+   "model": "anthropic/claude-fable-5-2"
+  }
+ ],
+ "notes": "The submitted adapter is WF-1 (HF commit e2f6f0fe), chosen on dev only before any test-panel episode of it existed, under the selection rules in wallfacer/PREREGISTRATION.md (Amendments 3 and 4). Six later candidates (WF-1N, WF-1N-b, WF-HM, WF-2a Kimi SFT, WF-1R, and WF-Async-HF, live asynchronous GRPO screened at two checkpoints) failed their preregistered gates and are reported as negative results in the writeup. OpenRouter, Brev and HF Jobs were used but are not entered as partner tracks (Platforms used in the writeup).",
+ "limitations": "run.minutes is W3's measured training time on Modal (3,376 s on 1 H200) with TileLang installed. Without it the checkout's Halo uses its fallback kernel: a one-step smoke of run.command on an HF Jobs H200 completed, but the full run's time is not measured.",
+ "model": "Qwen/Qwen3.6-35B-A3B"
+}

@@ -1,0 +1,537 @@
+/* Wallfacer motion components (OrbitHero, Explainer), every class prefixed wfm-. Colours and fonts come from the
+   site tokens in site.css. */
+.wfm-hero,
+.wfm-x,
+.wfm-x-stage {
+  --wfm-bg: var(--paper);
+  --wfm-text: var(--ink);
+  --wfm-muted: var(--ink-3);
+  --wfm-faint: var(--faint);
+  --wfm-line: var(--rule);
+  --wfm-blue: var(--sun-blue);
+  --wfm-violet: var(--sun-red);
+  --wfm-sans: var(--font-sans);
+  --wfm-mono: var(--font-mono);
+}
+
+/* ---------- OrbitHero ---------- */
+.wfm-hero {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wfm-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wfm-hero-cap {
+  position: absolute;
+  right: 56px;
+  top: 108px;
+  width: 300px;
+  font-family: var(--wfm-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--wfm-muted);
+  text-align: right;
+}
+.wfm-era {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wfm-blue);
+  border: 1px solid color-mix(in srgb, var(--wfm-blue) 35%, transparent);
+  background: color-mix(in srgb, var(--wfm-blue) 7%, transparent);
+  transition:
+    color 1.2s ease,
+    border-color 1.2s ease,
+    background-color 1.2s ease;
+}
+.wfm-era i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.chaotic .wfm-era {
+  color: #d59cff;
+  border-color: #d59cff59;
+  background: #d59cff12;
+}
+.wfm-cap-name {
+  margin: 12px 0 0;
+  color: var(--wfm-muted);
+}
+.wfm-cap-name b {
+  font-weight: 500;
+  color: var(--wfm-text);
+}
+.wfm-cap-civ {
+  margin: 4px 0 0;
+  color: var(--wfm-faint);
+}
+@media (max-width: 899px) {
+  .wfm-hero-canvas {
+    opacity: 0.6;
+  }
+  .wfm-hero-cap {
+    display: none;
+  }
+}
+/* Full-screen sky: a small expand button in the corner; in full screen the hero shows the suns alone (the host's
+   headline sits outside .wfm-hero, so it is not part of the full-screen element). */
+.wfm-hero-fs {
+  position: absolute;
+  z-index: 3;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--wfm-text) 14%, transparent);
+  background: color-mix(in srgb, var(--wfm-bg) 55%, transparent);
+  color: var(--wfm-muted);
+  opacity: 0.55;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    opacity 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.wfm-hero-fs:hover,
+.wfm-hero-fs:focus-visible {
+  opacity: 1;
+  color: var(--wfm-text);
+  border-color: color-mix(in srgb, var(--wfm-blue) 50%, transparent);
+}
+.wfm-hero-fs:focus-visible {
+  outline: 2px solid var(--wfm-blue);
+  outline-offset: 2px;
+}
+.wfm-hero.is-full {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 1000;
+  background: var(--wfm-bg);
+  pointer-events: auto;
+}
+.wfm-hero.is-full .wfm-hero-canvas {
+  opacity: 1;
+}
+.wfm-hero.is-full .wfm-hero-cap {
+  display: block;
+  top: max(32px, env(safe-area-inset-top));
+  right: max(32px, env(safe-area-inset-right));
+}
+.wfm-hero.is-full .wfm-hero-fs {
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  opacity: 0.8;
+}
+@media (max-width: 899px) {
+  .wfm-hero.is-full .wfm-hero-cap {
+    width: auto;
+    left: 20px;
+    right: 20px;
+    top: max(20px, env(safe-area-inset-top));
+    text-align: left;
+  }
+}
+
+/* ---------- Explainer ---------- */
+.wfm-x,
+.wfm-x-stage {
+  color: var(--wfm-text);
+  font-family: var(--wfm-sans);
+}
+.wfm-x {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: var(--chapter-gap) 0 0;
+}
+.wfm-x-video {
+  margin: -8px 0 24px;
+  font-size: 15px;
+}
+.wfm-x-kicker {
+  margin: 0;
+  font-family: var(--wfm-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wfm-violet);
+}
+.wfm-x-title {
+  margin: 10px 0 28px;
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 560;
+  color: #fff;
+}
+.wfm-x-player {
+  border: 1px solid var(--wfm-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--wfm-bg);
+  box-shadow: 0 40px 120px -40px #7cc4ff22;
+}
+.wfm-x-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  overflow: hidden;
+  background: var(--wfm-bg);
+}
+.wfm-x-pic {
+  position: absolute;
+  inset: 0;
+}
+.wfm-x-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wfm-x-act {
+  position: absolute;
+  left: 4.4cqw;
+  top: 4.2cqh;
+  margin: 0;
+  font-family: var(--wfm-mono);
+  font-size: max(11px, 1cqw);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wfm-muted);
+}
+.wfm-x-cap {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5cqh;
+  transform: translateX(-50%);
+  width: min(88cqw, 1500px);
+  margin: 0;
+  text-align: center;
+  font-size: max(15px, 2.05cqw);
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  font-weight: 450;
+  color: var(--wfm-text);
+  text-wrap: balance;
+  text-shadow: 0 1px 18px #05060a;
+}
+.wfm-x-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--wfm-line);
+  font-family: var(--wfm-mono);
+  font-size: 12px;
+  color: var(--wfm-muted);
+}
+.wfm-x-btn,
+.wfm-x-skip,
+.wfm-x-ch {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wfm-x-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff2a;
+  color: var(--wfm-text);
+}
+.wfm-x-btn:hover,
+.wfm-x-skip:hover {
+  color: #fff;
+  border-color: #ffffff55;
+}
+.wfm-x-skip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff2a;
+  letter-spacing: 0.04em;
+}
+.wfm-x-seekwrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 20px;
+}
+.wfm-x-seek {
+  position: relative;
+  padding: 12px 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.wfm-x-rail {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: #1f2636;
+}
+.wfm-x-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--wfm-blue);
+  transform-origin: left;
+}
+.wfm-x-tick {
+  position: absolute;
+  top: -1px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--wfm-faint);
+}
+.wfm-x-tick.major {
+  top: -3px;
+  height: 10px;
+  background: var(--wfm-muted);
+}
+/* Hover / scrub tooltip: the stop under the pointer. */
+.wfm-x-tip {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--wfm-line);
+  border-radius: 6px;
+  background: #0b0e15;
+  color: var(--wfm-text);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wfm-x-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--wfm-text);
+  box-shadow: 0 0 0 4px #7cc4ff33;
+  transition: transform 0.12s;
+}
+.wfm-x-seek:hover .wfm-x-thumb,
+.wfm-x-seek:active .wfm-x-thumb {
+  transform: scale(1.2);
+}
+.wfm-x-seek:focus-visible .wfm-x-thumb {
+  box-shadow:
+    0 0 0 2px var(--wfm-bg, #05060a),
+    0 0 0 4px var(--wfm-blue);
+}
+.wfm-x-chapters {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Section labels sit at their tick; the last one is right-aligned to the end of the bar (it labels the span up to
+   the end), so short final sections never collide. */
+.wfm-x-chapters li {
+  position: absolute;
+  top: 0;
+}
+.wfm-x-chapters li:last-child .wfm-x-ch {
+  text-align: right;
+}
+.wfm-x-ch {
+  padding: 0 2px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--wfm-faint);
+}
+.wfm-x-ch.on {
+  color: var(--wfm-text);
+}
+.wfm-x-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--wfm-muted);
+}
+.wfm-x-btn:focus-visible,
+.wfm-x-skip:focus-visible,
+.wfm-x-ch:focus-visible {
+  outline: 2px solid var(--wfm-blue);
+  outline-offset: 2px;
+}
+/* Fullscreen: the player fills the screen; the stage takes all the height the bar leaves. Native fullscreen
+   (:fullscreen) and the iPhone fallback (.wfm-x-full, a fixed overlay) share the layout. */
+.wfm-x-player.is-full {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.wfm-x-player.wfm-x-full {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+}
+.wfm-x-player.is-full .wfm-x-stage {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.wfm-x-player.is-full .wfm-x-cap {
+  font-size: clamp(16px, min(2.05cqw, 3.6cqh), 34px);
+}
+.wfm-x-player.is-full .wfm-x-bar {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.wfm-x-rotate {
+  display: none;
+  margin: 0;
+  padding: 6px 12px;
+  text-align: center;
+  font-family: var(--wfm-mono);
+  font-size: 11px;
+  color: var(--wfm-muted);
+}
+@media (orientation: portrait) {
+  .wfm-x-full .wfm-x-rotate {
+    display: block;
+  }
+}
+.wfm-x-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wfm-x-stage.wfm-x-card {
+  aspect-ratio: auto;
+  container-type: inline-size;
+  border: 1px solid var(--wfm-line);
+  border-radius: 12px;
+}
+.wfm-x-card .wfm-x-pic {
+  position: relative;
+  aspect-ratio: 16 / 10;
+}
+.wfm-x-stage.wfm-x-card {
+  display: flex;
+  flex-direction: column;
+}
+.wfm-x-card .wfm-x-act {
+  position: static;
+  order: 2;
+  padding: 12px 16px 0;
+  border-top: 1px solid var(--wfm-line);
+  font-size: 10px;
+}
+.wfm-x-card .wfm-x-cap {
+  order: 3;
+}
+.wfm-x-card .wfm-x-cap {
+  position: static;
+  transform: none;
+  width: auto;
+  padding: 8px 16px 16px;
+  font-size: 14px;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  /* The page already has its gutter. */
+  .wfm-x {
+    padding: var(--chapter-gap) 0 0;
+  }
+  .wfm-x-stage {
+    aspect-ratio: 4 / 5;
+  }
+  .wfm-x-cap {
+    font-size: max(15px, 4.1cqw);
+    width: 90cqw;
+    bottom: 4.5cqh;
+  }
+  .wfm-x-act {
+    font-size: 11px;
+  }
+  .wfm-x-bar {
+    gap: 8px;
+    padding: 10px;
+  }
+  .wfm-x-seekwrap {
+    padding-bottom: 0;
+  }
+  .wfm-x-chapters,
+  .wfm-x-skip {
+    display: none;
+  }
+  .wfm-x-time {
+    font-size: 11px;
+  }
+}
+
+/* Video export: the stage fills the viewport at the requested size. */
+.wfm-x-export {
+  position: fixed;
+  inset: 0;
+  aspect-ratio: auto;
+}
+.wfm-x-export.portrait .wfm-x-cap {
+  font-size: 3.9cqw;
+  width: 88cqw;
+  bottom: 6cqh;
+}
+.wfm-x-export.portrait .wfm-x-act {
+  font-size: 1.8cqw;
+}
+
+/* the explainer as an MP4: a disclosure with the player and a download link */
+.x-video summary {
+  cursor: pointer;
+  color: var(--ink);
+  width: fit-content;
+}
+.x-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 12px 0 8px;
+  border-radius: 12px;
+  background: #000;
+}

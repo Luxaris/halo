@@ -253,7 +253,10 @@ flag for either model (WF-1 success 0.325 vs 0.350 on the reserve, base 0.165 vs
 
 ## Reproduce
 
-Training (`run.command`, 1 H200, 57 minutes):
+Training (`run.command`, 1 H200; 57 minutes of trainer time measured on Modal with TileLang installed, so
+`run.minutes` is set to 75 as an estimate with start-up and the model download; in Halo's stock image, without
+TileLang, a fallback kernel path is slower and 74 steps are extrapolated at about 73 to 147 minutes; details in
+`competition/SUBMISSION.md`):
 
 ```
 PYTHONPATH=. torchrun --nproc_per_node=1 wallfacer/rft/offline_grpo_adv.py wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml
@@ -267,6 +270,14 @@ python -m wallfacer.eval --model Qwen/Qwen3.6-35B-A3B --seed 0 --dataset Von-Neu
 ```
 
 Details, including the sandbox and serving options, are in `competition/SUBMISSION.md`.
+
+**Clean-room rerun (exploratory, Dec 13, after the registered test).** Two HF Jobs H200 containers on Halo's
+images cloned the public fork's `work` branch with no token set, served the adapter by its Hub id with the
+documented serve line and ran `finetune.eval_command` word for word, one model at a time with 96 workers. Panel T
+seed 0, one seed each: WF-1 0.305 in 25.9 minutes, base 0.120 in 23.7 minutes (registered seed 0: 0.325 and
+0.165). Same direction; base is 9 rows of 200 lower than its registered seed 0 on a single seed. The registered
+numbers stand. Three steps of `run.command` then completed in Halo's stock training image (exit 0). Logs:
+`wallfacer/results/cleanroom/cleanroom-1213-0355/`.
 
 ## Platforms used
 
@@ -284,7 +295,8 @@ Partner platforms:
 Other platforms, not entered as partner tracks: Brev (WF-1R rollouts, the first WF-Async smoke and base on H,
 $42.38; the registered test chain, $38.37), HF Jobs (WF-Async-HF, at most $81 for the smoke and 32 updates, an
 upper bound, plus $5.50 on Modal for its two H evals; an H eval that hit its deadline, $6.43; the reserve and 4
-test retries, at most $12.50, an upper bound), OpenRouter (planning review and small probes, $0.95), Mistral's API
+test retries, at most $12.50, an upper bound; the clean-room rerun, about $9.80 from 1.96 job hours at $5 per
+H200 hour, ledger upper bound $20.83), OpenRouter (planning review and small probes, $0.95), Mistral's API
 (leaderboard rows, $29.58), and Claude and ChatGPT subscriptions through their CLIs for the Claude and GPT-6.2
 leaderboard rows. The code was written with the omp coding agent on Claude Opus 5.5 (Anthropic,
 `anthropic/claude-opus-5-5`); from Dec 8 the main session and a few subagents ran on Claude Fable 5.2

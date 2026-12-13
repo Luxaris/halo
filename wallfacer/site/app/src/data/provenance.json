@@ -1,0 +1,136 @@
+{
+ "head": "5998e286556ffaf6ad86769d9e5431ed0b71bcd9",
+ "generated_utc": "2026-12-13T04:03:46Z",
+ "sources": {
+  "board-T.json": {
+   "path": "wallfacer/results/leaderboard-T/leaderboard.json",
+   "sha256": "c80fc4249578467fa7bac543761c3f936c3d923c4b904c5f7203fa107b2ffe59",
+   "clean": true
+  },
+  "board-F.json": {
+   "path": "wallfacer/results/leaderboard-F/leaderboard.json",
+   "sha256": "c0939bfbb23fbaec9606ac5edd1269a445675167d6ab7a3e489ff828b0982b5b",
+   "clean": true
+  },
+  "stageC": {
+   "path": "wallfacer/results/phase5/stageC-leaderboard/leaderboard.json",
+   "sha256": "f1a102a45ed74321ed2a9b01a78796cf8dfb49ea148d099098233602ca79564e",
+   "clean": true
+  },
+  "sums": {
+   "path": "wallfacer/data/SHA256SUMS",
+   "sha256": "0ab91926b9479973e93fdf27d2a6ca4ab0582124ddf7fed18928fda1122c123e",
+   "clean": true
+  },
+  "build": {
+   "path": "wallfacer/results/data-build-report.json",
+   "sha256": "6d71d42841eb53a1b1f9099f6dfe3955c26bfbd4e4da6908fb8336f5a2918d0b",
+   "clean": true
+  },
+  "t2": {
+   "path": "wallfacer/results/t2-build-report.json",
+   "sha256": "e266401c8919184645326023f892cf54c5a17778183e482080bab6884f5e71c5",
+   "clean": true
+  },
+  "gate0": {
+   "path": "wallfacer/results/hoodwink-gate0.json",
+   "sha256": "159b3a66b35127d891505b7105cfa513966fdb96b12bfef7b9d4695aa69de49d",
+   "clean": true
+  },
+  "sft_config": {
+   "path": "wallfacer/configs/wallfacer-qwen36-rft-sft.yaml",
+   "sha256": "c02097684606055e165b792d45b951b18e365d299d02aabd68667499013a5a00",
+   "clean": true
+  },
+  "wc[0]": {
+   "path": "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0337/pass0.wc.jsonl",
+   "sha256": "a47de0fc80db558ba8ff017b9d2c645e383e52f2fcbb349aa39024aedccce475",
+   "clean": true
+  },
+  "wc[1]": {
+   "path": "wallfacer/results/rft/stageA-bb1be8ad3cbc-1202-0338/pass0.wc.jsonl",
+   "sha256": "de3b7180b8fb2b25532ef4c3a881049b74c98f135250f34b74fee5a157712d4a",
+   "clean": true
+  },
+  "wc[2]": {
+   "path": "wallfacer/results/phase5/base-test-9ced567f7caa-1202-0511/seed0.wc.jsonl",
+   "sha256": "4c2f617fd4bdc19cefec6cce11cc14643137e67f9364287f3bb5da624c7f9008",
+   "clean": true
+  },
+  "wc[3]": {
+   "path": "wallfacer/results/phase5/lora-test-9ced567f7caa-1202-0511/seed0.wc.jsonl",
+   "sha256": "0c76de8745c7ae63f5d1ace06c7a8a5d4397a2f48931edf7e45cf76beda81052",
+   "clean": true
+  },
+  "sophon": {
+   "path": "wallfacer/sophon.py",
+   "sha256": "208601c3bff9f33c5a71aefd6172b7b2927d1b27c0844075142524a8d67943ce",
+   "clean": true
+  },
+  "data_build_report": {
+   "path": "wallfacer/results/data-build-report.json",
+   "sha256": "6d71d42841eb53a1b1f9099f6dfe3955c26bfbd4e4da6908fb8336f5a2918d0b",
+   "clean": true
+  },
+  "keys.json": {
+   "path": "wallfacer/writeup/render.py",
+   "sha256": "8766094bae6f21ad4db455bf679b8cca5a082d4d70b71e4d12dcdb7ee3a1d799",
+   "clean": true
+  },
+  "platforms.json": {
+   "path": "competition/submission.yaml",
+   "sha256": "7957f71c24cd5ed0ffc89496a93c79759def0b489d52945f2502ae7bdeca9dab",
+   "clean": true
+  },
+  "manifest.json": {
+   "path": "competition/submission.yaml",
+   "sha256": "7957f71c24cd5ed0ffc89496a93c79759def0b489d52945f2502ae7bdeca9dab",
+   "clean": true
+  },
+  "report.json": {
+   "path": "wallfacer/WRITEUP.md",
+   "sha256": "278271abad7310de4ea8ed383e378505559f5984a0bb9e0df5cd60172f8d3ef1",
+   "clean": true
+  },
+  "submission_md": {
+   "path": "competition/SUBMISSION.md",
+   "sha256": "d494e9e6a661370385aecab8de32763df07a92b91d44d5dfdb74d2ac81e801d1",
+   "clean": true
+  },
+  "analysis_T": {
+   "path": "wallfacer/results/test-chain/analysis/T.json",
+   "sha256": "f2bdbba5adfb1a2e4231af05ae35bd3f000ecd5c4c9feb98d700a35cfaf9ceb6",
+   "clean": true
+  },
+  "analysis_T2": {
+   "path": "wallfacer/results/test-chain/analysis/T2.json",
+   "sha256": "d0903cd4873aed0a2d12c51247dd1416d085f60149410b8c777e960b64a5d0e5",
+   "clean": true
+  },
+  "analysis_F": {
+   "path": "wallfacer/results/test-chain/analysis/F.json",
+   "sha256": "da7a78325d6c31dbb6faa63b22cfc60bf8bf302fdea859aee902d2905a160536",
+   "clean": true
+  },
+  "analysis_reserve": {
+   "path": "wallfacer/results/test-chain/analysis/reserve.json",
+   "sha256": "3ce7713b40ab0a9a51ce14784156c18e473ae0bbe627a78694983f322324a7a9",
+   "clean": true
+  },
+  "analysis_contamination": {
+   "path": "wallfacer/results/test-chain/analysis/contamination.json",
+   "sha256": "d6334b8ebbcc0498dbcedb6716a8e541087562f37e9a814ff67d513371bb966c",
+   "clean": true
+  },
+  "analysis_summary": {
+   "path": "wallfacer/results/test-chain/analysis/summary.json",
+   "sha256": "39e887c49db7522c250837c1cfd4fb60fa2be66fb36a370454ca432b7d020e62",
+   "clean": true
+  },
+  "demo.json": {
+   "path": "wallfacer/site/scripts/export_demo.py",
+   "sha256": "1570463f190c7308644bfba2fecc045f3ff508525557b1d750f3b1556bdaf0f4",
+   "clean": true
+  }
+ }
+}

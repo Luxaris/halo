@@ -815,3 +815,12 @@ are WF-1 minus base.
 - **15.13 counts:** the reserve (100 rows, both models) and 4 leftover retries ran on HF Jobs with the Brev image
   digests: 2 Panel F rows and 1 T2 row for base, 1 T2 row for WF-1. Every row of every panel has an error-free
   episode for both models.
+
+### 15.15 Exploratory clean-room rerun of Panel T seed 0 (Dec 13 2026)
+
+After the registered analysis (15.14) and the freeze (15.12), the judges' commands were rerun on two HF Jobs H200
+containers from a tokenless clone of the public fork (`wallfacer/launch/hfjobs_cleanroom.py`, logs in
+`wallfacer/results/cleanroom/cleanroom-1213-0355/`): Panel T seed 0, one seed per model, 96 workers. Success: WF-1
+0.305, base 0.120 (registered seed 0: 0.325 and 0.165). It is not part of any registered claim and changes no
+registered number. Section 11 counts any shown Panel T score as a look, so it is logged as look 6 in
+`wallfacer/results/test-chain/LOOKS.md` (read by Main at about 04:51 UTC, after both models finished).

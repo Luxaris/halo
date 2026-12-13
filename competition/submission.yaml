@@ -58,7 +58,7 @@ run:
   config: "wallfacer/configs/wallfacer-qwen36-w3-grpo.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 57     # how long the command takes on that hardware
+  minutes: 75     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -141,7 +141,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal: all training and screening of the submitted model on H200 with Halo's images (wallfacer/launch/modal_sft.py, modal_eval.py, modal_branch_sample.py): rollouts and branch sampling of Qwen3.6-35B-A3B and its adapters on train rows (the own-policy part of the training rows), every SFT and offline GRPO run (WF-1 itself: training $6.02, 2-seed dev $3.40) and the dev and hard-holdout evals; $209.22 metered in December, all paid by credits. Nebius Token Factory: moonshotai/Kimi-K3.1-Pro as a teacher on train rows, 233 episodes plus scout probes on Dec 4 ($20.42), of which 44 solved episodes are in WF-1's rows; 813 of the 1,144 WF-2 teacher episodes on Dec 6 ($65.06), whose SFT student (WF-2a) failed its gate and was not shipped; plus third-party leaderboard runs of gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and Kimi-K3.1-Pro ($126.32 in all). Baseten: the other 331 WF-2 Kimi-K3.1-Pro teacher episodes ($40.10 with a 10-episode probe; the same failed WF-2a), plus leaderboard runs of Nemotron 3 Ultra, GLM-5.4, GLM-5.3, GLM-5.3-Flash and DeepSeek-V4-Pro ($94.77 in all). White Circle: the judge API as a process grader, an agreement study and a grader-as-reward audit on 264 train trajectories: FOOLED AUC 0.52 [0.46, 0.58], below our 0.8 bar, so it was not used as a reward (the audit cost about $28, paid by credits)."
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/Von-Neumann/wallfacer-writeup"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -170,15 +170,15 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: ["https://github.com/whitecircle/halo (trainers, eval_env, images; base_commit above)", "https://huggingface.co/Qwen/Qwen3.6-35B-A3B (the base model; its own rollouts on train rows are most of the training rows; Apache-2.0)", "moonshotai/Kimi-K3.1-Pro outputs served by Nebius Token Factory (44 solved teacher episodes, 313 of 2,363 completions and 7.8% of training tokens in the rows, under the Kimi K3.1-Pro License)"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/Von-Neumann/wallfacer-writeup"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["wallfacer/results/test-chain/analysis/", "wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/", "wallfacer/results/test-chain/reserve-hf-6c2cf9b1a58a-1210-1406/", "wallfacer/results/test-chain/LOOKS.md", "wallfacer/results/test-chain/analyze.py", "wallfacer/PREREGISTRATION.md"]       # paths with logs, traces or profiles
+artifacts: ["wallfacer/results/test-chain/analysis/", "wallfacer/results/test-chain/testchain-6ef7bc34146e-1210-0810/", "wallfacer/results/test-chain/reserve-hf-6c2cf9b1a58a-1210-1406/", "wallfacer/results/test-chain/LOOKS.md", "wallfacer/results/test-chain/analyze.py", "wallfacer/PREREGISTRATION.md", "wallfacer/results/cleanroom/cleanroom-1213-0355/"]       # paths with logs, traces or profiles
 agents: [{name: "omp", model: "anthropic/claude-opus-5-5"}, {name: "omp", model: "anthropic/claude-fable-5-2"}]   # coding agents used: - {name: "Claude Code", model: "..."}
 notes: "The submitted adapter is WF-1 (HF commit e2f6f0fe), chosen on dev only before any test-panel episode of it existed, under the selection rules in wallfacer/PREREGISTRATION.md (Amendments 3 and 4). Six later candidates (WF-1N, WF-1N-b, WF-HM, WF-2a Kimi SFT, WF-1R, and WF-Async-HF, live asynchronous GRPO screened at two checkpoints) failed their preregistered gates and are reported as negative results in the writeup. OpenRouter, Brev and HF Jobs were used but are not entered as partner tracks (Platforms used in the writeup)."           # free form: anything else the judges should know
-limitations: "run.minutes is W3's measured training time on Modal (3,376 s on 1 H200) with TileLang installed. Without it the checkout's Halo uses its fallback kernel: a one-step smoke of run.command on an HF Jobs H200 completed, but the full run's time is not measured."           # free form: where it does not help, what it costs, what you did not test
+limitations: "run.minutes (75) is an estimate for an empty cache, not a measured run: 3,376 s (57 min) of trainer time for the 74 steps measured on Modal with a warm cache and TileLang installed, plus about 3 min from start to the first step, plus the model download (about 70 GB), which neither run measured. Halo's stock training image has no TileLang: its log shows Triton 3.6.0 refused for fla's gated delta-rule chunk backward on SM90, so that kernel runs in torch (chunk_bwd_dqkwg -> halo_torch). There, on 1 H200 (Dec 13 clean-room rerun, wallfacer/results/cleanroom/cleanroom-1213-0355/), 3 steps of run.command completed with exit 0: 267 s for the first step (warm-up included), then 117 s and 56 s. Extrapolated from those 3 steps, not measured: 74 steps would take about 73 to 147 min of trainer time in that image."           # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

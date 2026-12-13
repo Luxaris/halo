@@ -1,0 +1,26 @@
+[
+ {
+  "platform": "Modal",
+  "track": "modal",
+  "partner": true,
+  "text": "all training and screening of the submitted model on H200 with Halo's images (wallfacer/launch/modal_sft.py, modal_eval.py, modal_branch_sample.py): rollouts and branch sampling of Qwen3.6-35B-A3B and its adapters on train rows (the own-policy part of the training rows), every SFT and offline GRPO run (WF-1 itself: training $6.02, 2-seed dev $3.40) and the dev and hard-holdout evals; $209.22 metered in December, all paid by credits."
+ },
+ {
+  "platform": "Nebius Token Factory",
+  "track": "nebius",
+  "partner": true,
+  "text": "moonshotai/Kimi-K3.1-Pro as a teacher on train rows, 233 episodes plus scout probes on Dec 4 ($20.42), of which 44 solved episodes are in WF-1's rows; 813 of the 1,144 WF-2 teacher episodes on Dec 6 ($65.06), whose SFT student (WF-2a) failed its gate and was not shipped; plus third-party leaderboard runs of gpt-oss-120b, Qwen3.8-27B, DeepSeek-V4.1-Flash and Kimi-K3.1-Pro ($126.32 in all)."
+ },
+ {
+  "platform": "Baseten",
+  "track": "baseten",
+  "partner": true,
+  "text": "the other 331 WF-2 Kimi-K3.1-Pro teacher episodes ($40.10 with a 10-episode probe; the same failed WF-2a), plus leaderboard runs of Nemotron 3 Ultra, GLM-5.4, GLM-5.3, GLM-5.3-Flash and DeepSeek-V4-Pro ($94.77 in all)."
+ },
+ {
+  "platform": "White Circle",
+  "track": "white-circle",
+  "partner": true,
+  "text": "the judge API as a process grader, an agreement study and a grader-as-reward audit on 264 train trajectories: FOOLED AUC 0.52 [0.46, 0.58], below our 0.8 bar, so it was not used as a reward (the audit cost about $28, paid by credits)."
+ }
+]

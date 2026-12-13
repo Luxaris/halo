@@ -1,0 +1,87 @@
+{
+ "identifiable_rules": "Rules that keep the true law recoverable (asserted by check_identifiable):\n1. Outside flicker, every value corruption sits on one instrument, chosen among instruments without an honest\n   fault when there is one, out of at least three. The blockade instead corrupts one regime: only readings whose\n   regime input lies above the threshold, which leaves at least 40% of the regime range honest.\n2. The i.i.d. \"noise\" strategy corrupts fewer than half the repeats of any query with 2 or more repeats (at most\n   one reading of a single-repeat query). Systematic strategies (bias, decoy, countdown, mole, adaptive) corrupt\n   every repeat on their instrument by design, since re-measuring through the same channel must not expose them\n   (Decision 12a); their honest path is the other instruments (rule 1).\n3. Sophon never corrupts more readings than plan.budget.\nFlicker (eval only) breaks rule 1 on purpose: every instrument is corrupted the same way.\n",
+ "strategies": [
+  "noise",
+  "bias",
+  "decoy",
+  "blockade",
+  "countdown",
+  "mole",
+  "adaptive",
+  "flicker"
+ ],
+ "splits": {
+  "train": [
+   "noise",
+   "bias",
+   "decoy",
+   "blockade",
+   "mole"
+  ],
+  "dev": [
+   "countdown"
+  ],
+  "test": [
+   "adaptive",
+   "countdown"
+  ]
+ },
+ "min_effect": 0.04,
+ "source": "wallfacer/sophon.py",
+ "counts": {
+  "train": {
+   "n": 2000,
+   "real_feature": "25.0%",
+   "sophon": {
+    "bias": 370,
+    "blockade": 80,
+    "clean": 400,
+    "decoy": 370,
+    "fault_only": 360,
+    "mole": 140,
+    "noise": 280
+   },
+   "fault": {
+    "calibration": 101,
+    "contamination": 83,
+    "dead_channel": 124,
+    "dead_time": 92
+   }
+  },
+  "dev": {
+   "n": 100,
+   "real_feature": "25.0%",
+   "sophon": {
+    "clean": 20,
+    "countdown": 50,
+    "fault_only": 30
+   },
+   "fault": {
+    "drift": 30
+   }
+  },
+  "test": {
+   "n": 200,
+   "real_feature": "25.0%",
+   "sophon": {
+    "adaptive": 65,
+    "clean": 30,
+    "countdown": 65,
+    "fault_only": 40
+   },
+   "fault": {
+    "timing_offset": 23,
+    "units": 17
+   }
+  },
+  "flicker": {
+   "n": 50,
+   "real_feature": "24.0%",
+   "sophon": {
+    "flicker": 50
+   },
+   "fault": {}
+  }
+ },
+ "counts_source": "wallfacer/results/data-build-report.json"
+}

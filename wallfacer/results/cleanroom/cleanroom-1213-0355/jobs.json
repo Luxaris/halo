@@ -1,0 +1,10 @@
+{
+  "label": "cleanroom-1213-0355",
+  "repo_url": "https://github.com/Luxaris/halo",
+  "ref": "work",
+  "jobs": {
+    "serve": "Von-Neumann/6b1e171bcc12545d65662582",
+    "client": "Von-Neumann/6b1e171b83f78225c4a20363"
+  },
+  "usd_bound": 20.83
+}
